@@ -1,0 +1,43 @@
+{
+  "name": "deeppick",
+  "version": "0.1.0",
+  "private": true,
+  "description": "One website, one brand: daily browser games. Rarity is the flagship daily game.",
+  "scripts": {
+    "dev": "next dev -p 3030",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:start": "tsx scripts/db.ts start",
+    "db:stop": "tsx scripts/db.ts stop",
+    "db:migrate": "tsx scripts/db.ts migrate",
+    "import:demo": "npm run -s import:demo-archive && tsx scripts/db.ts start && tsx scripts/import.ts content/rarity/demo-live.json",
+    "import:demo-archive": "tsx scripts/import.ts content/rarity/demo-archive.json",
+    "import:fixtures": "tsx scripts/import.ts content/rarity/fixtures.json",
+    "import": "tsx scripts/import.ts",
+    "smoke": "python3 scripts/smoke-http.py",
+    "leakscan": "tsx scripts/leak-scan.ts",
+    "e2e": "playwright test",
+    "verify": "npm run -s typecheck && npm test && npm run -s e2e && npm run -s smoke && npm run -s leakscan"
+  },
+  "dependencies": {
+    "next": "^15.4.0",
+    "pg": "^8.16.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "embedded-postgres": "^17.11.0-beta.19",
+    "tsx": "^4.19.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}

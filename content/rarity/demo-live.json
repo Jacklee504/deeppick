@@ -1,0 +1,102 @@
+{
+  "_meta": {
+    "name": "LOCAL DEMO — not approved live content",
+    "live": true,
+    "notes": "Runs on the local machine only. Every prompt and tier below still needs source-reviewed editorial verification before any real release (14-release-date buffer). utcDate TODAY resolves to the server UTC date at import time."
+  },
+  "puzzles": [
+    {
+      "utcDate": "TODAY",
+      "prompts": [
+        {
+          "promptKey": "flightless-birds",
+          "category": "Nature",
+          "prompt": "Name a living bird that cannot fly.",
+          "scope": "A living bird species or named bird group that cannot fly. Named groups such as penguin count as one answer, and individual penguin species are accepted as the same group answer. Domestic birds excluded.",
+          "answers": [
+            { "entityKey": "emu", "canonical": "Emu", "tier": "common", "explanation": "Australia's largest bird; its wings are tiny relative to its body.", "sources": [{ "title": "Emu", "publisher": "Australian Museum", "url": "https://australian.museum/learn/animals/birds/emu/" }] },
+            { "entityKey": "ostrich", "canonical": "Ostrich", "tier": "common", "aliases": ["common ostrich", "somali ostrich"], "explanation": "The world's largest living bird and the fastest two-legged runner.", "sources": [{ "title": "Common ostrich", "publisher": "San Diego Zoo", "url": "https://animals.sandiegozoo.org/animals/ostrich" }] },
+            { "entityKey": "penguin", "canonical": "Penguin", "tier": "uncommon", "aliases": ["emperor penguin", "king penguin", "galapagos penguin", "african penguin", "little penguin"], "explanation": "All penguin species swim instead of fly; their wings are flippers.", "sources": [{ "title": "Penguins", "publisher": "British Antarctic Survey", "url": "https://www.bas.ac.uk/about/antarctica/wildlife/penguins/" }] },
+            { "entityKey": "rhea", "canonical": "Rhea", "tier": "uncommon", "aliases": ["greater rhea", "lesser rhea", "american rhea", "darwin's rhea"], "explanation": "Large South American running birds related to ostriches and emus.", "sources": [{ "title": "Greater rhea", "publisher": "Smithsonian's National Zoo", "url": "https://nationalzoo.si.edu/animals/greater-rhea" }] },
+            { "entityKey": "cassowary", "canonical": "Cassowary", "tier": "rare", "aliases": ["southern cassowary", "northern cassowary", "dwarf cassowary"], "explanation": "A rainforest bird of New Guinea and Australia with a dagger-like claw.", "sources": [{ "title": "Southern cassowary", "publisher": "Australian Museum", "url": "https://australian.museum/learn/animals/birds/southern-cassowary/" }] },
+            { "entityKey": "kiwi", "canonical": "Kiwi", "tier": "rare", "aliases": ["brown kiwi", "north island brown kiwi", "little spotted kiwi"], "explanation": "New Zealand's flightless national bird; nostrils at the tip of its bill.", "sources": [{ "title": "Kiwi", "publisher": "New Zealand Department of Conservation", "url": "https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/kiwi/" }] },
+            { "entityKey": "weka", "canonical": "Weka", "tier": "deep_cut", "aliases": ["maori hen", "woodhen"], "explanation": "A curious, flightless New Zealand rail that steals shiny objects.", "sources": [{ "title": "Weka", "publisher": "New Zealand Department of Conservation", "url": "https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/weka/" }] },
+            { "entityKey": "takahe", "canonical": "Takahē", "tier": "deep_cut", "aliases": ["takahe", "south island takahē", "south island takahe"], "explanation": "Thought extinct for 50 years until rediscovered in 1948 in the Murchison Mountains.", "sources": [{ "title": "Takahē", "publisher": "New Zealand Department of Conservation", "url": "https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/takahe/" }] },
+            { "entityKey": "kakapo", "canonical": "Kākāpō", "tier": "top_find", "aliases": ["kakapo", "owl parrot"], "explanation": "The world's only flightless parrot: nocturnal, heavy, and critically endangered.", "sources": [{ "title": "Kākāpō", "publisher": "New Zealand Department of Conservation", "url": "https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/kakapo/" }] }
+          ]
+        },
+        {
+          "promptKey": "time-loop-films",
+          "category": "Film",
+          "prompt": "Name a feature film whose story repeatedly resets to the same day for a character.",
+          "scope": "Feature-length live-action films in which at least one character repeatedly relives the same day. Television series, episodes, animation and short films excluded.",
+          "answers": [
+            { "entityKey": "groundhog-day", "canonical": "Groundhog Day", "tier": "common", "explanation": "The 1993 comedy that gave the time-loop genre its name.", "sources": [{ "title": "Groundhog Day (1993)", "publisher": "IMDb", "url": "https://www.imdb.com/title/tt0107048/" }] },
+            { "entityKey": "edge-of-tomorrow", "canonical": "Edge of Tomorrow", "tier": "uncommon", "aliases": ["live die repeat", "live die repeat: edge of tomorrow"], "explanation": "A soldier relives a losing battle until he masters it.", "sources": [{ "title": "Edge of Tomorrow (2014)", "publisher": "IMDb", "url": "https://www.imdb.com/title/tt1631867/" }] },
+            { "entityKey": "palm-springs", "canonical": "Palm Springs", "tier": "uncommon", "explanation": "Two wedding guests are stuck together in one endless day.", "sources": [{ "title": "Palm Springs (2020)", "publisher": "IMDb", "url": "https://www.imdb.com/title/tt9481421/" }] },
+            { "entityKey": "happy-death-day", "canonical": "Happy Death Day", "tier": "top_find", "aliases": ["happy death day 2u"], "explanation": "A college student relives her own murder day after day.", "sources": [{ "title": "Happy Death Day (2017)", "publisher": "IMDb", "url": "https://www.imdb.com/title/tt5155788/" }] },
+            { "entityKey": "before-i-fall", "canonical": "Before I Fall", "tier": "deep_cut", "explanation": "A teenager relives the day of her fatal car crash four times.", "sources": [{ "title": "Before I Fall (2017)", "publisher": "IMDb", "url": "https://www.imdb.com/title/tt1691916/" }] },
+            { "entityKey": "timecrimes", "canonical": "Timecrimes", "tier": "deep_cut", "aliases": ["los cronocrímenes", "los cronocrimenes"], "explanation": "A Spanish thriller where each loop is caused by the previous one.", "sources": [{ "title": "Timecrimes (2007)", "publisher": "IMDb", "url": "https://www.imdb.com/title/tt0480669/" }] },
+            { "entityKey": "arq", "canonical": "ARQ", "tier": "deep_cut", "explanation": "Intruders and owners relive the same hour around an energy machine.", "sources": [{ "title": "ARQ (2016)", "publisher": "IMDb", "url": "https://www.imdb.com/title/tt5640450/" }] }
+          ]
+        },
+        {
+          "promptKey": "worldcup-winners",
+          "category": "Sport",
+          "prompt": "Name a senior men's FIFA World Cup winning national team.",
+          "scope": "National teams that won the final tournament of the senior men's FIFA World Cup. Women's, youth and Olympic titles are excluded. West Germany counts as Germany.",
+          "answers": [
+            { "entityKey": "brazil", "canonical": "Brazil", "tier": "common", "aliases": ["brasil"], "explanation": "Five titles, the record: 1958, 1962, 1970, 1994, 2002.", "sources": [{ "title": "FIFA World Cup", "publisher": "FIFA", "url": "https://www.fifa.com/fifa-tournaments/mens/worldcup" }] },
+            { "entityKey": "germany", "canonical": "Germany", "tier": "common", "aliases": ["west germany"], "explanation": "Four titles: 1954, 1974, 1990 (as West Germany) and 2014.", "sources": [{ "title": "FIFA World Cup", "publisher": "FIFA", "url": "https://www.fifa.com/fifa-tournaments/mens/worldcup" }] },
+            { "entityKey": "italy", "canonical": "Italy", "tier": "common", "aliases": ["italia"], "explanation": "Four titles: 1934, 1938, 1982, 2006.", "sources": [{ "title": "FIFA World Cup", "publisher": "FIFA", "url": "https://www.fifa.com/fifa-tournaments/mens/worldcup" }] },
+            { "entityKey": "argentina", "canonical": "Argentina", "tier": "common", "explanation": "Three titles: 1978, 1986, 2022.", "sources": [{ "title": "FIFA World Cup", "publisher": "FIFA", "url": "https://www.fifa.com/fifa-tournaments/mens/worldcup" }] },
+            { "entityKey": "france", "canonical": "France", "tier": "common", "explanation": "Two titles: 1998 and 2018.", "sources": [{ "title": "FIFA World Cup", "publisher": "FIFA", "url": "https://www.fifa.com/fifa-tournaments/mens/worldcup" }] },
+            { "entityKey": "england", "canonical": "England", "tier": "uncommon", "explanation": "One title, at home in 1966.", "sources": [{ "title": "FIFA World Cup", "publisher": "FIFA", "url": "https://www.fifa.com/fifa-tournaments/mens/worldcup" }] },
+            { "entityKey": "spain", "canonical": "Spain", "tier": "uncommon", "aliases": ["españa", "espana"], "explanation": "One title, in South Africa 2010.", "sources": [{ "title": "FIFA World Cup", "publisher": "FIFA", "url": "https://www.fifa.com/fifa-tournaments/mens/worldcup" }] },
+            { "entityKey": "uruguay", "canonical": "Uruguay", "tier": "top_find", "explanation": "Won the very first final in 1930 and again in 1950 — easy to overlook.", "sources": [{ "title": "FIFA World Cup", "publisher": "FIFA", "url": "https://www.fifa.com/fifa-tournaments/mens/worldcup" }] }
+          ]
+        },
+        {
+          "promptKey": "elements-named-after-places",
+          "category": "Science",
+          "prompt": "Name a chemical element named after a geographical place.",
+          "scope": "A chemical element whose English name derives from a town, city, region, country or continent. Elements named after people or mythological figures are excluded.",
+          "answers": [
+            { "entityKey": "californium", "canonical": "Californium", "tier": "common", "explanation": "Named for the state where it was first made, at Berkeley in 1950.", "sources": [{ "title": "Californium", "publisher": "IUPAC", "url": "https://iupac.org/what-we-do/periodic-table-of-elements/" }] },
+            { "entityKey": "germanium", "canonical": "Germanium", "tier": "common", "explanation": "Named after Germany; predicted by Mendeleev as eka-silicon.", "sources": [{ "title": "Germanium", "publisher": "IUPAC", "url": "https://iupac.org/what-we-do/periodic-table-of-elements/" }] },
+            { "entityKey": "gallium", "canonical": "Gallium", "tier": "uncommon", "explanation": "Named for Gallia, the Latin name of France.", "sources": [{ "title": "Gallium", "publisher": "IUPAC", "url": "https://iupac.org/what-we-do/periodic-table-of-elements/" }] },
+            { "entityKey": "scandium", "canonical": "Scandium", "tier": "uncommon", "explanation": "Named after Scandinavia.", "sources": [{ "title": "Scandium", "publisher": "IUPAC", "url": "https://iupac.org/what-we-do/periodic-table-of-elements/" }] },
+            { "entityKey": "americium", "canonical": "Americium", "tier": "uncommon", "explanation": "Named for the Americas; sits right under europium.", "sources": [{ "title": "Americium", "publisher": "IUPAC", "url": "https://iupac.org/what-we-do/periodic-table-of-elements/" }] },
+            { "entityKey": "berkelium", "canonical": "Berkelium", "tier": "rare", "explanation": "Named for Berkeley, California, following terbium's model.", "sources": [{ "title": "Berkelium", "publisher": "IUPAC", "url": "https://iupac.org/what-we-do/periodic-table-of-elements/" }] },
+            { "entityKey": "polonium", "canonical": "Polonium", "tier": "rare", "explanation": "Marie Curie named it for her native Poland.", "sources": [{ "title": "Polonium", "publisher": "IUPAC", "url": "https://iupac.org/what-we-do/periodic-table-of-elements/" }] },
+            { "entityKey": "rhenium", "canonical": "Rhenium", "tier": "rare", "explanation": "Named after the river Rhine.", "sources": [{ "title": "Rhenium", "publisher": "IUPAC", "url": "https://iupac.org/what-we-do/periodic-table-of-elements/" }] },
+            { "entityKey": "nihonium", "canonical": "Nihonium", "tier": "rare", "explanation": "Nihon is Japan's own name for Japan, where it was synthesised.", "sources": [{ "title": "Nihonium", "publisher": "IUPAC", "url": "https://iupac.org/what-we-do/periodic-table-of-elements/" }] },
+            { "entityKey": "francium", "canonical": "Francium", "tier": "rare", "explanation": "Named after France; the most unstable of the first 101 elements.", "sources": [{ "title": "Francium", "publisher": "IUPAC", "url": "https://iupac.org/what-we-do/periodic-table-of-elements/" }] },
+            { "entityKey": "strontium", "canonical": "Strontium", "tier": "uncommon", "explanation": "Named after the Scottish village of Strontian.", "sources": [{ "title": "Strontium", "publisher": "IUPAC", "url": "https://iupac.org/what-we-do/periodic-table-of-elements/" }] },
+            { "entityKey": "hafnium", "canonical": "Hafnium", "tier": "top_find", "explanation": "Named from Hafnia, the Latin name of Copenhagen.", "sources": [{ "title": "Hafnium", "publisher": "IUPAC", "url": "https://iupac.org/what-we-do/periodic-table-of-elements/" }] },
+            { "entityKey": "lutetium", "canonical": "Lutetium", "tier": "deep_cut", "explanation": "Lutetia was the Roman city that became Paris.", "sources": [{ "title": "Lutetium", "publisher": "IUPAC", "url": "https://iupac.org/what-we-do/periodic-table-of-elements/" }] },
+            { "entityKey": "moscovium", "canonical": "Moscovium", "tier": "deep_cut", "explanation": "Named for Moscow Oblast, home of the synthesising lab.", "sources": [{ "title": "Moscovium", "publisher": "IUPAC", "url": "https://iupac.org/what-we-do/periodic-table-of-elements/" }] },
+            { "entityKey": "dubnium", "canonical": "Dubnium", "tier": "deep_cut", "explanation": "Named for Dubna, the Russian research town.", "sources": [{ "title": "Dubnium", "publisher": "IUPAC", "url": "https://iupac.org/what-we-do/periodic-table-of-elements/" }] }
+          ]
+        },
+        {
+          "promptKey": "chickpea-dishes",
+          "category": "Food and drink",
+          "prompt": "Name a dish whose conventional version uses chickpeas as a principal ingredient.",
+          "scope": "A dish whose conventional recipe uses chickpeas — whole, or as chickpea (gram) flour — as a principal ingredient. Regional variants are judged by their conventional recipe; soups, fritters, curries, flatbreads and pancakes are all eligible. Hummus variants must keep chickpeas principal.",
+          "answers": [
+            { "entityKey": "hummus", "canonical": "Hummus", "tier": "common", "aliases": ["houmous", "hommus", "humus", "hummous"], "explanation": "Chickpea and tahini purée; the region's most exported dish.", "sources": [{ "title": "Hummus", "publisher": "Encyclopaedia Britannica", "url": "https://www.britannica.com/topic/hummus" }] },
+            { "entityKey": "falafel", "canonical": "Falafel", "tier": "common", "aliases": ["ta'ameya", "tameya"], "explanation": "Fried chickpea (or fava) herb balls from the Middle East.", "sources": [{ "title": "Falafel", "publisher": "Encyclopaedia Britannica", "url": "https://www.britannica.com/food/falafel" }] },
+            { "entityKey": "pakora", "canonical": "Pakora", "tier": "uncommon", "aliases": ["bhaji", "pakoda", "bhonda"], "explanation": "South Asian fritters bound in gram (chickpea) flour.", "sources": [{ "title": "Pakora", "publisher": "Encyclopaedia Britannica", "url": "https://www.britannica.com/food/pakora" }] },
+            { "entityKey": "chickpea-curry", "canonical": "Chickpea curry", "tier": "uncommon", "aliases": ["chole", "channay"], "explanation": "Generic name for the family of chickpea stews across South Asia.", "sources": [{ "title": "Chana masala", "publisher": "Encyclopaedia Britannica", "url": "https://www.britannica.com/food/chana-masala" }] },
+            { "entityKey": "socca", "canonical": "Socca", "tier": "deep_cut", "aliases": ["farinata", "cecina", "faina", "fainá"], "explanation": "A crisp chickpea-flour pancake from Nice and Liguria.", "sources": [{ "title": "Farinata", "publisher": "Enciclopedia Treccani", "url": "https://www.treccani.it/enciclopedia/farinata/" }] },
+            { "entityKey": "panelle", "canonical": "Panelle", "tier": "deep_cut", "aliases": ["panelle siciliane"], "explanation": "Palermo's fried chickpea-flour fritters, eaten in a roll.", "sources": [{ "title": "Panelle", "publisher": "Enciclopedia Treccani", "url": "https://www.treccani.it/" }] },
+            { "entityKey": "pasta-e-ceci", "canonical": "Pasta e ceci", "tier": "deep_cut", "aliases": ["pasta and chickpeas", "pasta coi ceci"], "explanation": "Roman and southern Italian pasta with a chickpea stew base.", "sources": [{ "title": "Pasta e ceci", "publisher": "Accademia Italiana della Cucina", "url": "https://www.accademiaitalianacucina.it/" }] },
+            { "entityKey": "leblebi", "canonical": "Leblebi", "tier": "deep_cut", "aliases": ["leb-lebi"], "explanation": "A Tunisian chickpea and bread soup, or the roasted snack of the same name.", "sources": [{ "title": "Leblebi", "publisher": "Oxford Reference", "url": "https://www.oxfordreference.com/" }] },
+            { "entityKey": "chana-masala", "canonical": "Chana masala", "tier": "top_find", "aliases": ["chana", "chana batata"], "explanation": "The spiced Punjabi chickpea stew — surprisingly few name it in a hurry.", "sources": [{ "title": "Chana masala", "publisher": "Encyclopaedia Britannica", "url": "https://www.britannica.com/food/chana-masala" }] }
+          ]
+        }
+      ]
+    }
+  ]
+}

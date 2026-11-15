@@ -1,0 +1,47 @@
+"use client";
+
+import { useState } from "react";
+
+/** Guest-initiated data reset (QUESTIONS.md E.33, provisional). */
+export default function DeleteDataButton() {
+  const [confirming, setConfirming] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  const reset = async () => {
+    setMsg("Deleting…");
+    try {
+      const res = await fetch("/api/guest/reset", { method: "POST" });
+      const data = await res.json();
+      if (data.ok) {
+        // Local preferences stay; per-round drafts go.
+        try {
+          for (const key of Object.keys(window.localStorage)) {
+            if (key.startsWith("dk_draft:")) window.localStorage.removeItem(key);
+          }
+        } catch { /* storage unavailable */ }
+        setMsg("Deleted. Your next visit starts fresh.");
+        setConfirming(false);
+      } else {
+        setMsg(data.message ?? "Could not delete right now — try again.");
+      }
+    } catch {
+      setMsg("Could not reach the server — try again.");
+    }
+  };
+
+  return (
+    <div>
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+        {!confirming ? (
+          <button className="secondary" onClick={() => setConfirming(true)}>Delete my data</button>
+        ) : (
+          <>
+            <button className="primary" onClick={reset}>Yes, delete everything</button>
+            <button className="secondary" onClick={() => setConfirming(false)}>Keep my data</button>
+          </>
+        )}
+      </div>
+      <p className="announce" aria-live="assertive" style={{ marginTop: 10 }}>{msg}</p>
+    </div>
+  );
+}

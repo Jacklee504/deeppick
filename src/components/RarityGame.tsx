@@ -1,0 +1,760 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { categoryHue, TIER_ACCENTS } from "@/lib/theme";
+import Countdown from "@/components/Countdown";
+
+/* Minimal typed mirror of the server DTOs (public fields only). */
+type Armed = {
+  phase: "armed";
+  attemptId: string;
+  ordinal: number;
+  mode: string;
+  score: number;
+  prompt: { ordinal: number; category: string; text: string; scope: string };
+  deadlineAt: string;
+  serverNow: string;
+  unrecognizedRemaining: number;
+  suggestionsRemaining: number;
+  suggestion?: { label: string; token: string };
+};
+type Reveal = {
+  outcome: "correct" | "pass" | "timeout" | "unrecognised";
+  points: number;
+  acceptedAnswer?: { canonical: string; tierLabel: string; explanation?: string };
+  exampleOnMiss?: string;
+  unrecognizedMessage?: string;
+};
+type RecapRound = {
+  ordinal: number;
+  revisionId: string;
+  category: string;
+  prompt: string;
+  outcome: string;
+  points: number;
+  playerAnswer?: string;
+  acceptedCanonical?: string;
+  tierLabel?: string;
+  explanation?: string;
+  commonExample?: string;
+  deepCutExample?: string;
+  aggregate?: {
+    denominator: number;
+    thresholdMet: boolean;
+    playerAnswerPercent?: number;
+    mostPicked?: { canonical: string; percent: number };
+  };
+};
+type Recap = {
+  gameSlug: string;
+  date: string;
+  displayNumber: number;
+  themeTag: string | null;
+  mode: string;
+  total: number;
+  rounds: RecapRound[];
+  rarest?: { canonical: string; tierLabel: string };
+  currentStreak: number;
+  bestStreak: number;
+  nextReset: string;
+  acceptedList: { canonical: string; tierLabel: string }[];
+};
+type State =
+  | ({ phase: "armed" } & Armed)
+  | { phase: "resolved"; attemptId: string; ordinal: number; mode: string; score: number; reveal: Reveal; isLast: boolean }
+  | { phase: "completed"; attemptId: string; recap: Recap }
+  | { phase: "expired"; attemptId: string; mode: string; date: string };
+
+const OUTCOME_BADGE: Record<string, { text: string; cls: string }> = {
+  correct: { text: "Found", cls: "found" },
+  pass: { text: "Passed", cls: "miss" },
+  timeout: { text: "Timed out", cls: "miss" },
+  unrecognised: { text: "Not recognised", cls: "miss" },
+};
+
+/** Per-round draft key (optional local convenience only). */
+function draftKey(attemptId: string, ordinal: number): string {
+  return `dk_draft:${attemptId}:${ordinal}`;
+}
+
+function newRequestId(): string {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : Math.random().toString(36).slice(2);
+}
+function fmtLocal(iso: string): string {
+  return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+/** Animated count-up for the score display. */
+function useCountUp(value: number): number {
+  const [shown, setShown] = useState(value);
+  const prev = useRef(value);
+  useEffect(() => {
+    const from = prev.current;
+    const to = value;
+    prev.current = value;
+    if (from === to) return;
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      setShown(to);
+      return;
+    }
+    const start = performance.now();
+    const dur = 450;
+    let raf = 0;
+    const step = (t: number) => {
+      const k = Math.min(1, (t - start) / dur);
+      setShown(Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return shown;
+}
+
+function TimerRing({ msLeft, totalMs }: { msLeft: number; totalMs: number }) {
+  const frac = totalMs > 0 ? Math.max(0, Math.min(1, msLeft / totalMs)) : 0;
+  const secs = Math.max(0, Math.ceil(msLeft / 1000));
+  const color = frac > 0.5 ? "#34d399" : frac > 0.24 ? "#fbbf24" : "#f87171";
+  const r = 24;
+  const c = 2 * Math.PI * r;
+  return (
+    <div className="timer-ring" role="timer" aria-label={`Time left: ${secs} seconds`}>
+      <svg width="56" height="56" viewBox="0 0 56 56">
+        <circle cx="28" cy="28" r={r} fill="none" stroke="rgba(255,255,255,0.09)" strokeWidth="5" />
+        <circle
+          cx="28" cy="28" r={r} fill="none" stroke={color} strokeWidth="5" strokeLinecap="round"
+          strokeDasharray={c} strokeDashoffset={c * (1 - frac)}
+          style={{ transition: "stroke-dashoffset 0.1s linear, stroke 0.4s ease" }}
+        />
+      </svg>
+      <span className="tval" style={{ color }} aria-hidden="true">{secs}</span>
+    </div>
+  );
+}
+
+function Dots({ ordinal, roundsDone }: { ordinal: number; roundsDone: Map<number, string> }) {
+  return (
+    <div className="dots" aria-hidden="true">
+      {Array.from({ length: 5 }, (_, i) => {
+        const n = i + 1;
+        return (
+          <span
+            key={n}
+            className={`dot ${n < ordinal ? (roundsDone.has(n) ? "done" : "miss") : n === ordinal ? "current" : ""}`}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+export default function RarityGame({ date, archiveMode }: { date?: string; archiveMode?: boolean }) {
+  const [view, setView] = useState<"loading" | "ready" | "playing" | "unavailable">("loading");
+  const [status, setStatus] = useState<{
+    puzzle: { date: string; displayNumber: number; themeTag: string | null; themeSubtitle: string | null } | null;
+    streaks: { current: number; best: number };
+    nextReset: string;
+    attempt: { id: string; phase: string } | null;
+  } | null>(null);
+  const [state, setState] = useState<State | null>(null);
+  const [notice, setNotice] = useState("");
+  const [noticeGood, setNoticeGood] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [input, setInput] = useState("");
+  const [msLeft, setMsLeft] = useState(0);
+  const [autocorrect, setAutocorrect] = useState(true);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const resolveSent = useRef(false);
+  const doneOutcomes = useRef<Map<number, string>>(new Map());
+  /* Animated score — hoisted above the branch returns so hook order stays stable. */
+  const scoreShown = useCountUp(state && "score" in state ? state.score : 0);
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem("dk_autocorrect");
+    if (saved !== null) setAutocorrect(saved === "1");
+  }, []);
+  const flipAutocorrect = () => {
+    setAutocorrect((v) => {
+      const next = !v;
+      window.localStorage.setItem("dk_autocorrect", next ? "1" : "0");
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    (async () => {
+      const res = await fetch(`/api/game/rarity/status`);
+      const data = await res.json();
+      if (!data.ok) {
+        setView("unavailable");
+        return;
+      }
+      setStatus({ puzzle: data.puzzle, streaks: data.streaks, nextReset: data.nextReset, attempt: data.attempt });
+      if (data.attempt && data.attempt.phase !== "expired") {
+        const s = await fetch(`/api/attempt/${data.attempt.id}/state`).then((r) => r.json());
+        if (s.ok) {
+          if (s.state.phase === "armed") {
+            // Reload mid-round: restore any locally saved draft.
+            let saved = "";
+            try { saved = window.localStorage.getItem(draftKey(s.state.attemptId, s.state.ordinal)) ?? ""; } catch { /* storage unavailable */ }
+            setInput(saved);
+          }
+          setState(s.state);
+          setView("playing");
+          return;
+        }
+      }
+      setView(data.puzzle ? "ready" : "unavailable");
+    })();
+  }, []);
+
+  const applyState = (next: State) => {
+    setState(next);
+    if (next.phase === "resolved") {
+      const o = next.reveal.outcome;
+      doneOutcomes.current.set(next.ordinal, o);
+      if (o === "correct") setNoticeGood(true);
+      setInput("");
+      try { window.localStorage.removeItem(draftKey(next.attemptId, next.ordinal)); } catch { /* storage unavailable */ }
+    }
+    if (next.phase === "completed" || next.phase === "expired") setInput("");
+    if (next.phase === "armed") {
+      // Draft restore (handoff-optional): typed text survives a reload and is
+      // never required for scoring — the server holds the authoritative state.
+      let saved = "";
+      try { saved = window.localStorage.getItem(draftKey(next.attemptId, next.ordinal)) ?? ""; } catch { /* storage unavailable */ }
+      setInput(saved);
+      setNotice("");
+      setNoticeGood(false);
+      setTimeout(() => inputRef.current?.focus(), 0);
+    }
+  };
+
+  const start = useCallback(async () => {
+    setPending(true);
+    const res = await fetch(`/api/game/rarity/start`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...(date ? { date } : {}), mode: archiveMode ? "archive" : "daily" }),
+    });
+    const data = await res.json();
+    setPending(false);
+    if (!data.ok) {
+      setNotice(data.message ?? "Unavailable right now.");
+      setNoticeGood(false);
+      if (data.code === "unavailable") setView("unavailable");
+      return;
+    }
+    applyState(data.state);
+    setView("playing");
+  }, [date, archiveMode]);
+
+  const sendResolve = useCallback(
+    async (action: "submit" | "pass" | "confirm", value?: string, candidateToken?: string, forState?: Armed) => {
+      const st = (forState ?? (state && state.phase === "armed" ? state : null));
+      if (!st || resolveSent.current) return null;
+      resolveSent.current = true;
+      setPending(true);
+      const res = await fetch(`/api/attempt/${st.attemptId}/resolve`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ordinal: st.ordinal, requestId: newRequestId(), action, value, candidateToken }),
+      });
+      const data = await res.json();
+      setPending(false);
+      resolveSent.current = false;
+      return data;
+    },
+    [state],
+  );
+
+  const resolve = useCallback(
+    async (action: "submit" | "pass" | "confirm", value?: string, candidateToken?: string) => {
+      const data = await sendResolve(action, value, candidateToken);
+      if (!data) return;
+      if (data.ok) {
+        applyState(data.state);
+        return;
+      }
+      // Autocorrect: a single-candidate near match is confirmed automatically.
+      if (data.code === "suggestion" && data.state?.suggestion && autocorrect) {
+        const sug = data.state.suggestion;
+        setNotice(`Auto-correcting to “${sug.label}”…`);
+        setNoticeGood(false);
+        const confirmData = await sendResolve("confirm", undefined, sug.token, data.state);
+        if (confirmData?.ok) {
+          setNotice(`Auto-corrected to “${sug.label}”`);
+          setNoticeGood(true);
+          applyState(confirmData.state);
+        } else if (confirmData) {
+          setNotice(`Could not accept “${sug.label}” — check spelling or pass.`);
+          setNoticeGood(false);
+          if (confirmData.state) setState(confirmData.state);
+        }
+        return;
+      }
+      setNotice(data.message ?? "");
+      setNoticeGood(false);
+      if (data.state) setState(data.state);
+    },
+    [state, autocorrect, sendResolve],
+  );
+
+  const advance = useCallback(async () => {
+    if (!state || state.phase !== "resolved") return;
+    setPending(true);
+    const res = await fetch(`/api/attempt/${state.attemptId}/advance`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ resolvedOrdinal: state.ordinal, requestId: newRequestId() }),
+    });
+    const data = await res.json();
+    setPending(false);
+    if (data.ok) {
+      setNotice("");
+      applyState(data.state);
+    } else {
+      // Reload authoritative state before offering another irreversible action.
+      const s = await fetch(`/api/attempt/${state.attemptId}/state`).then((r) => r.json());
+      if (s.ok) setState(s.state);
+      setNotice(data.message ?? "");
+      setNoticeGood(false);
+    }
+  }, [state]);
+
+  /* Local timer display; the server deadline is authoritative. */
+  useEffect(() => {
+    if (state?.phase !== "armed") return;
+    const skew = Date.now() - new Date(state.serverNow).getTime();
+    const tick = () => {
+      const left = new Date(state.deadlineAt).getTime() - (Date.now() - skew);
+      setMsLeft(left);
+      if (left <= -300 && !resolveSent.current && !pending) {
+        // Never auto-submit typed text; let the server finalise the expiry.
+        void resolve("submit");
+      }
+    };
+    tick();
+    const id = setInterval(tick, 100);
+    return () => clearInterval(id);
+  }, [state?.phase, state?.phase === "armed" ? state.deadlineAt : "", resolve, pending]);
+
+  /* Keyboard ergonomics (E.50): Enter starts a ready game; Enter advances a
+   * reveal. Enter inside the answer input locks the answer (handled there). */
+  useEffect(() => {
+    if (view !== "ready") return;
+    const h = (e: KeyboardEvent) => {
+      if (e.key === "Enter" && !pending) {
+        e.preventDefault();
+        void start();
+      }
+    };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [view, start, pending]);
+
+  useEffect(() => {
+    if (state?.phase !== "resolved") return;
+    const h = (e: KeyboardEvent) => {
+      if (e.key === "Enter" && !pending) {
+        e.preventDefault();
+        void advance();
+      }
+    };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [state?.phase, advance, pending]);
+
+  if (view === "loading") return <div className="skeleton" aria-label="Loading" />;
+
+  if (view === "unavailable") {
+    return (
+      <div className="card" role="status">
+        <h1>Rarity unavailable</h1>
+        <p>Today&rsquo;s puzzle is not available right now.</p>
+        <p style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <a className="btn" href="/rarity/archive">Browse the archive</a>
+          <a className="btn" href="/">Back to home</a>
+        </p>
+      </div>
+    );
+  }
+
+  if (view === "ready") {
+    const p = status!.puzzle!;
+    return (
+      <div className="hero">
+        <span className="puzzle-chip">
+          <strong>Puzzle #{p.displayNumber}</strong>
+          <span aria-hidden="true">·</span>
+          <span>{p.date}</span>
+          {p.themeSubtitle && <><span aria-hidden="true">·</span><span>{p.themeSubtitle}</span></>}
+        </span>
+        <h1 className="grad-text">
+          {archiveMode ? "Rarity archive run" : "Rarity"}
+        </h1>
+        <p style={{ fontSize: "1.1rem", maxWidth: "34em" }}>
+          Five prompts. One correct answer each.{" "}
+          <strong>The less obvious your answer, the more it scores</strong> — up to 500 points a day.
+        </p>
+        <div className="feature-row">
+          <span className="feature-pill">⏱ 25 seconds per round</span>
+          <span className="feature-pill">✍️ Type, don&rsquo;t pick</span>
+          <span className="feature-pill">🔒 Spoiler-free sharing</span>
+          <span className="feature-pill">✨ Collect your rare finds</span>
+        </div>
+        <p className="muted small">
+          A less obvious answer is worth more. Not sure? Pass. Every answer gets revealed.{" "}
+          <a href="/rarity/how-to-play">How to play</a>
+        </p>
+        <p style={{ margin: "18px 0" }}>
+          <button className="primary" onClick={start} disabled={pending} style={{ fontSize: "1.05rem", padding: "14px 30px" }}>
+            {pending ? "Loading…" : archiveMode ? "Play this archive date" : status!.attempt ? "Continue" : "Start today’s game"}
+          </button>
+        </p>
+        <p className="announce" aria-live="polite">{notice}</p>
+        <div className="streaks">
+          {status!.streaks.current > 0 && (
+            <span className="streak-pill">🔥 {status!.streaks.current}-day streak</span>
+          )}
+          {status!.streaks.best > 0 && (
+            <span className="streak-pill">🏆 Best: {status!.streaks.best}</span>
+          )}
+        </div>
+        <p className="muted small">
+          Next daily in <Countdown toIso={status!.nextReset} compact /> — resets 00:00 UTC.
+        </p>
+      </div>
+    );
+  }
+
+  if (!state) return <div className="skeleton" aria-label="Loading" />;
+
+  if (state.phase === "expired") {
+    return (
+      <div className="card" role="status">
+        <h1>Time window closed</h1>
+        <p>This ranked attempt expired before it was finished. It is saved as incomplete.</p>
+        <p style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <a className="btn" href={`/rarity/archive/${state.date}`}>Play it unranked in the archive</a>
+          <a className="btn" href="/rarity">Today&rsquo;s Rarity</a>
+        </p>
+      </div>
+    );
+  }
+
+  if (state.phase === "armed") {
+    const hue = categoryHue(state.prompt.category);
+    const totalMs = Math.round((new Date(state.deadlineAt).getTime() - new Date(state.serverNow).getTime()));
+    return (
+      <div className="card" style={{ ["--accent-h" as string]: hue }}>
+        <div className="round-head">
+          <div className="round-meta">
+            <span className="badge cat">Round {state.ordinal} of 5</span>
+            <span className="badge tier">{state.prompt.category}</span>
+          </div>
+          <button
+            className="toggle"
+            aria-pressed={autocorrect}
+            onClick={flipAutocorrect}
+            title="Automatically accept a close spelling match"
+          >
+            <span className="knob" aria-hidden="true" /> Autocorrect
+          </button>
+        </div>
+        <Dots ordinal={state.ordinal} roundsDone={doneOutcomes.current} />
+        <div className="timerwrap">
+          <TimerRing msLeft={msLeft} totalMs={totalMs} />
+          <div>
+            <div style={{ fontWeight: 800, fontSize: "1.35rem", fontVariantNumeric: "tabular-nums" }}>
+              {scoreShown}<span className="muted" style={{ fontWeight: 600 }}> pts</span>
+            </div>
+            <span className="muted small">
+              {state.unrecognizedRemaining} unrecognised {state.unrecognizedRemaining === 1 ? "entry" : "entries"} left before your next entry is final
+            </span>
+          </div>
+        </div>
+        <div className="prompt-block">
+          <h2>{state.prompt.text}</h2>
+          <p className="muted small">{state.prompt.scope}</p>
+        </div>
+        <label htmlFor="answer" className="small muted">Your answer</label>
+        <input
+          id="answer"
+          ref={inputRef}
+          type="text"
+          autoComplete="off"
+          autoCapitalize="on"
+          enterKeyHint="done"
+          maxLength={140}
+          value={input}
+          onChange={(e) => {
+            setInput(e.target.value);
+            // Optional local draft — convenience only, never required for scoring.
+            if (state.phase === "armed") {
+              try { window.localStorage.setItem(draftKey(state.attemptId, state.ordinal), e.target.value); } catch { /* storage unavailable */ }
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              void resolve("submit", input);
+            }
+          }}
+          disabled={pending}
+        />
+        <p className={`announce${noticeGood ? " good" : ""}`} aria-live="assertive">{notice}</p>
+        {state.suggestion && !autocorrect && (
+          <div className="suggest-box">
+            <p style={{ margin: "0 0 8px" }}>
+              Did you mean <strong>{state.suggestion.label}</strong>?
+            </p>
+            <button className="primary" onClick={() => resolve("confirm", input, state.suggestion!.token)}>Confirm</button>{" "}
+            <button className="secondary" onClick={() => { setState({ ...state, suggestion: undefined }); inputRef.current?.focus(); }}>Edit</button>
+          </div>
+        )}
+        {state.suggestion && autocorrect && (
+          <p className="announce good" aria-live="polite">Auto-correcting to “{state.suggestion.label}”…</p>
+        )}
+        <div style={{ display: "flex", gap: 12, marginTop: 14 }}>
+          <button className="primary" disabled={pending} onClick={() => resolve("submit", input)}>Lock answer</button>
+          <button className="secondary" disabled={pending} onClick={() => resolve("pass")}>Pass</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (state.phase === "resolved") {
+    const r = state.reveal;
+    const badge = OUTCOME_BADGE[r.outcome];
+    const tier = r.acceptedAnswer?.tierLabel;
+    const tierStyle = tier ? TIER_ACCENTS[tier] : undefined;
+    const isTop = tier === "Top find";
+    return (
+      <div className="card" style={{ ["--accent-h" as string]: categoryHue("") }}>
+        <div className="round-head">
+          <div className="round-meta">
+            <span className="badge cat">Round {state.ordinal} of 5</span>
+            <span className={`badge ${badge.cls}`}>{badge.text}</span>
+          </div>
+          <div style={{ fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>
+            {scoreShown}<span className="muted" style={{ fontWeight: 600 }}> pts</span>
+          </div>
+        </div>
+        <Dots ordinal={state.ordinal} roundsDone={doneOutcomes.current} />
+        <div className={`reveal-card${isTop ? " topfind" : ""}`} style={tierStyle ? { ["--accent-h" as string]: categoryHue("") } : undefined}>
+          {r.acceptedAnswer ? (
+            <>
+              <div className="reveal-head">
+                <span className="reveal-name">{r.acceptedAnswer.canonical}</span>
+                {r.points > 0 && <span className="points-fly">+{r.points}</span>}
+              </div>
+              <p style={{ margin: "2px 0 8px" }}>
+                <span className="badge tier" style={tierStyle ? { background: tierStyle, border: "none" } : undefined}>
+                  {r.acceptedAnswer.tierLabel}
+                </span>
+              </p>
+              {r.acceptedAnswer.explanation && <p className="muted small" style={{ margin: 0 }}>{r.acceptedAnswer.explanation}</p>}
+            </>
+          ) : (
+            <>
+              <p style={{ fontWeight: 700, margin: "0 0 6px" }}>No accepted answer locked</p>
+              {r.exampleOnMiss && (
+                <p style={{ margin: 0 }}>
+                  A valid answer was <strong>{r.exampleOnMiss}</strong>
+                </p>
+              )}
+              {r.unrecognizedMessage && <p className="muted small" style={{ marginBottom: 0 }}>{r.unrecognizedMessage}</p>}
+            </>
+          )}
+        </div>
+        <p className="announce" aria-live="polite">{r.unrecognizedMessage ?? notice}</p>
+        <button className="primary" disabled={pending} onClick={advance} style={{ width: "100%", fontSize: "1rem" }}>
+          {state.isLast ? "See results →" : "Next →"}
+        </button>
+      </div>
+    );
+  }
+
+  /* Completed: recap */
+  const recap = state.recap;
+  return <Recap recap={recap} attemptId={state.attemptId} />;
+}
+
+function Recap({ recap, attemptId }: { recap: Recap; attemptId: string }) {
+  const [shareUrl, setShareUrl] = useState<string | null>(null);
+  const [shareText, setShareText] = useState<string | null>(null);
+  const [comparison, setComparison] = useState(false);
+  const [shareMsg, setShareMsg] = useState("");
+  const [reportFor, setReportFor] = useState<number | null>(null);
+  const total = useCountUp(recap.total);
+
+  const createShare = async () => {
+    const res = await fetch(`/api/attempt/${attemptId}/share`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ comparison }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setShareUrl(data.url);
+      setShareText(data.text);
+      setShareMsg("Share link created.");
+      const nav = navigator as Navigator & { share?: (d: { text: string }) => Promise<void> };
+      if (nav.share) {
+        await nav.share({ text: data.text }).catch(() => {});
+      }
+    } else {
+      setShareMsg(data.message ?? "Could not create the link.");
+    }
+  };
+  const copyShare = async () => {
+    if (!shareText) return;
+    await navigator.clipboard.writeText(shareText).then(
+      () => setShareMsg("Copied result."),
+      () => setShareMsg("Copy failed — select the text manually."),
+    );
+  };
+
+  return (
+    <div>
+      <div className="card">
+        <p className="muted small" style={{ marginBottom: 4 }}>
+          Rarity #{recap.displayNumber} · {recap.date} · {recap.mode === "archive" ? "Archive (unranked)" : "Daily"}
+        </p>
+        <div className="total-hero grad-text">{total}</div>
+        <div className="total-sub">out of 500</div>
+        {recap.rarest && (
+          <p style={{ marginTop: 14 }}>
+            Your rarest find: <strong>{recap.rarest.canonical}</strong>{" "}
+            <span className="badge tier">{recap.rarest.tierLabel}</span>
+          </p>
+        )}
+        <div className="streaks">
+          <span className="streak-pill">🔥 Current streak {recap.currentStreak}</span>
+          <span className="streak-pill">🏆 Best {recap.bestStreak}</span>
+          <span className="streak-pill">⏭ Next daily <Countdown toIso={recap.nextReset} compact /></span>
+        </div>
+        <div className="marks">
+          {recap.rounds.map((r) => (
+            <div key={r.ordinal} className={`mark-row ${r.outcome === "correct" ? "hit" : "missed"}`}>
+              <span className="mark-num">{r.ordinal}</span>
+              <span>
+                <span className={`badge ${OUTCOME_BADGE[r.outcome]?.cls ?? "miss"}`}>
+                  {OUTCOME_BADGE[r.outcome]?.text ?? r.outcome}
+                </span>{" "}
+                <span className="muted small">{r.category}</span>
+                {r.tierLabel && <> · <span className="badge tier">{r.tierLabel}</span></>}
+                {r.points > 0 && <> · <strong>+{r.points}</strong></>}
+              </span>
+            </div>
+          ))}
+        </div>
+        <details>
+          <summary>Review answers</summary>
+          {recap.rounds.map((r) => (
+            <div key={r.ordinal} style={{ borderTop: "1px solid var(--line)", padding: "12px 0" }}>
+              <p><strong>{r.ordinal}. {r.prompt}</strong> <span className="muted small">({r.category})</span></p>
+              <p className="small">
+                {r.outcome === "correct"
+                  ? <>You: <strong>{r.acceptedCanonical}</strong> · {r.tierLabel}{r.explanation ? <> — {r.explanation}</> : null}</>
+                  : <>Outcome: {OUTCOME_BADGE[r.outcome]?.text ?? r.outcome}. A common answer: <strong>{r.commonExample}</strong></>}
+              </p>
+              {r.aggregate?.playerAnswerPercent !== undefined && (
+                <p className="small" style={{ margin: "4px 0 0" }}>
+                  {r.aggregate.playerAnswerPercent}% of correct responses picked this.
+                </p>
+              )}
+              {r.aggregate?.mostPicked && r.aggregate.mostPicked.canonical !== r.acceptedCanonical && (
+                <p className="small muted" style={{ margin: "4px 0 0" }}>
+                  Most picked: {r.aggregate.mostPicked.canonical} ({r.aggregate.mostPicked.percent}%)
+                </p>
+              )}
+              {r.deepCutExample && r.outcome !== "correct" && (
+                <p className="small muted">A deep cut: {r.deepCutExample}</p>
+              )}
+              <button className="linky" onClick={() => setReportFor(reportFor === r.ordinal ? null : r.ordinal)}>
+                Suggest a missing answer or correction
+              </button>
+              {reportFor === r.ordinal && <ReportForm revisionId={r.revisionId} />}
+            </div>
+          ))}
+          <details>
+            <summary>Full accepted list ({recap.acceptedList.length})</summary>
+            <ul>
+              {recap.acceptedList.map((a, i) => (
+                <li key={i}>{a.canonical} · <span className="muted small">{a.tierLabel}</span></li>
+              ))}
+            </ul>
+          </details>
+        </details>
+      </div>
+      <div className="card">
+        <h2 style={{ marginTop: 0 }}>Share result</h2>
+        <p className="muted small">Spoiler-free: your total and round outcomes — never answers.</p>
+        <label className="small" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <input
+            type="checkbox"
+            checked={comparison}
+            onChange={(e) => setComparison(e.target.checked)}
+            style={{ width: 18, height: 18, accentColor: "var(--accent)" }}
+          />
+          Allow comparison (viewer must finish the same puzzle)
+        </label>
+        <div style={{ display: "flex", gap: 12, margin: "14px 0", flexWrap: "wrap" }}>
+          <button className="primary" onClick={createShare}>Share result</button>
+          {shareText && <button className="secondary" onClick={copyShare}>Copy result</button>}
+        </div>
+        <p className="announce" aria-live="polite">{shareMsg}</p>
+        {shareUrl && (
+          <p className="small">
+            Link: <a href={shareUrl}>{shareUrl}</a>
+          </p>
+        )}
+      </div>
+      <p className="muted small" style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
+        <a href="/rarity/how-to-play">How to play</a>
+        <a href="/rarity/collection">Collection</a>
+        <a href="/rarity/archive">Archive</a>
+        <a href="/privacy">Privacy</a>
+      </p>
+    </div>
+  );
+}
+
+function ReportForm({ revisionId }: { revisionId: string }) {
+  const [answer, setAnswer] = useState("");
+  const [reason, setReason] = useState("");
+  const [url, setUrl] = useState("");
+  const [msg, setMsg] = useState("");
+  return (
+    <form
+      className="card plain"
+      style={{ margin: "10px 0 0" }}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const res = await fetch("/api/report", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ revisionId, proposedAnswer: answer, reason, supportingUrl: url || undefined, gameSlug: "rarity" }),
+        });
+        const data = await res.json();
+        setMsg(data.ok ? "Thanks — sent for editorial review." : (data.message ?? "Could not send."));
+      }}
+    >
+      <label className="small muted">Proposed answer</label>
+      <input type="text" value={answer} onChange={(e) => setAnswer(e.target.value)} required />
+      <label className="small muted">Reason / correction</label>
+      <input type="text" value={reason} onChange={(e) => setReason(e.target.value)} required />
+      <label className="small muted">Supporting URL (optional)</label>
+      <input type="text" value={url} onChange={(e) => setUrl(e.target.value)} />
+      <button className="primary" type="submit" style={{ marginTop: 10 }}>Send report</button>
+      <p className="announce" aria-live="polite">{msg}</p>
+    </form>
+  );
+}

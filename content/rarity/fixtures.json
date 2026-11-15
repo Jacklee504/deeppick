@@ -1,0 +1,74 @@
+{
+  "_meta": {
+    "name": "Rarity synthetic test fixtures (incomplete bank — never live)",
+    "live": false,
+    "notes": "Placeholder bank for product and matching tests only. Excluded from the live schedule: imports as 'scheduled', never published. Synthetic answers (Alfa/Alga etc.) are deliberately artificial. sharedPrompts are reused across test dates."
+  },
+  "sharedPrompts": [
+    {
+      "promptKey": "test-alpha-things",
+      "category": "Alpha",
+      "prompt": "Name a thing of category Alpha. (Synthetic test prompt.)",
+      "scope": "Synthetic test fixture. Answers are artificial.",
+      "answers": [
+        { "entityKey": "alfa", "canonical": "Alfa", "tier": "common", "explanation": "Synthetic." },
+        { "entityKey": "alga", "canonical": "Alga", "tier": "uncommon", "explanation": "Synthetic; one edit away from Alfa." },
+        { "entityKey": "zeta", "canonical": "Zeta", "tier": "deep_cut", "explanation": "Synthetic." },
+        { "entityKey": "omega", "canonical": "Omega", "tier": "top_find", "aliases": ["omeega"], "explanation": "Synthetic; alias one edit from canonical." }
+      ]
+    },
+    {
+      "promptKey": "test-beta-things",
+      "category": "Beta",
+      "prompt": "Name a thing of category Beta. (Synthetic test prompt.)",
+      "scope": "Synthetic test fixture.",
+      "answers": [
+        { "entityKey": "bravo", "canonical": "Bravo", "tier": "common", "explanation": "Synthetic." },
+        { "entityKey": "brava", "canonical": "Brava", "tier": "uncommon", "explanation": "Synthetic; one edit away from Bravo." },
+        { "entityKey": "delta", "canonical": "Delta", "tier": "deep_cut", "explanation": "Synthetic." },
+        { "entityKey": "gamma-b", "canonical": "Gamma", "tier": "top_find", "explanation": "Synthetic." }
+      ]
+    },
+    {
+      "promptKey": "test-gamma-things",
+      "category": "Gamma",
+      "prompt": "Name a thing of category Gamma. (Synthetic test prompt.)",
+      "scope": "Synthetic test fixture.",
+      "answers": [
+        { "entityKey": "gamma-common", "canonical": "Gammal", "tier": "common", "explanation": "Synthetic." },
+        { "entityKey": "delta-common", "canonical": "Deltal", "tier": "uncommon", "explanation": "Synthetic." },
+        { "entityKey": "zeta-gamma", "canonical": "Zetal", "tier": "deep_cut", "explanation": "Synthetic." },
+        { "entityKey": "omega-gamma", "canonical": "Omegal", "tier": "top_find", "explanation": "Synthetic." }
+      ]
+    },
+    {
+      "promptKey": "test-delta-things",
+      "category": "Delta",
+      "prompt": "Name a thing of category Delta. (Synthetic test prompt.)",
+      "scope": "Synthetic test fixture.",
+      "answers": [
+        { "entityKey": "delta-a", "canonical": "Kākāpō", "tier": "common", "aliases": ["kakapo"], "explanation": "Macron acceptance fixture: kākāpō and kakapo score identically." },
+        { "entityKey": "delta-b", "canonical": "Kiwikiwi", "tier": "uncommon", "explanation": "Synthetic." },
+        { "entityKey": "delta-c", "canonical": "Moaho", "tier": "deep_cut", "explanation": "Synthetic." },
+        { "entityKey": "delta-d", "canonical": "Popokotea", "tier": "top_find", "explanation": "Synthetic." }
+      ]
+    },
+    {
+      "promptKey": "test-epsilon-things",
+      "category": "Epsilon",
+      "prompt": "Name a thing of category Epsilon. (Synthetic test prompt.)",
+      "scope": "Synthetic test fixture.",
+      "answers": [
+        { "entityKey": "eps-a", "canonical": "Echo", "tier": "common", "explanation": "Synthetic." },
+        { "entityKey": "eps-b", "canonical": "Foxtrot", "tier": "uncommon", "explanation": "Synthetic." },
+        { "entityKey": "eps-c", "canonical": "Hotel", "tier": "deep_cut", "explanation": "Synthetic." },
+        { "entityKey": "eps-d", "canonical": "Juliett", "tier": "top_find", "explanation": "Synthetic." }
+      ]
+    }
+  ],
+  "puzzles": [
+    { "utcDate": "2026-11-10", "promptKeys": ["test-alpha-things", "test-beta-things", "test-gamma-things", "test-delta-things", "test-epsilon-things"] },
+    { "utcDate": "2026-11-14", "promptKeys": ["test-alpha-things", "test-beta-things", "test-gamma-things", "test-delta-things", "test-epsilon-things"] },
+    { "utcDate": "2026-11-15", "promptKeys": ["test-alpha-things", "test-beta-things", "test-gamma-things", "test-delta-things", "test-epsilon-things"] }
+  ]
+}
