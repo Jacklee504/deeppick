@@ -42,7 +42,7 @@ export default async function Landing() {
           <span aria-hidden="true">·</span>
           <span>guests welcome, no sign-up</span>
         </span>
-        <h1 className="grad-text" style={{ fontSize: "clamp(2.2rem, 9vw, 3.2rem)" }}>DeepPick</h1>
+        <h1 className="grad-text" style={{ fontSize: "clamp(2.2rem, 9vw, 3.2rem)" }}>Deep Pick</h1>
         <p style={{ fontSize: "1.1rem", maxWidth: "34em" }}>
           Everyone plays the same prompts each day. One correct answer each — and{" "}
           <strong>the less obvious your answer, the more it scores</strong>.
@@ -95,10 +95,17 @@ export default async function Landing() {
         </section>
       )}
 
-      {/* Estimation is not released; hidden from navigation during partial rollout. */}
+      {/* E10: only Deep Pick's state shows; an optional muted external link to
+          Roughly Right appears when its live URL is configured. */}
       <p className="muted small" style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 22 }}>
         <a href="/rarity/how-to-play">How to play</a>
         <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        {process.env.ROUGHLY_RIGHT_URL && (
+          <a href={process.env.ROUGHLY_RIGHT_URL} rel="noopener noreferrer">
+            Roughly Right ↗
+          </a>
+        )}
       </p>
     </div>
   );

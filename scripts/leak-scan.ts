@@ -41,9 +41,12 @@ async function main() {
   const today = utcDate(new Date());
 
   // Labels of every published-today and scheduled puzzle, with their prompts' public text.
+  // Fixture insertions (unapproved drafts — commitment 2) are excluded: they are
+  // never released, so their labels cannot leak into production surfaces.
   const puzzles = await pool.query<PuzzleRow>(
     `SELECT id, utc_date, status, prompt_ids FROM puzzles
-     WHERE game_slug = 'rarity' AND status IN ('published','scheduled') AND utc_date >= $1::date
+     WHERE game_slug = 'rarity' AND status IN ('published','scheduled')
+       AND utc_date >= $1::date AND fixture = false
      ORDER BY utc_date`,
     [today],
   );

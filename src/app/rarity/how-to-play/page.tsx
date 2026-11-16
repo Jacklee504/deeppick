@@ -32,7 +32,7 @@ export default function HowToPlay() {
           <li>You get <strong>25 seconds</strong> per prompt. The timer starts when the round opens and keeps running across a refresh or tab switch.</li>
           <li>Type your answer and press <strong>Lock answer</strong> (or Enter). You can also <strong>Pass</strong> at any time for zero.</li>
           <li>Not recognised? You get the message &ldquo;Answer not recognised&rdquo; and the clock keeps running. After <strong>three</strong> unrecognised entries, your next well-formed entry is final.</li>
-          <li>A close spelling may offer <strong>&ldquo;Did you mean …?&rdquo;</strong>. Confirming submits the correction; autocorrect does this automatically (toggle on the round card). At most two suggestions per round.</li>
+          <li>A close spelling may offer <strong>&ldquo;Did you mean …?&rdquo;</strong>. You always choose: Confirm submits the correction, Edit returns to the input. The offer expires with the round timer — confirm or edit before the deadline. At most two suggestions per round.</li>
           <li>When time runs out the round resolves as Time expired. Nothing you typed is submitted for you.</li>
         </ul>
       </section>

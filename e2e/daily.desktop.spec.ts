@@ -27,6 +27,19 @@ test("desktop happy path: play, recap, collection, share", async ({ page }) => {
   await page.getByRole("button", { name: "Share result" }).click();
   await expect(page.getByText("Share link created.")).toBeVisible();
 });
+/** E4 (own ranked total in the archive index) is covered server-side in
+ *  tests/integration.test.ts — today's daily cannot appear in the archive
+ *  index during a browser run, and archive replays are unranked by design. */
+
+test("status API exposes the yesterday-continue field (E26 shape)", async ({ page }) => {
+  const res = await page.request.get("/api/game/rarity/status");
+  const body = (await res.json()) as { ok?: boolean; yesterdayContinue?: unknown };
+  expect(body.ok).toBe(true);
+  // Null outside 00:00–00:30 UTC with no open unfinished attempt; the field
+  // must always be present so the client can rely on it.
+  expect("yesterdayContinue" in body).toBe(true);
+  expect(body.yesterdayContinue === null || typeof body.yesterdayContinue === "object").toBe(true);
+});
 
 test("keyboard play and visible focus", async ({ page }) => {
   await startDaily(page);
@@ -39,19 +52,38 @@ test("keyboard play and visible focus", async ({ page }) => {
   await expect(page.locator(".reveal-name")).toHaveText("Emu");
   // Keyboard focus on the next control shows the focus ring.
   await page.keyboard.press("Tab");
-  const outline = await page.getByRole("button", { name: /^(Next|See results)/ }).evaluate(
+  const outline = await page.getByRole("button", { name: /^(Next|View results)/ }).evaluate(
     (el) => getComputedStyle(el).outlineWidth,
   );
-  await page.getByRole("button", { name: /^(Next|See results)/ }).click();
+  await page.getByRole("button", { name: /^(Next|View results)/ }).click();
   expect(outline).not.toBe("0px");
 });
 
-test("autocorrect: near miss is confirmed automatically", async ({ page }) => {
+test("near miss requires an explicit Confirm within the deadline (no auto-commit)", async ({ page }) => {
   await startDaily(page);
   const input = page.getByLabel("Your answer");
   await input.fill("Ostrih"); // one edit from Ostrich
   await page.getByRole("button", { name: "Lock answer" }).click();
-  await expect(page.getByText(/Auto-corrected to “Ostrich”/)).toBeVisible();
+  // Suggestion appears with Confirm focused (E50: the focused control decides).
+  await expect(page.getByText("Did you mean")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Confirm" })).toBeFocused();
+  // Confirm scores the accepted answer.
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await expect(page.locator(".reveal-name")).toHaveText("Ostrich");
+});
+
+test("near miss Edit returns to the input without scoring", async ({ page }) => {
+  await startDaily(page);
+  const input = page.getByLabel("Your answer");
+  await input.fill("Ostrih");
+  await page.getByRole("button", { name: "Lock answer" }).click();
+  await expect(page.getByText("Did you mean")).toBeVisible();
+  await page.getByRole("button", { name: "Edit" }).click();
+  await expect(page.getByLabel("Your answer")).toBeFocused();
+  await expect(page.getByLabel("Your answer")).toHaveValue("Ostrih");
+  // Lock the corrected spelling directly.
+  await input.fill("Ostrich");
+  await page.getByRole("button", { name: "Lock answer" }).click();
   await expect(page.locator(".reveal-name")).toHaveText("Ostrich");
 });
 

@@ -47,7 +47,11 @@ export default async function ArchiveIndex() {
                 #{e.displayNumber}
                 {e.themeTag && <span className="badge cat">{e.themeTag}</span>}
               </span>
-              <span className={`arch-status ${s.cls}`}>{s.text}</span>
+              <span className={`arch-status ${s.cls}`}>
+                {s.text}
+                {e.guestTotal !== null && <> · <strong>{e.guestTotal}</strong>/500</>}
+                {e.guestState === "completed" && e.guestMode === "archive" && <> · unranked</>}
+              </span>
             </Link>
           );
         })}

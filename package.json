@@ -15,6 +15,8 @@
     "db:migrate": "tsx scripts/db.ts migrate",
     "import:demo": "npm run -s import:demo-archive && tsx scripts/db.ts start && tsx scripts/import.ts content/rarity/demo-live.json",
     "import:demo-archive": "tsx scripts/import.ts content/rarity/demo-archive.json",
+    "release": "tsx scripts/release.ts",
+    "maintenance": "tsx scripts/maintenance.ts",
     "import:fixtures": "tsx scripts/import.ts content/rarity/fixtures.json",
     "import": "tsx scripts/import.ts",
     "smoke": "python3 scripts/smoke-http.py",

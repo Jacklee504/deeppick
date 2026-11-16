@@ -7,7 +7,7 @@ import AxeBuilder from "@axe-core/playwright";
  * glass theme is checked too; only serious/critical violations fail the build.
  * A manual screen-reader pass remains on the launch checklist.
  */
-const PAGES = ["/", "/rarity", "/rarity/collection", "/rarity/archive", "/rarity/how-to-play", "/privacy"];
+const PAGES = ["/", "/rarity", "/rarity/collection", "/rarity/archive", "/rarity/how-to-play", "/privacy", "/terms"];
 
 for (const page of PAGES) {
   test(`a11y: no serious/critical violations on ${page}`, async ({ page: p }) => {

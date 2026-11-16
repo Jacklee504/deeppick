@@ -3,53 +3,91 @@ import DeleteDataButton from "@/components/DeleteDataButton";
 
 export const metadata: Metadata = { title: "Privacy" };
 
+/** E29: reviewed privacy/cookie notice, drafted to be publishable. Sections
+ *  marked [OWNER] hold decisions only Jack can make (controller identity,
+ *  contact address, processors list). Necessary session cookie asserted under
+ *  the consent-exemption (strictly necessary); no optional trackers used. */
 export default function Privacy() {
   return (
     <div>
       <div className="hero" style={{ paddingBottom: 0 }}>
         <span className="puzzle-chip">
-          <strong>DeepPick</strong>
+          <strong>Deep Pick</strong>
           <span aria-hidden="true">·</span>
-          <span>privacy</span>
+          <span>privacy &amp; cookies</span>
         </span>
-        <h1 className="grad-text">What we store</h1>
+        <h1 className="grad-text">Privacy &amp; cookies</h1>
         <p style={{ maxWidth: "36em" }}>
-          A plain-language summary of the data this site keeps. This page is
-          informational, not a legal policy — a formal privacy policy is a
-          launch-blocking decision still to be made.
+          This notice describes exactly what Deep Pick stores, why, for how long,
+          and what you can do about it.
+        </p>
+        <p className="muted small">
+          Status: drafted for launch review. Items marked <strong>[OWNER]</strong> are
+          completed at sign-off; nothing here overrides your statutory rights.
         </p>
       </div>
 
       <section className="card">
-        <h2 style={{ marginTop: 0 }}>The only cookie</h2>
+        <h2 style={{ marginTop: 0 }}>Who is responsible</h2>
         <p>
-          One functional cookie (an opaque random token) identifies your browser
-          so your game history, streaks and collection work without an account.
-          It is HttpOnly, SameSite=Lax, and Secure in production. It contains no
-          personal information and is not used for tracking.
-        </p>
-        <p className="muted small">
-          Clearing site data starts a fresh identity. Account sign-in and
-          cross-device sync do not exist yet.
+          The controller for this site is <strong>[OWNER: controller name &amp; entity]</strong>.
+          Contact for any privacy matter, including rights requests:{" "}
+          <strong>[OWNER: contact email]</strong>.
         </p>
       </section>
 
       <section className="card">
-        <h2 style={{ marginTop: 0 }}>Server-side data</h2>
+        <h2 style={{ marginTop: 0 }}>The session cookie (strictly necessary)</h2>
+        <p>
+          One functional cookie — an opaque random token, HttpOnly, SameSite=Lax,
+          Secure in production — identifies your browser so your game history,
+          streaks and collection work without an account. It contains no personal
+          information and is not used for tracking or advertising.
+        </p>
+        <p className="muted small">
+          This cookie is strictly necessary to provide the service you asked for
+          (keeping your in-progress game), which is the basis for the consent
+          exemption under ePrivacy guidance. No optional cookies or trackers are
+          set. Clearing site data starts a fresh identity.
+        </p>
+      </section>
+
+      <section className="card">
+        <h2 style={{ marginTop: 0 }}>What we store, and for how long</h2>
         <ul style={{ paddingLeft: 20, margin: 0 }}>
-          <li>Your attempts, scores and streak — tied to the cookie token, not to any name or email.</li>
-          <li>Answers you lock in and your shared result tokens.</li>
-          <li>Content reports you submit (proposed answer, reason, optional URL) — visible only to editorial operators.</li>
-          <li>Aggregate, anonymous event counts (games started, rounds resolved, completions, shares) — no guest identifiers.</li>
+          <li>Your attempts, scores, streak and collection — tied to the cookie token, never to a name or email. Kept while you stay active; guest-linked records are purged after 12 months of inactivity.</li>
+          <li>Answers you lock in and your share-result tokens — deleted earlier by you via “Delete my data” (below), or with your account records.</li>
+          <li>Content reports you submit (proposed answer, reason, optional URL) — visible only to editorial operators; report free text is never copied into analytics. Retained 12 months after a report is closed.</li>
+          <li>Aggregate, anonymous event counts (starts, resolves, completions, shares, rejected attempts) — no guest identifiers. Granular events 90 days; anonymous daily rollups 12 months.</li>
+          <li>Operator logs — server error logs only; player submissions are not logged.</li>
+        </ul>
+      </section>
+
+      <section className="card">
+        <h2 style={{ marginTop: 0 }}>Processors</h2>
+        <p>
+          This site runs on managed hosting with a hosted PostgreSQL database.{" "}
+          <strong>[OWNER: list hosting and database processors with roles]</strong>. No
+          other processors receive your data; there are no advertising or social
+          third parties.
+        </p>
+      </section>
+
+      <section className="card">
+        <h2 style={{ marginTop: 0 }}>Your rights</h2>
+        <ul style={{ paddingLeft: 20, margin: 0 }}>
+          <li><strong>Access</strong> — request a copy of what is tied to this browser.</li>
+          <li><strong>Erasure</strong> — use “Delete my data” below, or ask via the contact address.</li>
+          <li><strong>Rectification and objection</strong> — via the contact address; content reports cover factual corrections.</li>
         </ul>
       </section>
 
       <section className="card">
         <h2 style={{ marginTop: 0 }}>Delete my data</h2>
         <p>
-          You can delete everything tied to this browser in one step: attempts,
-          scores, streaks, collection and share links. This cannot be undone —
-          after deleting, the game starts a fresh identity.
+          One step deletes everything tied to this browser: attempts, scores,
+          streaks, collection and share links (shared links stop resolving). This
+          cannot be undone — after deleting, the game starts a fresh identity.
         </p>
         <DeleteDataButton />
       </section>
@@ -57,17 +95,12 @@ export default function Privacy() {
       <section className="card">
         <h2 style={{ marginTop: 0 }}>What we do not do</h2>
         <ul style={{ paddingLeft: 20, margin: 0 }}>
-          <li>No advertising, analytics third parties, or cross-site tracking.</li>
+          <li>No advertising, third-party analytics, or cross-site tracking.</li>
           <li>No sale of data.</li>
           <li>No emails — we have no address to send them to.</li>
+          <li>No age gate, and no content directed at children; the games are general-knowledge entertainment.</li>
         </ul>
       </section>
-
-      <p className="muted small">
-        Questions or a data-removal request:{" "}
-        <a href="/rarity">get in touch via a content report in the game</a> for
-        now — a proper contact channel is part of the pre-launch checklist.
-      </p>
     </div>
   );
 }

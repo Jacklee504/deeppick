@@ -14,7 +14,7 @@ function requireSecret(): string {
 }
 
 export const config = {
-  appName: process.env.APP_NAME ?? "DeepPick",
+  appName: process.env.APP_NAME ?? "Deep Pick",
   guestCookie: process.env.GUEST_COOKIE_NAME ?? "deeppick_guest",
   appSecret: requireSecret(),
   roundMs: Number(process.env.ROUND_MS ?? 25_000), // each armed Rarity round lasts 25s

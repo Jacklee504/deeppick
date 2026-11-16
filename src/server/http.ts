@@ -1,9 +1,45 @@
 import { NextRequest, NextResponse } from "next/server";
 
-/** Minimal rate limiting: sliding-window counters, in-memory (single node). */
+/** Rate limiting: fixed-window counters. Two stores:
+ *  - in-memory (default, single node — local dev and tests)
+ *  - PostgreSQL (`DK_LIMITER=db`): every instance of the deployment counts
+ *    toward the same limit (A12/B3), backed by the rate_limit_counters table.
+ *  A failed DB limiter falls back to in-memory rather than blocking players. */
 const buckets = new Map<string, number[]>();
 
-export function rateLimit(key: string, limit: number, windowMs: number): boolean {
+export async function rateLimit(key: string, limit: number, windowMs: number): Promise<boolean> {
+  if (process.env.DK_LIMITER === "db") {
+    try {
+      return await dbRateLimit(key, limit, windowMs);
+    } catch {
+      // fall through to the in-memory limiter
+    }
+  }
+  return memoryRateLimit(key, limit, windowMs);
+}
+
+async function dbRateLimit(key: string, limit: number, windowMs: number): Promise<boolean> {
+  const { withClient } = await import("./db/client");
+  const windowStart = new Date(Math.floor(Date.now() / windowMs) * windowMs);
+  const allowed = await withClient(async (c) => {
+    const r = await c.query<{ hits: string }>(
+      `INSERT INTO rate_limit_counters (bucket_key, window_start, hits)
+       VALUES ($1, $2, 1)
+       ON CONFLICT (bucket_key, window_start)
+       DO UPDATE SET hits = rate_limit_counters.hits + 1
+       RETURNING hits`,
+      [key, windowStart],
+    );
+    // Opportunistic cleanup of expired windows (keeps the table tiny).
+    if (Number(r.rows[0]!.hits) % 50 === 0) {
+      await c.query(`DELETE FROM rate_limit_counters WHERE window_start < now() - interval '1 hour'`);
+    }
+    return Number(r.rows[0]!.hits) <= limit;
+  });
+  return allowed;
+}
+
+function memoryRateLimit(key: string, limit: number, windowMs: number): boolean {
   const now = Date.now();
   const list = (buckets.get(key) ?? []).filter((t) => now - t < windowMs);
   if (list.length >= limit) {

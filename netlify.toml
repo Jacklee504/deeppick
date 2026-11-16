@@ -1,0 +1,35 @@
+# Deep Pick — Netlify deployment (answers doc A1, E35).
+# Each deployment owns its URL, configuration and data. The embedded local
+# PostgreSQL never starts in a deployed runtime (it is a dev dependency only).
+
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+
+[functions]
+  # E35: design for ephemeral functions — no in-memory session state is
+  # authoritative (rate limiting uses PostgreSQL counters; see DK_LIMITER).
+
+# Environment variables (set in the Netlify UI per environment, staging vs
+# production are SEPARATE projects with SEPARATE credentials and databases):
+#   DATABASE_URL            pooled hosted PostgreSQL (staging = staging DB)
+#   APP_SECRET              distinct per environment (rotation: E41)
+#   APP_SECRET_PREVIOUS     only during a rotation window
+#   APP_URL                 this deployment's absolute URL (metadataBase)
+#   DK_DEPLOYMENT           "staging" | "production" — gates demo content
+#   DK_LIMITER              "db" in deployed runtimes (A12: shared limiter)
+#   GUEST_COOKIE_NAME       optional override
+#   ROUGHLY_RIGHT_URL       optional: shows the sibling link on home/results
+
+# E39: monitoring — configure in the host:
+#   - five-minute uptime probe on GET /api/game/rarity/status
+#   - alert on two consecutive failures
+#   - structured logs for 5xx, unexpected resolve failures and rejected or
+#     missing editorial releases; player submissions are never logged.
+
+# E23: daily maintenance (rollups + retention purge) — schedule via a Netlify
+# scheduled function or external cron calling the maintenance script's host
+# equivalent; see README "Scheduled maintenance".

@@ -19,7 +19,7 @@ import { utcDate } from "../src/domain/clock";
 import type { Pool } from "pg";
 
 type Source = { title: string; publisher: string; url: string };
-type AnswerDef = {
+export type AnswerDef = {
   entityKey: string;
   canonical: string;
   tier: Tier;
@@ -27,22 +27,32 @@ type AnswerDef = {
   aliases?: string[];
   sources?: Source[];
 };
-type PromptDef = {
+export type PromptDef = {
   promptKey: string;
   category: string;
   prompt: string;
   scope: string;
   answers: AnswerDef[];
 };
-type PuzzleDef = {
+export type PuzzleDef = {
   utcDate: string; // may be "TODAY"
   displayNumber?: number;
   themeTag?: string | null;
   themeSubtitle?: string | null;
+  /** E12: dated editorial correction, shown on affected recaps. */
+  correctionNote?: string;
+  correctionDate?: string;
   prompts: PromptDef[];
 };
-type ContentFile = {
-  _meta: { name: string; live?: boolean; notes?: string };
+export type ContentFile = {
+  _meta: {
+    name: string;
+    live?: boolean;
+    notes?: string;
+    /** Release command (E38): publish requires recorded approval. */
+    approvedBy?: string;
+    approvedAt?: string;
+  };
   sharedPrompts?: PromptDef[]; // reusable prompt definitions
   puzzles: (PuzzleDef & { promptKeys?: string[] })[];
 };
@@ -53,10 +63,14 @@ function fail(msg: string): never {
   throw new Error(`VALIDATION ERROR: ${msg}`);
 }
 
-function validate(file: ContentFile): { isLive: boolean } {
+export function validate(file: ContentFile): { isLive: boolean; isApproved: boolean } {
   const isLive = Boolean(file._meta.live);
-  if (!file._meta.live && !/fixture|demo|test/i.test(file._meta.name)) {
-    fail(`File "${file._meta.name}" is not marked live but also not named as a fixture/demo — name it clearly.`);
+  const isApproved = Boolean(file._meta.approvedBy);
+  if (file._meta.live && !isApproved && !/demo|fixture|test/i.test(file._meta.name)) {
+    fail(
+      `File "${file._meta.name}" is marked live but records no approval. Demo files must be named demo/fixture/test; ` +
+        `approved content must carry _meta.approvedBy (published via scripts/release.ts).`,
+    );
   }
   for (const p of file.puzzles) {
     if (p.prompts.length !== 5) fail(`Puzzle ${p.utcDate}: must have exactly five prompts (slot mix).`);
@@ -94,11 +108,40 @@ function validate(file: ContentFile): { isLive: boolean } {
       }
     }
   }
-  return { isLive };
+  // Commitment 3: entity keys are game-wide stable collection identifiers.
+  // The same key must always denote the same entity; display names may repeat
+  // across distinct entities, and the same entity may appear in many prompts.
+  const entityNames = new Map<string, string>();
+  for (const p of file.puzzles) {
+    for (const pr of p.prompts) {
+      for (const a of pr.answers) {
+        const prev = entityNames.get(a.entityKey);
+        if (prev && prev !== a.canonical) {
+          fail(`Entity key "${a.entityKey}" maps to different display names "${prev}" and "${a.canonical}" — use distinct keys per entity.`);
+        }
+        entityNames.set(a.entityKey, a.canonical);
+      }
+    }
+  }
+  return { isLive, isApproved };
+}
+
+/** Commitment 2: demo/fixture files publish only in local or isolated staging
+ *  environments. Production accepts approved content only, via the dedicated
+ *  release command (scripts/release.ts). */
+export function assertEnvironmentAllowed(file: ContentFile): void {
+  const isApproved = Boolean(file._meta.approvedBy);
+  const isDemo = !file._meta.live || !isApproved;
+  if (!isDemo) return;
+  const deployment = process.env.DK_DEPLOYMENT ?? "local";
+  if (deployment === "production") {
+    fail(`File "${file._meta.name}" is not approved content. Production accepts approved content only, via scripts/release.ts.`);
+  }
 }
 
 export async function importFile(db: Pool, filePath: string) {
   const rawFile = JSON.parse(fs.readFileSync(filePath, "utf8")) as ContentFile;
+  assertEnvironmentAllowed(rawFile);
   // Resolve shared prompt definitions before validation.
   const shared = new Map((rawFile.sharedPrompts ?? []).map((p) => [p.promptKey, p]));
   const puzzles = rawFile.puzzles.map((pz) => {
@@ -141,7 +184,10 @@ export async function importFile(db: Pool, filePath: string) {
           [revisionId, promptId, "rarity", Number(nextRev.rows[0]!.n), pr.category, pr.prompt, pr.scope],
         );
         for (const a of pr.answers) {
-          const entityId = stableId("entity", pr.promptKey, a.entityKey);
+          // Commitment 3: entity IDs are game-wide stable collection keys, not
+          // prompt-local. Collection counts and first-find dates survive
+          // prompts reusing an entity and survive content corrections.
+          const entityId = stableId("entity", "rarity", a.entityKey);
           const answerId = stableId("answer", revisionId, a.entityKey);
           await pool.query(
             `INSERT INTO prompt_answers (id, revision_id, entity_id, canonical_name, tier, explanation, sources)
@@ -161,16 +207,21 @@ export async function importFile(db: Pool, filePath: string) {
 
     // Puzzle: unique per game and date. Published puzzles are immutable.
     const puzzleId = stableId("puzzle", "rarity", date);
-    const existing = await pool.query<{ status: string; prompt_ids: string[]; content_revision: number }>(
-      "SELECT status, prompt_ids, content_revision FROM puzzles WHERE id = $1",
+    const existing = await pool.query<{ status: string; display_number: number | null }>(
+      "SELECT status, display_number FROM puzzles WHERE id = $1",
       [puzzleId],
     );
     if (existing.rowCount === 0) {
-      const num = p.displayNumber ?? (await nextDisplayNumber(db, date));
+      // Commitment 4 / A9: staged puzzles carry no display number; one is
+      // allocated once at publication, atomically, backed by the unique index
+      // on (game_slug, display_number). Published numbers are never recomputed.
+      const num = p.displayNumber ?? (isLive ? await nextDisplayNumber(db, date) : null);
+      const backfill = isLive && (await maxPublishedDate(db)) > date;
       await pool.query(
         `INSERT INTO puzzles (id, game_slug, utc_date, display_number, theme_tag, theme_subtitle,
-                              content_revision, rules_version, status, prompt_ids)
-         VALUES ($1, 'rarity', $2, $3, $4, $5, 1, '1', $6, $7)`,
+                              content_revision, rules_version, status, prompt_ids, backfill,
+                              fixture, correction_note, correction_date)
+         VALUES ($1, 'rarity', $2, $3, $4, $5, 1, '1', $6, $7, $8, $9, $10, $11)`,
         [
           puzzleId,
           date,
@@ -179,9 +230,14 @@ export async function importFile(db: Pool, filePath: string) {
           p.themeSubtitle ?? null,
           isLive ? "published" : "scheduled",
           promptIds,
+          backfill,
+          // Commitment 2: unapproved insertions are fixtures, never releases.
+          !isLive,
+          p.correctionNote ?? null,
+          p.correctionDate ?? null,
         ],
       );
-      console.log(`Puzzle ${date} #${num} ${isLive ? "published" : "scheduled (fixture)"}.`);
+      console.log(`Puzzle ${date} ${num !== null ? `#${num} ` : ""}${isLive ? "published" : "scheduled (fixture)"}${backfill ? " (archive-only backfill)" : ""}.`);
     } else if (existing.rows[0]!.status === "published") {
       console.warn(`Puzzle ${date} already published — scoring inputs left untouched (immutable).`);
     } else {
@@ -197,13 +253,24 @@ export async function importFile(db: Pool, filePath: string) {
   }
 }
 
+/** Commits 4/A9: the next free game-wide number, allocated inside the caller's
+ *  insert transaction; the unique index makes any racing allocation retryable.
+ *  Numbers count ALL published dailies (not just earlier dates) so out-of-order
+ *  publication cannot collide or reuse a frozen number. */
 async function nextDisplayNumber(db: Pool, date: string): Promise<number> {
   const r = await db.query<{ n: string }>(
     `SELECT COALESCE(max(display_number), 0) + 1 AS n FROM puzzles
-     WHERE game_slug = 'rarity' AND utc_date < $1 AND status = 'published'`,
-    [date],
+     WHERE game_slug = 'rarity' AND status = 'published' AND display_number IS NOT NULL`,
   );
   return Number(r.rows[0]!.n);
+}
+
+/** Latest published date, used to flag archive-only backfills (A9). */
+async function maxPublishedDate(db: Pool): Promise<string> {
+  const r = await db.query<{ d: string | null }>(
+    `SELECT max(utc_date)::text AS d FROM puzzles WHERE game_slug = 'rarity' AND status = 'published'`,
+  );
+  return r.rows[0]!.d ?? "0000-01-01";
 }
 
 async function main() {

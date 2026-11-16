@@ -30,13 +30,14 @@ export type SharePayload = {
     }[];
   };
   revoked?: boolean;
+  themeTag?: string | null;
 };
 
 const OUTCOME_LABELS: Record<string, string> = {
   correct: "Found",
   pass: "Passed",
   timeout: "Timed out",
-  unrecognised: "Not recognised",
+  unrecognised: "Answer not recognised",
 };
 
 export function spoilerFreeText(p: {
@@ -46,9 +47,13 @@ export function spoilerFreeText(p: {
   total: number;
   maxTotal: number;
   marks: { ordinal: number; outcomeLabel: string }[];
+  themeTag?: string | null;
 }): string {
   const marks = p.marks.map((m) => `Round ${m.ordinal}: ${m.outcomeLabel}`).join("\n");
-  return `${p.gameSlug} #${p.displayNumber} — ${p.date}\nTotal: ${p.total}/${p.maxTotal}\n${marks}\nNo answers are revealed. Play it at /${p.gameSlug}`;
+  // E52: a short theme name is safe for sharing (it cannot reveal an answer).
+  const theme = p.themeTag ? `Theme: ${p.themeTag}\n` : "";
+  const displayName = p.gameSlug === "rarity" ? "Deep Pick Rarity" : p.gameSlug;
+  return `${displayName} #${p.displayNumber} — ${p.date}\n${theme}Total: ${p.total}/${p.maxTotal}\n${marks}\nNo answers are revealed. Play it at https://${process.env.APP_URL?.replace(/^https?:\/\//, "") ?? "localhost:3030"}/${p.gameSlug}`;
 }
 
 export async function createShare(
@@ -117,10 +122,11 @@ export async function getShare(token: string, viewerGuestId?: string): Promise<S
       game_slug: string;
       utc_date: string;
       display_number: number;
+      theme_tag: string | null;
     }>(
       `SELECT s.token, s.comparison, s.revoked_at, a.id AS attempt_id, a.mode, a.score, a.state,
               a.puzzle_id, a.guest_id AS owner_guest,
-              p.game_slug, p.utc_date::text AS utc_date, p.display_number
+              p.game_slug, p.utc_date::text AS utc_date, p.display_number, p.theme_tag
        FROM share_results s
        JOIN attempts a ON a.id = s.attempt_id
        JOIN puzzles p ON p.id = a.puzzle_id
@@ -193,6 +199,7 @@ export async function getShare(token: string, viewerGuestId?: string): Promise<S
       maxTotal: 500,
       marks,
       comparison,
+      themeTag: row.theme_tag,
     };
   });
 }

@@ -32,7 +32,7 @@ export default async function ResultPage({ params }: { params: Promise<{ token: 
       <div className="card" role="status">
         <h1>Result unavailable</h1>
         <p className="muted">This result link is not available.</p>
-        <p><Link href="/">DeepPick</Link></p>
+        <p><Link href="/">Deep Pick</Link></p>
       </div>
     );
   }
@@ -43,6 +43,7 @@ export default async function ResultPage({ params }: { params: Promise<{ token: 
     total: share.total,
     maxTotal: share.maxTotal,
     marks: share.marks,
+    themeTag: share.themeTag,
   });
   return (
     <div className="card">

@@ -21,6 +21,7 @@ import { ensureGuest } from "@/server/services/guests";import {
 } from "@/server/services/attempts";
 import { getShare, createShare, revokeShare } from "@/server/services/share";
 import { listCollection } from "@/server/services/collection";
+import { listArchiveIndex } from "@/server/services/puzzles";
 import { withClient } from "@/server/db/client";
 import { signPayload } from "@/server/crypto";
 import type { AttemptStateDTO } from "@/server/services/attempts";
@@ -355,6 +356,36 @@ describe("UTC rollover, finish window and archive", () => {
     const again = await startOrResume(gid, "rarity", { date: "2026-11-10", mode: "archive" });
     expect(again.ok).toBe(true);
     if (again.ok) expect(again.state.phase).toBe("completed");
+  });
+
+  it("E4: archive index shows the viewer's own ranked daily total, not archive replay totals", async () => {
+    const gid = await guest();
+    // Complete a ranked daily on D1.
+    const a = await startOrResume(gid, "rarity", { mode: "daily" });
+    if (!a.ok || a.state.phase !== "armed") throw new Error("start failed");
+    const fin = await playRounds(a.state.attemptId, gid, ["Alfa", "Bravo", "Gammal", "Kākāpō", "Echo"], 1);
+    expect(fin.phase).toBe("completed");
+    const rankedScore = fin.phase === "completed" ? fin.recap.total : null;
+    expect(rankedScore).not.toBeNull();
+    // Same guest completes an unranked archive replay of 2026-11-10.
+    const arch = await startOrResume(gid, "rarity", { date: "2026-11-10", mode: "archive" });
+    if (!arch.ok || arch.state.phase !== "armed") throw new Error("archive start failed");
+    await playRounds(arch.state.attemptId, gid, ["Alfa", "Bravo", "Gammal", "Kākāpō", "Echo"], 1);
+    // Advance the clock so D1 belongs to the archive index.
+    setClock(() => new Date("2026-11-16T12:00:00.000Z"));
+    const entries = await listArchiveIndex("rarity", gid);
+    const daily = entries.find((e) => e.utcDate === D1);
+    expect(daily?.guestState).toBe("completed");
+    expect(daily?.guestMode).toBe("daily");
+    expect(daily?.guestTotal).toBe(rankedScore); // own ranked total is shown (E4)
+    const archived = entries.find((e) => e.utcDate === "2026-11-10");
+    expect(archived?.guestState).toBe("completed");
+    expect(archived?.guestMode).toBe("archive");
+    expect(archived?.guestTotal).toBeNull(); // unranked replays stay private
+    // Without a viewer, no totals are exposed.
+    const anon = await listArchiveIndex("rarity");
+    expect(anon.find((e) => e.utcDate === D1)?.guestTotal).toBeNull();
+    resetClock();
   });
 
   it("five misses still earn completion and the streak", async () => {

@@ -77,6 +77,7 @@ export type RecapDTO = {
   bestStreak: number;
   nextReset: string;
   acceptedList: { canonical: string; tierLabel: string }[]; // owner-only, behind disclosure
+  correction?: { note: string; date?: string }; // E12, shown on affected recaps
 };
 
 export type AttemptStateDTO =
@@ -616,6 +617,19 @@ async function commitOutcome(
   round.outcome = reveal.outcome;
   round.points = reveal.points;
   round.outcome_payload = reveal;
+  // E2: completion persists immediately on the final resolve — refreshing after
+  // round five opens the saved results. The client still shows an explicit
+  // "View results" step before the recap.
+  if (attempt.current_ordinal >= 5 && attempt.state === "active") {
+    await c.query(
+      `UPDATE attempts SET state = 'completed', completed_at = $1 WHERE id = $2`,
+      [ts, attempt.id],
+    );
+    attempt.state = "completed";
+    const puzzle = await getPuzzleRow(c, attempt.puzzle_id);
+    await unlockOnCompletion(c, attempt.guest_id, attempt.id, puzzle);
+    await recordEvent(c, puzzle.gameSlug, puzzle.utcDate, "completion", { mode: attempt.mode });
+  }
   return resolvedState(c, attempt, round, reveal);
 }
 
@@ -739,7 +753,8 @@ export async function advance(
 async function getPuzzleRow(c: PoolClient, puzzleId: string): Promise<PuzzleRow> {
   const r = await c.query<Record<string, unknown>>(
     `SELECT id, game_slug, utc_date::text AS utc_date, display_number, theme_tag, theme_subtitle,
-            content_revision, rules_version, status, prompt_ids
+            content_revision, rules_version, status, prompt_ids,
+            correction_note, correction_date::text AS correction_date
      FROM puzzles WHERE id = $1`,
     [puzzleId],
   );
@@ -909,6 +924,9 @@ export async function buildRecap(
     bestStreak: streaks.best,
     nextReset: dateEnd(puzzle.utcDate).toISOString(),
     acceptedList,
+    correction: puzzle.correctionNote
+      ? { note: puzzle.correctionNote, date: puzzle.correctionDate ?? undefined }
+      : undefined,
   };
 }
 

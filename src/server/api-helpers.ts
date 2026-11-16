@@ -37,11 +37,11 @@ export async function guardMutation(req: NextRequest, guestId: string): Promise<
       // analytics must never break the API response
     }
   };
-  if (!rateLimit(`guest:${guestId}`, 60, 60_000)) {
+  if (!(await rateLimit(`guest:${guestId}`, 60, 60_000))) {
     await limited("guest");
     return { status: 429, message: "Too many requests. Try again shortly." };
   }
-  if (!rateLimit(`ip:${ip}`, 300, 60_000)) {
+  if (!(await rateLimit(`ip:${ip}`, 300, 60_000))) {
     await limited("ip");
     return { status: 429, message: "Too many requests. Try again shortly." };
   }

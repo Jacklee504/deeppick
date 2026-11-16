@@ -26,6 +26,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
         total: sharePayload.total,
         maxTotal: sharePayload.maxTotal,
         marks: sharePayload.marks,
+        themeTag: sharePayload.themeTag,
       })
     : "";
   return NextResponse.json({ ok: true, token: created.token, url: `/result/${created.token}`, text });

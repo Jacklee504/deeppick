@@ -4,8 +4,8 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3030"),
   title: {
-    default: "DeepPick — daily games",
-    template: "%s — DeepPick",
+    default: "Deep Pick — daily games",
+    template: "%s — Deep Pick",
   },
   description: "Daily browser games. Rarity: one correct answer each, less obvious answers score more.",
 };
@@ -17,7 +17,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <div className="aurora" aria-hidden="true" />
         <header className="site-header">
           <nav aria-label="Main">
-            <a href="/" className="brand">DeepPick</a>
+            <a href="/" className="brand">Deep Pick</a>
             <a href="/rarity">Rarity</a>
             <a href="/rarity/collection">Collection</a>
             <a href="/rarity/archive">Archive</a>

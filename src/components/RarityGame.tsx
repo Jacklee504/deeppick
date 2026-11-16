@@ -58,6 +58,7 @@ type Recap = {
   bestStreak: number;
   nextReset: string;
   acceptedList: { canonical: string; tierLabel: string }[];
+  correction?: { note: string; date?: string };
 };
 type State =
   | ({ phase: "armed" } & Armed)
@@ -69,10 +70,26 @@ const OUTCOME_BADGE: Record<string, { text: string; cls: string }> = {
   correct: { text: "Found", cls: "found" },
   pass: { text: "Passed", cls: "miss" },
   timeout: { text: "Timed out", cls: "miss" },
-  unrecognised: { text: "Not recognised", cls: "miss" },
+  unrecognised: { text: "Answer not recognised", cls: "miss" },
 };
 
-/** Per-round draft key (optional local convenience only). */
+/** E49: one shared network-failure message for any failed fetch. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Json = any;
+async function postJson(url: string, body?: unknown): Promise<Json | null> {
+  try {
+    const res = await fetch(url, {
+      method: body === undefined ? "GET" : "POST",
+      headers: body === undefined ? undefined : { "content-type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return await res.json();
+  } catch {
+    return { ok: false, code: "network", message: "Couldn't connect. Try again." };
+  }
+}
+
+/** Short-lived per-round draft key (optional local convenience only). */
 function draftKey(attemptId: string, ordinal: number): string {
   return `dk_draft:${attemptId}:${ordinal}`;
 }
@@ -160,6 +177,7 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
     streaks: { current: number; best: number };
     nextReset: string;
     attempt: { id: string; phase: string } | null;
+    yesterdayContinue: { attemptId: string; date: string } | null;
   } | null>(null);
   const [state, setState] = useState<State | null>(null);
   const [notice, setNotice] = useState("");
@@ -167,44 +185,32 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
   const [pending, setPending] = useState(false);
   const [input, setInput] = useState("");
   const [msLeft, setMsLeft] = useState(0);
-  const [autocorrect, setAutocorrect] = useState(true);
   const inputRef = useRef<HTMLInputElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
   const resolveSent = useRef(false);
   const doneOutcomes = useRef<Map<number, string>>(new Map());
   /* Animated score — hoisted above the branch returns so hook order stays stable. */
   const scoreShown = useCountUp(state && "score" in state ? state.score : 0);
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("dk_autocorrect");
-    if (saved !== null) setAutocorrect(saved === "1");
-  }, []);
-  const flipAutocorrect = () => {
-    setAutocorrect((v) => {
-      const next = !v;
-      window.localStorage.setItem("dk_autocorrect", next ? "1" : "0");
-      return next;
-    });
-  };
-
-  useEffect(() => {
     (async () => {
-      const res = await fetch(`/api/game/rarity/status`);
-      const data = await res.json();
-      if (!data.ok) {
+      const data = await postJson(`/api/game/rarity/status`);
+      if (!data || !data.ok) {
         setView("unavailable");
         return;
       }
-      setStatus({ puzzle: data.puzzle, streaks: data.streaks, nextReset: data.nextReset, attempt: data.attempt });
+      setStatus({ puzzle: data.puzzle, streaks: data.streaks, nextReset: data.nextReset, attempt: data.attempt, yesterdayContinue: data.yesterdayContinue ?? null });
       if (data.attempt && data.attempt.phase !== "expired") {
-        const s = await fetch(`/api/attempt/${data.attempt.id}/state`).then((r) => r.json());
-        if (s.ok) {
-          if (s.state.phase === "armed") {
+        const s = await postJson(`/api/attempt/${data.attempt.id}/state`);
+        if (s && s.ok) {
+          const st = s.state as State;
+          if (st.phase === "armed") {
             // Reload mid-round: restore any locally saved draft.
             let saved = "";
-            try { saved = window.localStorage.getItem(draftKey(s.state.attemptId, s.state.ordinal)) ?? ""; } catch { /* storage unavailable */ }
+            try { saved = window.localStorage.getItem(draftKey(st.attemptId, st.ordinal)) ?? ""; } catch { /* storage unavailable */ }
             setInput(saved);
           }
-          setState(s.state);
+          setState(st);
           setView("playing");
           return;
         }
@@ -237,20 +243,18 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
 
   const start = useCallback(async () => {
     setPending(true);
-    const res = await fetch(`/api/game/rarity/start`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...(date ? { date } : {}), mode: archiveMode ? "archive" : "daily" }),
+    const data = await postJson(`/api/game/rarity/start`, {
+      ...(date ? { date } : {}),
+      mode: archiveMode ? "archive" : "daily",
     });
-    const data = await res.json();
     setPending(false);
-    if (!data.ok) {
-      setNotice(data.message ?? "Unavailable right now.");
+    if (!data || !data.ok) {
+      setNotice(data?.message ?? "Unavailable right now.");
       setNoticeGood(false);
-      if (data.code === "unavailable") setView("unavailable");
+      if (data?.code === "unavailable") setView("unavailable");
       return;
     }
-    applyState(data.state);
+    applyState(data.state as State);
     setView("playing");
   }, [date, archiveMode]);
 
@@ -260,12 +264,9 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
       if (!st || resolveSent.current) return null;
       resolveSent.current = true;
       setPending(true);
-      const res = await fetch(`/api/attempt/${st.attemptId}/resolve`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ordinal: st.ordinal, requestId: newRequestId(), action, value, candidateToken }),
+      const data = await postJson(`/api/attempt/${st.attemptId}/resolve`, {
+        ordinal: st.ordinal, requestId: newRequestId(), action, value, candidateToken,
       });
-      const data = await res.json();
       setPending(false);
       resolveSent.current = false;
       return data;
@@ -281,48 +282,38 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
         applyState(data.state);
         return;
       }
-      // Autocorrect: a single-candidate near match is confirmed automatically.
-      if (data.code === "suggestion" && data.state?.suggestion && autocorrect) {
-        const sug = data.state.suggestion;
-        setNotice(`Auto-correcting to “${sug.label}”…`);
+      // A near-match suggestion always requires an explicit Confirm or Edit
+      // within the round deadline (answers doc commitment 1; E50: no global
+      // Enter shortcut — the focused control decides).
+      if (data.code === "suggestion" && data.state?.suggestion) {
+        setNotice("");
         setNoticeGood(false);
-        const confirmData = await sendResolve("confirm", undefined, sug.token, data.state);
-        if (confirmData?.ok) {
-          setNotice(`Auto-corrected to “${sug.label}”`);
-          setNoticeGood(true);
-          applyState(confirmData.state);
-        } else if (confirmData) {
-          setNotice(`Could not accept “${sug.label}” — check spelling or pass.`);
-          setNoticeGood(false);
-          if (confirmData.state) setState(confirmData.state);
-        }
+        setState(data.state);
+        setTimeout(() => confirmRef.current?.focus(), 0);
         return;
       }
       setNotice(data.message ?? "");
       setNoticeGood(false);
       if (data.state) setState(data.state);
     },
-    [state, autocorrect, sendResolve],
+    [state, sendResolve],
   );
 
   const advance = useCallback(async () => {
     if (!state || state.phase !== "resolved") return;
     setPending(true);
-    const res = await fetch(`/api/attempt/${state.attemptId}/advance`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ resolvedOrdinal: state.ordinal, requestId: newRequestId() }),
+    const data = await postJson(`/api/attempt/${state.attemptId}/advance`, {
+      resolvedOrdinal: state.ordinal, requestId: newRequestId(),
     });
-    const data = await res.json();
     setPending(false);
-    if (data.ok) {
+    if (data && data.ok) {
       setNotice("");
-      applyState(data.state);
+      applyState(data.state as State);
     } else {
       // Reload authoritative state before offering another irreversible action.
-      const s = await fetch(`/api/attempt/${state.attemptId}/state`).then((r) => r.json());
-      if (s.ok) setState(s.state);
-      setNotice(data.message ?? "");
+      const s = await postJson(`/api/attempt/${state.attemptId}/state`);
+      if (s && s.ok) setState(s.state as State);
+      setNotice(data?.message ?? "Couldn't connect. Try again.");
       setNoticeGood(false);
     }
   }, [state]);
@@ -376,7 +367,8 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
     return (
       <div className="card" role="status">
         <h1>Rarity unavailable</h1>
-        <p>Today&rsquo;s puzzle is not available right now.</p>
+        <h1>Today&rsquo;s puzzle isn&rsquo;t available yet</h1>
+        <p>Check back soon, or browse the archive.</p>
         <p style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           <a className="btn" href="/rarity/archive">Browse the archive</a>
           <a className="btn" href="/">Back to home</a>
@@ -399,8 +391,7 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
           {archiveMode ? "Rarity archive run" : "Rarity"}
         </h1>
         <p style={{ fontSize: "1.1rem", maxWidth: "34em" }}>
-          Five prompts. One correct answer each.{" "}
-          <strong>The less obvious your answer, the more it scores</strong> — up to 500 points a day.
+          Answer five questions. <strong>Rarer correct answers score more</strong> — up to 500 points a day.
         </p>
         <div className="feature-row">
           <span className="feature-pill">⏱ 25 seconds per round</span>
@@ -418,6 +409,29 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
           </button>
         </p>
         <p className="announce" aria-live="polite">{notice}</p>
+        {status!.yesterdayContinue && (
+          <p style={{ margin: "0 0 12px" }}>
+            <button
+              className="linky"
+              onClick={async () => {
+                // E26: yesterday's ranked daily is inside its finish window.
+                setPending(true);
+                const s = await postJson(`/api/attempt/${status!.yesterdayContinue!.attemptId}/state`);
+                setPending(false);
+                if (s && s.ok) {
+                  setState(s.state as State);
+                  setView("playing");
+                } else {
+                  setNotice(s?.message ?? "Couldn't connect. Try again.");
+                  setNoticeGood(false);
+                }
+              }}
+              disabled={pending}
+            >
+              Continue yesterday&rsquo;s puzzle (still open for {new Date().getUTCMinutes() < 30 ? "a few more minutes" : "moments"})
+            </button>
+          </p>
+        )}
         <div className="streaks">
           {status!.streaks.current > 0 && (
             <span className="streak-pill">🔥 {status!.streaks.current}-day streak</span>
@@ -438,8 +452,8 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
   if (state.phase === "expired") {
     return (
       <div className="card" role="status">
-        <h1>Time window closed</h1>
-        <p>This ranked attempt expired before it was finished. It is saved as incomplete.</p>
+        <h1>Time expired</h1>
+        <p>This ranked attempt closed before it was finished. It is saved as incomplete.</p>
         <p style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           <a className="btn" href={`/rarity/archive/${state.date}`}>Play it unranked in the archive</a>
           <a className="btn" href="/rarity">Today&rsquo;s Rarity</a>
@@ -458,14 +472,6 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
             <span className="badge cat">Round {state.ordinal} of 5</span>
             <span className="badge tier">{state.prompt.category}</span>
           </div>
-          <button
-            className="toggle"
-            aria-pressed={autocorrect}
-            onClick={flipAutocorrect}
-            title="Automatically accept a close spelling match"
-          >
-            <span className="knob" aria-hidden="true" /> Autocorrect
-          </button>
         </div>
         <Dots ordinal={state.ordinal} roundsDone={doneOutcomes.current} />
         <div className="timerwrap">
@@ -509,17 +515,23 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
           disabled={pending}
         />
         <p className={`announce${noticeGood ? " good" : ""}`} aria-live="assertive">{notice}</p>
-        {state.suggestion && !autocorrect && (
+        {state.suggestion && (
           <div className="suggest-box">
             <p style={{ margin: "0 0 8px" }}>
-              Did you mean <strong>{state.suggestion.label}</strong>?
+              Did you mean <strong>{state.suggestion.label}</strong>? Confirm or edit before the timer runs out.
             </p>
-            <button className="primary" onClick={() => resolve("confirm", input, state.suggestion!.token)}>Confirm</button>{" "}
-            <button className="secondary" onClick={() => { setState({ ...state, suggestion: undefined }); inputRef.current?.focus(); }}>Edit</button>
+            <button
+              ref={confirmRef}
+              className="primary"
+              onClick={() => resolve("confirm", input, state.suggestion!.token)}
+              disabled={pending}
+            >
+              Confirm
+            </button>{" "}
+            <button className="secondary" onClick={() => { setState({ ...state, suggestion: undefined }); inputRef.current?.focus(); }}>
+              Edit
+            </button>
           </div>
-        )}
-        {state.suggestion && autocorrect && (
-          <p className="announce good" aria-live="polite">Auto-correcting to “{state.suggestion.label}”…</p>
         )}
         <div style={{ display: "flex", gap: 12, marginTop: 14 }}>
           <button className="primary" disabled={pending} onClick={() => resolve("submit", input)}>Lock answer</button>
@@ -575,7 +587,7 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
         </div>
         <p className="announce" aria-live="polite">{r.unrecognizedMessage ?? notice}</p>
         <button className="primary" disabled={pending} onClick={advance} style={{ width: "100%", fontSize: "1rem" }}>
-          {state.isLast ? "See results →" : "Next →"}
+          {state.isLast ? "View results →" : "Next →"}
         </button>
       </div>
     );
@@ -640,6 +652,12 @@ function Recap({ recap, attemptId }: { recap: Recap; attemptId: string }) {
           <span className="streak-pill">🏆 Best {recap.bestStreak}</span>
           <span className="streak-pill">⏭ Next daily <Countdown toIso={recap.nextReset} compact /></span>
         </div>
+        {recap.correction && (
+          <p className="muted small" role="note" style={{ marginTop: 10 }}>
+            <strong>Correction{recap.correction.date ? ` (${recap.correction.date})` : ""}:</strong>{" "}
+            {recap.correction.note}
+          </p>
+        )}
         <div className="marks">
           {recap.rounds.map((r) => (
             <div key={r.ordinal} className={`mark-row ${r.outcome === "correct" ? "hit" : "missed"}`}>

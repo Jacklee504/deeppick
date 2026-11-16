@@ -18,6 +18,9 @@ export type PuzzleRow = {
   rulesVersion: string;
   status: string;
   promptIds: string[];
+  /** E12: dated editorial correction note shown on affected recaps. */
+  correctionNote?: string | null;
+  correctionDate?: string | null;
 };
 
 export type RevisionRow = {
@@ -106,6 +109,9 @@ export type ArchiveEntry = {
   displayNumber: number;
   themeTag: string | null;
   guestState: "none" | "completed" | "active" | "expired" | "other";
+  guestMode: "daily" | "archive" | null;
+  /** The viewer's own total — only for their completed attempts (E4). */
+  guestTotal: number | null;
 };
 
 /** Released dates strictly before today, with the guest's own status. */
@@ -117,14 +123,16 @@ export async function listArchiveIndex(gameSlug: string, guestId?: string): Prom
       display_number: number;
       theme_tag: string | null;
       attempt_state: string | null;
-      attempt_id: string | null;
+      attempt_mode: string | null;
+      attempt_score: number | null;
     }>(
-      `SELECT p.utc_date::text AS utc_date, p.display_number, p.theme_tag, a.state AS attempt_state, a.id AS attempt_id
+      `SELECT p.utc_date::text AS utc_date, p.display_number, p.theme_tag,
+              a.state AS attempt_state, a.mode AS attempt_mode, a.score AS attempt_score
        FROM puzzles p
        LEFT JOIN attempts a
-         ON a.puzzle_id = p.id AND ($2::uuid IS NULL OR a.guest_id = $2)
+         ON a.puzzle_id = p.id AND $2::uuid IS NOT NULL AND a.guest_id = $2
        WHERE p.game_slug = $1 AND p.status = 'published' AND p.utc_date < $3
-       ORDER BY p.utc_date DESC`,
+       ORDER BY p.utc_date DESC, (a.state = 'completed') DESC, (a.mode = 'daily') DESC, a.started_at DESC`,
       [gameSlug, guestId ?? null, today],
     );
     const seen = new Map<string, ArchiveEntry>();
@@ -146,6 +154,13 @@ export async function listArchiveIndex(gameSlug: string, guestId?: string): Prom
         displayNumber: row.display_number,
         themeTag: row.theme_tag,
         guestState,
+        guestMode: (row.attempt_mode as ArchiveEntry["guestMode"]) ?? null,
+        // Own total only for the viewer's completed ranked daily (E4); archive
+        // replays are unranked so their scores are not displayed.
+        guestTotal:
+          row.attempt_state === "completed" && row.attempt_mode === "daily"
+            ? row.attempt_score
+            : null,
       });
     }
     return [...seen.values()];

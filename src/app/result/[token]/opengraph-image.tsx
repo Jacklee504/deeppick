@@ -41,7 +41,7 @@ export default async function OgImage({ params }: { params: Promise<{ token: str
       >
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", fontSize: 30, color: "#97a3b6", letterSpacing: 2 }}>
-            DEEPPICK · SPOILER-FREE RESULT
+            DEEP PICK · SPOILER-FREE RESULT
           </div>
           <div style={{ display: "flex", fontSize: 84, fontWeight: 800, marginTop: 18 }}>
             {share

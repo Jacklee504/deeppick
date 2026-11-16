@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 /** Web-app metadata (name, colors, icon) — no offline mode promised. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "DeepPick — daily games",
-    short_name: "DeepPick",
+    name: "Deep Pick — daily games",
+    short_name: "Deep Pick",
     description: "Daily browser games. Rarity: one correct answer each, less obvious answers score more.",
     start_url: "/rarity",
     display: "standalone",
