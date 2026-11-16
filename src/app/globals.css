@@ -65,14 +65,12 @@ body {
 }
 .site-header a:hover { color: var(--text); }
 .brand {
-  color: var(--text) !important; font-weight: 800; letter-spacing: 0.01em;
-  display: inline-flex; align-items: center; gap: 8px; font-size: 1.02rem !important;
+  color: var(--text) !important; font-weight: 400;
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 0.78rem !important; text-transform: uppercase;
 }
-.brand::before {
-  content: ""; width: 14px; height: 14px; border-radius: 4px;
-  background: conic-gradient(from 210deg, var(--accent), #b06bf3, var(--accent));
-  box-shadow: 0 0 12px hsl(var(--accent-h) 90% 65% / 0.7);
-}
+.brand::before { content: none; }
+.brand-sprite { flex: none; }
 
 main { max-width: 720px; margin: 0 auto; padding: 24px 16px 80px; }
 
@@ -325,6 +323,7 @@ input[type="text"]:focus, input[type="search"]:focus {
 .coll-card.top { border-left-color: var(--focus); box-shadow: 0 0 24px -12px rgba(255, 209, 102, 0.5); }
 .coll-card.deep { border-left-color: #d69e2e; }
 .coll-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.coll-sprite { flex: none; align-self: center; }
 .coll-name { font-weight: 800; font-size: 1.08rem; }
 
 /* Archive rows */
@@ -369,4 +368,255 @@ pre.share-text {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .points-fly, .reveal-card.topfind::after { animation: none !important; }
+  .fx-layer { display: none !important; }
+}
+
+/* ==================================================================
+   PIXEL ART THEME — retro 16-bit layer over the base layout.
+   Chunky borders, hard offset shadows, no rounded corners, pixel
+   display font, scanlines. Body text stays in the readable sans.
+   ================================================================== */
+
+/* 1. Type ---------------------------------------------------------- */
+
+:root {
+  --radius: 0px;
+  --radius-sm: 0px;
+  --px-border: #2a3548;
+  --px-shadow: 5px 5px 0 rgba(0, 0, 0, 0.5);
+  --px-shadow-sm: 3px 3px 0 rgba(0, 0, 0, 0.45);
+}
+
+h1, h2, .brand, .total-hero, .reveal-name, .badge, .feature-pill,
+.puzzle-chip, .streak-pill, button, .btn {
+  font-family: var(--font-pixel), "Press Start 2P", ui-monospace, monospace;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+h1 { font-size: clamp(1.15rem, 5.2vw, 1.8rem); line-height: 1.4; text-transform: uppercase; }
+h2 { font-size: clamp(0.92rem, 3.6vw, 1.05rem); line-height: 1.6; margin: 20px 0 10px; }
+.prompt-block h2 { font-size: clamp(0.95rem, 3.8vw, 1.12rem); }
+h3 { font-family: var(--font-pixel), monospace; font-weight: 400; font-size: 0.85rem; line-height: 1.5; }
+
+.grad-text {
+  background: linear-gradient(100deg, var(--accent), #b06bf3 55%, #f0a24b);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.55));
+}
+
+/* 2. Backdrop: keep the glows, add scanlines + coarser pixel grid --- */
+
+.aurora::before {
+  background-image:
+    linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
+  background-size: 16px 16px;
+  mask-image: radial-gradient(ellipse at 50% 30%, black 40%, transparent 80%);
+}
+.aurora::after {
+  content: ""; position: absolute; inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.16) 0px, rgba(0, 0, 0, 0.16) 1px,
+    transparent 1px, transparent 3px
+  );
+  opacity: 0.5;
+}
+
+/* 3. Cards, buttons, inputs: chunky + hard shadows ----------------- */
+
+.card, .reveal-card, .suggest-box, .mark-row, .arch-row, .coll-card,
+details, input[type="text"], input[type="search"] {
+  border-radius: 0 !important;
+  border-width: 2px;
+}
+.card, .reveal-card, .mark-row, .arch-row, .coll-card, details, .suggest-box {
+  box-shadow: var(--px-shadow);
+}
+.card.plain { box-shadow: var(--px-shadow-sm); }
+
+button, .btn {
+  border-radius: 0;
+  border-width: 2px;
+  box-shadow: var(--px-shadow-sm);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  padding: 14px 20px;
+  transition: transform 0.08s steps(2), box-shadow 0.08s steps(2);
+}
+button:hover:not(:disabled), .btn:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.5);
+}
+button:active:not(:disabled) { transform: translate(1px, 1px); box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.5); }
+button.linky { font-family: inherit; font-size: 0.85rem; text-transform: none; box-shadow: none; }
+.toggle { font-family: inherit; text-transform: none; }
+
+input[type="text"], input[type="search"] {
+  box-shadow: var(--px-shadow-sm);
+  font-weight: 600;
+}
+
+/* 4. Badges, pills, chips ------------------------------------------ */
+
+.badge {
+  font-size: 0.56rem;
+  padding: 5px 8px;
+  border-radius: 0;
+  border-width: 2px;
+  line-height: 1.2;
+}
+.badge.tier { border-style: solid; }
+
+.puzzle-chip, .feature-pill, .streak-pill {
+  border-radius: 0;
+  border-width: 2px;
+  font-size: 0.58rem;
+  line-height: 1.5;
+  padding: 8px 12px;
+  box-shadow: var(--px-shadow-sm);
+}
+.puzzle-chip strong { font-size: 0.62rem; }
+
+/* 5. Progress dots → pixel blocks ----------------------------------- */
+
+.dot {
+  height: 12px;
+  border-radius: 0;
+  border: 2px solid var(--px-border);
+  background: rgba(255,255,255,0.06);
+}
+.dot.current { box-shadow: 0 0 10px hsl(var(--accent-h) 90% 60% / 0.6); }
+
+/* 6. Timer ring: pixelate the pass --------------------------------- */
+
+.timer-ring { width: 58px; height: 58px; }
+.timer-ring .tval {
+  font-family: var(--font-pixel), monospace;
+  font-size: 0.72rem;
+  padding-top: 1px;
+}
+
+/* 7. Reveal: sprites, burst layer, shake, flash --------------------- */
+
+.reveal-card { overflow: hidden; }
+.reveal-head { position: relative; z-index: 2; align-items: center; }
+.reveal-name {
+  font-size: clamp(0.95rem, 4.4vw, 1.3rem);
+  line-height: 1.5;
+  text-transform: uppercase;
+  text-shadow: 3px 3px 0 rgba(0, 0, 0, 0.6);
+  animation: px-pop 0.3s steps(4);
+  overflow-wrap: anywhere;
+}
+@keyframes px-pop {
+  0% { transform: scale(0.4) translateY(8px); opacity: 0; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+.points-fly {
+  font-family: var(--font-pixel), monospace;
+  font-size: 0.85rem;
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.6);
+  z-index: 2;
+}
+.reveal-sprite { z-index: 2; animation: px-pop 0.35s steps(4) 0.05s backwards; flex: none; }
+.reveal-sprite.bob { animation: px-pop 0.35s steps(4) 0.05s backwards, px-bob 2.2s steps(5) 0.4s infinite; }
+
+/* Burst layer */
+.fx-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.fx-p {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  margin: -6px;
+  animation: px-burst var(--dur) ease-out var(--dd) forwards;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+@keyframes px-burst {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  75% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.35); opacity: 0; }
+}
+.fx-flash {
+  position: absolute; inset: 0; z-index: 4;
+  background: radial-gradient(circle at 50% 34%, rgba(255, 236, 170, 0.5), transparent 65%);
+  animation: px-flash 0.5s ease-out forwards;
+}
+@keyframes px-flash {
+  0% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+
+/* Screen shake on the whole reveal card */
+.shake-soft { animation: px-shake 0.4s steps(6); }
+.shake-hard { animation: px-shake 0.55s steps(7); }
+@keyframes px-shake {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-4px, 2px); }
+  40% { transform: translate(4px, -2px); }
+  60% { transform: translate(-3px, -1px); }
+  80% { transform: translate(3px, 1px); }
+  100% { transform: translate(0, 0); }
+}
+
+.reveal-card.topfind {
+  border-color: var(--gold-border, rgba(255, 209, 102, 0.65));
+  box-shadow: var(--px-shadow), 0 0 34px -8px rgba(255, 209, 102, 0.4);
+}
+
+/* 8. Mascot & sprite fixtures -------------------------------------- */
+
+.mascot-row { display: flex; justify-content: center; margin: 4px 0 10px; }
+.mascot { image-rendering: pixelated; }
+.mascot-bob { animation: px-bob 2.4s steps(5) infinite; }
+@keyframes px-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+.px-eye { animation: px-blink 4.2s steps(1) infinite; }
+@keyframes px-blink {
+  0%, 91%, 100% { opacity: 1; }
+  93%, 97% { opacity: 0; }
+}
+.score-sprite { vertical-align: -4px; margin-right: 6px; }
+.streak-sprite { vertical-align: -3px; }
+.total-medal-row { display: flex; justify-content: center; margin-top: 10px; }
+.total-medal { display: block; }
+.total-medal.bob { animation: px-bob 2.2s steps(5) infinite; }
+.mark-sprite { vertical-align: -3px; }
+.card.celebrate { position: relative; overflow: hidden; }
+
+/* 9. Big numbers ---------------------------------------------------- */
+
+.total-hero {
+  font-size: clamp(2.1rem, 11vw, 3.4rem);
+  text-shadow: 4px 4px 0 rgba(0, 0, 0, 0.6);
+  margin-top: 4px;
+}
+.total-sub { font-family: var(--font-pixel), monospace; font-size: 0.62rem; margin-top: 10px; }
+.round-score {
+  font-family: var(--font-pixel), monospace;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 10. Archive + collection rows: chunky hover ------------------------ */
+
+.arch-row:hover, .coll-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 rgba(0, 0, 0, 0.5);
+  border-color: var(--accent);
+}
+.arch-date, .coll-name { font-family: var(--font-pixel), monospace; font-size: 0.68rem; }
+.coll-card { padding: 14px; }
+.arch-status { font-size: 0.78rem; }
+
+/* 11. Small screens: keep 320px clean -------------------------------- */
+
+@media (max-width: 360px) {
+  button, .btn { font-size: 0.6rem; padding: 13px 14px; }
+  .feature-pill { font-size: 0.52rem; padding: 7px 9px; }
+  .puzzle-chip { font-size: 0.52rem; }
 }

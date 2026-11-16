@@ -369,6 +369,42 @@ Everything below implements the five commitments and the section A/E rulings:
   if a migration gains columns after it was applied there, drop that database
   to rebuild it from all migrations.
 
+## D++ Round 7 — pixel-art presentation layer
+
+- **Art direction:** retro 16-bit pixel look throughout — "Press Start 2P"
+  display font for headings/scores/badges/buttons (body text stays in the
+  readable sans for a11y contrast), zero border-radius, 2px chunky borders,
+  hard offset shadows, coarse pixel grid + scanlines in the backdrop.
+- **Sprite system** (`src/lib/pixel-sprites.ts` + `PixelSprite` in
+  `src/components/PixelArt.tsx`): hand-drawn pixel matrices rendered as crisp
+  SVG rects (no raster assets, infinite scale, animatable). Sprites: Pick the
+  pickaxe mascot (blinking eyes, idle bob), gem, star, spark, dust, chest,
+  trophy, crown, flame. Sprite data lives in a non-client module so server
+  components can import it (importing values from a "use client" module
+  yields client-reference proxies — the bug that produced the first 500s).
+- **Tier-scaled reveal animations (the core ask):** every reveal plays a
+  seeded particle burst scaled by rarity — Common: small gray/green dust
+  puff; Uncommon: blue sparks; Rare: purple sparks + gems; Deep cut: gold
+  burst + gems + soft screen shake; Top find: full gold star/gem burst +
+  flash + hard shake + crown. Misses/passes get a subdued dark-dust droop.
+  The revealed answer is accompanied by its tier sprite (crown/chest/gem/…).
+- **Throughout:** mascot on landing + ready screens; pixel score chips;
+  medal art on the recap scales with the total (dust → gem → trophy →
+  crown); ≥300 totals get a celebration burst over the recap; collection
+  cards show chest/gem/crown art by tier; streak pills use flame/trophy
+  sprites instead of emoji.
+- **A11y/motion:** everything decorative is aria-hidden; `prefers-reduced-
+  motion` hides the FX layer and stops all animation (existing global rule +
+  `.fx-layer` display none); verified by the reduced-motion Playwright test.
+- **Verification:** typecheck clean; 45 unit/integration + 20 Playwright
+  tests green (incl. 320px overflow, 44px targets, axe audit); manual
+  screenshot tour of all FX states kept in `e2e/shots-art.manual.ts`
+  (excluded from the suite; output in gitignored `shots/`).
+- **Not available:** AI-generated raster illustrations (hero scene,
+  celebration scene) — image generation was attempted but the provider had
+  no credits; all art is hand-drawn SVG and the design does not depend on
+  raster assets.
+
 Deliberately **not** built (per the answers doc): sound effects (E43), age
 gate (E30), private leaderboards (E53), referral/share attribution (E54),
 streak milestone celebrations (E55), per-entity diacritic opt-outs (E16),

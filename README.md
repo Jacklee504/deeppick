@@ -234,6 +234,19 @@ in-round and reveal), reduced-motion playthrough, ≥44 px touch targets, and an
 axe-core accessibility audit (serious/critical violations fail) across all
 public pages plus the armed round.
 
+## Pixel-art presentation
+
+Retro 16-bit look: "Press Start 2P" display font, chunky borders and hard
+shadows, scanline backdrop, and a hand-drawn SVG sprite system (mascot
+pickaxe, gems, stars, chest, trophy, crown, flame) in `src/lib/pixel-sprites.ts`
+/ `src/components/PixelArt.tsx`. Every reveal plays a particle burst scaled by
+rarity — Common dust → Uncommon sparks → Rare gems → Deep cut gold burst +
+screen shake → Top find full burst + flash + crown. The recap medal scales
+with the total and big days get a celebration burst. All decorative motion is
+aria-hidden and disabled under `prefers-reduced-motion`. A manual screenshot
+tour of every FX state lives in `e2e/shots-art.manual.ts` (excluded from the
+suite; run with `npx playwright test shots-art`).
+
 `npm run leakscan`: scans every rendered page, all referenced JS bundles and
 the status/start/state API payloads for answer labels (canonical + aliases) of
 today's and scheduled puzzles, masking legitimate prompt/scope text. Part of

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { categoryHue, TIER_ACCENTS } from "@/lib/theme";
 import Countdown from "@/components/Countdown";
+import { PixelSprite, SPRITES, RevealFx, tierSprite } from "@/components/PixelArt";
 
 /* Minimal typed mirror of the server DTOs (public fields only). */
 type Armed = {
@@ -366,6 +367,9 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
   if (view === "unavailable") {
     return (
       <div className="card" role="status">
+        <div className="mascot-row" aria-hidden="true">
+          <PixelSprite sprite={SPRITES.missDust} size={40} className="mascot" />
+        </div>
         <h1>Rarity unavailable</h1>
         <h1>Today&rsquo;s puzzle isn&rsquo;t available yet</h1>
         <p>Check back soon, or browse the archive.</p>
@@ -381,6 +385,9 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
     const p = status!.puzzle!;
     return (
       <div className="hero">
+        <div className="mascot-row" aria-hidden="true">
+          <PixelSprite sprite={SPRITES.pick} size={64} className="mascot mascot-bob" />
+        </div>
         <span className="puzzle-chip">
           <strong>Puzzle #{p.displayNumber}</strong>
           <span aria-hidden="true">·</span>
@@ -434,10 +441,16 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
         )}
         <div className="streaks">
           {status!.streaks.current > 0 && (
-            <span className="streak-pill">🔥 {status!.streaks.current}-day streak</span>
+            <span className="streak-pill">
+              <PixelSprite sprite={SPRITES.flame} size={13} className="streak-sprite" />
+              {status!.streaks.current}-day streak
+            </span>
           )}
           {status!.streaks.best > 0 && (
-            <span className="streak-pill">🏆 Best: {status!.streaks.best}</span>
+            <span className="streak-pill">
+              <PixelSprite sprite={SPRITES.trophy} size={13} className="streak-sprite" />
+              Best: {status!.streaks.best}
+            </span>
           )}
         </div>
         <p className="muted small">
@@ -452,6 +465,9 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
   if (state.phase === "expired") {
     return (
       <div className="card" role="status">
+        <div className="mascot-row" aria-hidden="true">
+          <PixelSprite sprite={SPRITES.missDust} size={40} className="mascot" />
+        </div>
         <h1>Time expired</h1>
         <p>This ranked attempt closed before it was finished. It is saved as incomplete.</p>
         <p style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -477,8 +493,9 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
         <div className="timerwrap">
           <TimerRing msLeft={msLeft} totalMs={totalMs} />
           <div>
-            <div style={{ fontWeight: 800, fontSize: "1.35rem", fontVariantNumeric: "tabular-nums" }}>
-              {scoreShown}<span className="muted" style={{ fontWeight: 600 }}> pts</span>
+            <div className="round-score">
+              <PixelSprite sprite={SPRITES.pick} size={18} className="score-sprite" />
+              {scoreShown}<span className="muted" style={{ fontWeight: 400 }}> pts</span>
             </div>
             <span className="muted small">
               {state.unrecognizedRemaining} unrecognised {state.unrecognizedRemaining === 1 ? "entry" : "entries"} left before your next entry is final
@@ -547,15 +564,20 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
     const tier = r.acceptedAnswer?.tierLabel;
     const tierStyle = tier ? TIER_ACCENTS[tier] : undefined;
     const isTop = tier === "Top find";
+    const shake = r.outcome === "correct"
+      ? isTop ? "shake-hard" : tier === "Deep cut" ? "shake-soft" : ""
+      : "";
+    const ts = r.outcome === "correct" ? tierSprite(tier) : null;
     return (
-      <div className="card" style={{ ["--accent-h" as string]: categoryHue("") }}>
+      <div className={`card${shake ? ` ${shake}` : ""}`} key={`reveal-${state.ordinal}`}>
+        <RevealFx tier={tier} correct={r.outcome === "correct"} seed={`${state.attemptId}:${state.ordinal}`} />
         <div className="round-head">
           <div className="round-meta">
             <span className="badge cat">Round {state.ordinal} of 5</span>
             <span className={`badge ${badge.cls}`}>{badge.text}</span>
           </div>
-          <div style={{ fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>
-            {scoreShown}<span className="muted" style={{ fontWeight: 600 }}> pts</span>
+          <div className="round-score">
+            {scoreShown}<span className="muted" style={{ fontWeight: 400 }}> pts</span>
           </div>
         </div>
         <Dots ordinal={state.ordinal} roundsDone={doneOutcomes.current} />
@@ -563,6 +585,14 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
           {r.acceptedAnswer ? (
             <>
               <div className="reveal-head">
+                {ts && (
+                  <PixelSprite
+                    sprite={SPRITES[ts.sprite]}
+                    size={ts.size}
+                    palette={ts.palette}
+                    className={`reveal-sprite${isTop ? " bob" : ""}`}
+                  />
+                )}
                 <span className="reveal-name">{r.acceptedAnswer.canonical}</span>
                 {r.points > 0 && <span className="points-fly">+{r.points}</span>}
               </div>
@@ -605,6 +635,14 @@ function Recap({ recap, attemptId }: { recap: Recap; attemptId: string }) {
   const [shareMsg, setShareMsg] = useState("");
   const [reportFor, setReportFor] = useState<number | null>(null);
   const total = useCountUp(recap.total);
+  /* Medal art scales with the result; a big day gets the full celebration. */
+  const medal =
+    recap.total >= 400 ? SPRITES.crown
+    : recap.total >= 300 ? SPRITES.trophy
+    : recap.total >= 150 ? SPRITES.gem
+    : SPRITES.dust;
+  const medalSize = recap.total >= 400 ? 40 : recap.total >= 300 ? 36 : recap.total >= 150 ? 30 : 26;
+  const celebrate = recap.total >= 300;
 
   const createShare = async () => {
     const res = await fetch(`/api/attempt/${attemptId}/share`, {
@@ -635,10 +673,14 @@ function Recap({ recap, attemptId }: { recap: Recap; attemptId: string }) {
 
   return (
     <div>
-      <div className="card">
+      <div className={`card${celebrate ? " celebrate" : ""}`}>
+        {celebrate && <RevealFx tier="Top find" correct seed={`recap:${recap.date}:${recap.displayNumber}`} />}
         <p className="muted small" style={{ marginBottom: 4 }}>
           Rarity #{recap.displayNumber} · {recap.date} · {recap.mode === "archive" ? "Archive (unranked)" : "Daily"}
         </p>
+        <div className="total-medal-row" aria-hidden="true">
+          <PixelSprite sprite={medal} size={medalSize} className="total-medal bob" />
+        </div>
         <div className="total-hero grad-text">{total}</div>
         <div className="total-sub">out of 500</div>
         {recap.rarest && (
@@ -648,9 +690,18 @@ function Recap({ recap, attemptId }: { recap: Recap; attemptId: string }) {
           </p>
         )}
         <div className="streaks">
-          <span className="streak-pill">🔥 Current streak {recap.currentStreak}</span>
-          <span className="streak-pill">🏆 Best {recap.bestStreak}</span>
-          <span className="streak-pill">⏭ Next daily <Countdown toIso={recap.nextReset} compact /></span>
+          <span className="streak-pill">
+            <PixelSprite sprite={SPRITES.flame} size={13} className="streak-sprite" />
+            Current streak {recap.currentStreak}
+          </span>
+          <span className="streak-pill">
+            <PixelSprite sprite={SPRITES.trophy} size={13} className="streak-sprite" />
+            Best {recap.bestStreak}
+          </span>
+          <span className="streak-pill">
+            <PixelSprite sprite={SPRITES.spark} size={13} className="streak-sprite" />
+            Next daily <Countdown toIso={recap.nextReset} compact />
+          </span>
         </div>
         {recap.correction && (
           <p className="muted small" role="note" style={{ marginTop: 10 }}>

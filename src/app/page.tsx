@@ -3,6 +3,8 @@ import { getGame, getPublishedPuzzle } from "@/server/services/puzzles";
 import { getClock, dateEnd, utcDate } from "@/domain/clock";
 import { withClient } from "@/server/db/client";
 import Countdown from "@/components/Countdown";
+import { PixelSprite } from "@/components/PixelArt";
+import { SPRITES } from "@/lib/pixel-sprites";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -37,6 +39,9 @@ export default async function Landing() {
   return (
     <div>
       <div className="hero">
+        <div className="mascot-row" aria-hidden="true">
+          <PixelSprite sprite={SPRITES.pick} size={72} className="mascot mascot-bob" />
+        </div>
         <span className="puzzle-chip">
           <strong>Daily games</strong>
           <span aria-hidden="true">·</span>

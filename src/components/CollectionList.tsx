@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { CollectionItem } from "@/server/services/collection";
+import { PixelSprite, SPRITES } from "@/components/PixelArt";
 
 /** Tier label → card accent class. */
 function tierClass(tier: string): string {
@@ -10,6 +11,15 @@ function tierClass(tier: string): string {
     case "Top find": return "top";
     case "Deep cut": return "deep";
     default: return "";
+  }
+}
+
+/** Tier label → pixel sprite shown on each collection card. */
+function tierArt(tier: string): { sprite: keyof typeof SPRITES; size: number } {
+  switch (tier) {
+    case "Top find": return { sprite: "crown", size: 24 };
+    case "Deep cut": return { sprite: "chest", size: 26 };
+    default: return { sprite: "gem", size: 20 };
   }
 }
 
@@ -37,6 +47,11 @@ export default function CollectionList({ items }: { items: CollectionItem[] }) {
         {visible.map((i) => (
           <article key={i.entityKey} className={`coll-card ${tierClass(i.tierLabel)}`}>
             <div className="coll-head">
+              <PixelSprite
+                sprite={SPRITES[tierArt(i.tierLabel).sprite]}
+                size={tierArt(i.tierLabel).size}
+                className="coll-sprite"
+              />
               <span className="coll-name">{i.canonical}</span>
               <span className="badge tier">{i.tierLabel}</span>
             </div>
