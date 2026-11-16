@@ -138,14 +138,15 @@ function TimerRing({ msLeft, totalMs }: { msLeft: number; totalMs: number }) {
   const frac = totalMs > 0 ? Math.max(0, Math.min(1, msLeft / totalMs)) : 0;
   const secs = Math.max(0, Math.ceil(msLeft / 1000));
   const color = frac > 0.5 ? "#34d399" : frac > 0.24 ? "#fbbf24" : "#f87171";
+  const urgent = secs <= 5 && msLeft > 0;
   const r = 24;
   const c = 2 * Math.PI * r;
   return (
-    <div className="timer-ring" role="timer" aria-label={`Time left: ${secs} seconds`}>
+    <div className={`timer-ring${urgent ? " urgent" : ""}`} role="timer" aria-label={`Time left: ${secs} seconds`}>
       <svg width="56" height="56" viewBox="0 0 56 56">
         <circle cx="28" cy="28" r={r} fill="none" stroke="rgba(255,255,255,0.09)" strokeWidth="5" />
         <circle
-          cx="28" cy="28" r={r} fill="none" stroke={color} strokeWidth="5" strokeLinecap="round"
+          cx="28" cy="28" r={r} fill="none" stroke={color} strokeWidth={urgent ? 7 : 5} strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c * (1 - frac)}
           style={{ transition: "stroke-dashoffset 0.1s linear, stroke 0.4s ease" }}
         />
@@ -227,6 +228,13 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
       doneOutcomes.current.set(next.ordinal, o);
       if (o === "correct") setNoticeGood(true);
       setInput("");
+      // Light haptic punctuation: a tick for a find, a flourish for a Top find.
+      if (o === "correct" && typeof navigator !== "undefined" && "vibrate" in navigator) {
+        const tier = next.reveal.acceptedAnswer?.tierLabel;
+        try {
+          navigator.vibrate?.(tier === "Top find" ? [24, 40, 24, 40, 36] : tier === "Deep cut" ? [20, 30, 20] : 16);
+        } catch { /* haptics unavailable */ }
+      }
       try { window.localStorage.removeItem(draftKey(next.attemptId, next.ordinal)); } catch { /* storage unavailable */ }
     }
     if (next.phase === "completed" || next.phase === "expired") setInput("");
@@ -493,7 +501,7 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
         <div className="timerwrap">
           <TimerRing msLeft={msLeft} totalMs={totalMs} />
           <div>
-            <div className="round-score">
+            <div className="round-score" key={`score-${state.score}`}>
               <PixelSprite sprite={SPRITES.pick} size={18} className="score-sprite" />
               {scoreShown}<span className="muted" style={{ fontWeight: 400 }}> pts</span>
             </div>
@@ -502,7 +510,7 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
             </span>
           </div>
         </div>
-        <div className="prompt-block">
+        <div className="prompt-block" key={`round-${state.ordinal}`}>
           <h2>{state.prompt.text}</h2>
           <p className="muted small">{state.prompt.scope}</p>
         </div>
@@ -513,6 +521,8 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
           type="text"
           autoComplete="off"
           autoCapitalize="on"
+          autoCorrect="off"
+          spellCheck={false}
           enterKeyHint="done"
           maxLength={140}
           value={input}
@@ -526,11 +536,16 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
-              void resolve("submit", input);
+              // Empty lock is never an intentional skip (Pass exists for that);
+              // a client-side guard avoids a wasted round trip near the deadline.
+              if (input.trim()) void resolve("submit", input);
             }
           }}
           disabled={pending}
         />
+        <p className="enter-hint" aria-hidden="true">
+          <kbd>Enter</kbd> locks · Pass to skip
+        </p>
         <p className={`announce${noticeGood ? " good" : ""}`} aria-live="assertive">{notice}</p>
         {state.suggestion && (
           <div className="suggest-box">
@@ -551,7 +566,7 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
           </div>
         )}
         <div style={{ display: "flex", gap: 12, marginTop: 14 }}>
-          <button className="primary" disabled={pending} onClick={() => resolve("submit", input)}>Lock answer</button>
+          <button className="primary" disabled={pending || !input.trim()} onClick={() => resolve("submit", input)}>Lock answer</button>
           <button className="secondary" disabled={pending} onClick={() => resolve("pass")}>Pass</button>
         </div>
       </div>
@@ -685,7 +700,9 @@ function Recap({ recap, attemptId }: { recap: Recap; attemptId: string }) {
         <div className="total-sub">out of 500</div>
         {recap.rarest && (
           <p style={{ marginTop: 14 }}>
-            Your rarest find: <strong>{recap.rarest.canonical}</strong>{" "}
+            Your rarest find:{" "}
+            <PixelSprite sprite={SPRITES.crown} size={16} className="streak-sprite" />{" "}
+            <strong>{recap.rarest.canonical}</strong>{" "}
             <span className="badge tier">{recap.rarest.tierLabel}</span>
           </p>
         )}
@@ -711,7 +728,11 @@ function Recap({ recap, attemptId }: { recap: Recap; attemptId: string }) {
         )}
         <div className="marks">
           {recap.rounds.map((r) => (
-            <div key={r.ordinal} className={`mark-row ${r.outcome === "correct" ? "hit" : "missed"}`}>
+            <div
+              key={r.ordinal}
+              className={`mark-row casc ${r.outcome === "correct" ? "hit" : "missed"}`}
+              style={{ animationDelay: `${120 + (r.ordinal - 1) * 70}ms` }}
+            >
               <span className="mark-num">{r.ordinal}</span>
               <span>
                 <span className={`badge ${OUTCOME_BADGE[r.outcome]?.cls ?? "miss"}`}>

@@ -615,7 +615,69 @@ input[type="text"], input[type="search"] {
 
 /* 11. Small screens: keep 320px clean -------------------------------- */
 
+/* 12. Play-feel: entrances, urgency, tap latency --------------------- */
+
+/* Everything interactive: kill the 300ms double-tap zoom delay. */
+button, .btn, .arch-row, .linky, .toggle, input[type="text"] {
+  touch-action: manipulation;
+}
+
+/* Per-round prompt entrance: quick stepped rise. */
+.prompt-block h2, .prompt-block p { animation: px-rise 0.28s steps(4) backwards; }
+.prompt-block p { animation-delay: 0.06s; }
+@keyframes px-rise {
+  0% { transform: translateY(10px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+/* Score chip bumps whenever it grows. */
+.score-bump, .round-score { animation: px-bump 0.3s steps(4); }
+@keyframes px-bump {
+  0% { transform: scale(0.85); }
+  55% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+/* Last five seconds: the countdown pulses (color handled inline). */
+.timer-ring.urgent .tval { animation: px-pulse 1s steps(2) infinite; }
+.timer-ring.urgent svg { animation: px-pulse 1s steps(2) infinite; }
+@keyframes px-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.09); }
+}
+
+/* Keyboard hint under the answer input. */
+.enter-hint {
+  margin: 6px 0 0; font-size: 0.72rem; color: var(--muted);
+}
+.enter-hint kbd {
+  font: inherit; border: 1px solid var(--line-strong);
+  border-bottom-width: 3px; border-radius: 4px; padding: 1px 6px;
+  background: rgba(255,255,255,0.05); color: var(--text);
+}
+
+/* Recap rows cascade in, one after another. */
+.mark-row.casc { animation: px-rise 0.3s steps(4) backwards; }
+
+/* Pixel loader: bouncing blocks (works with the empty .skeleton div). */
+.skeleton {
+  height: auto; display: flex; gap: 10px; justify-content: center; align-items: center;
+  padding: 34px 0; border-radius: 0; background: none; animation: none;
+}
+.skeleton::before, .skeleton::after {
+  content: ""; display: inline-block; width: 14px; height: 14px;
+  animation: px-load 0.9s steps(3) infinite;
+}
+.skeleton::before { background: var(--accent); }
+.skeleton::after { background: #f0a24b; animation-delay: 0.3s; }
+@keyframes px-load {
+  0%, 100% { transform: translateY(0); opacity: 0.5; }
+  50% { transform: translateY(-10px); opacity: 1; }
+}
+
 @media (max-width: 360px) {
+  main { padding: 14px 10px 60px; }
+  .site-header nav { gap: 4px 12px; padding: 8px 10px; }
   button, .btn { font-size: 0.6rem; padding: 13px 14px; }
   .feature-pill { font-size: 0.52rem; padding: 7px 9px; }
   .puzzle-chip { font-size: 0.52rem; }

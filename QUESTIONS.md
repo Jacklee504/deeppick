@@ -405,6 +405,30 @@ Everything below implements the five commitments and the section A/E rulings:
   no credits; all art is hand-drawn SVG and the design does not depend on
   raster assets.
 
+## D++ Round 8 — play-feel & seamlessness
+
+- **Empty-lock guard:** "Lock answer" is disabled until the input has
+  content and Enter is a no-op on empty — locking nothing is never an
+  intentional skip (Pass exists for that), so the guard avoids a wasted
+  round trip ("Type an answer before locking") and protects players who
+  tap Enter just before the deadline.
+- **Mobile typing:** iOS autocorrect and spellcheck are off for the answer
+  input (proper nouns like "Weka" were being mangled to "Weak");
+  `touch-action: manipulation` removes the double-tap-zoom delay on all
+  interactive elements.
+- **Motion polish:** per-round prompt entrance (stepped rise), score chip
+  bump when it grows, countdown pulses in the last 5 seconds (thicker,
+  scaling ring + number), recap rows cascade in, pixel-block loader
+  replaces the shimmer bar.
+- **Haptics:** light vibration on correct (tick; short flourish for
+  Deep cut, longer for Top find), guarded behind `navigator.vibrate` —
+  silent, no sound (E43 still honoured).
+- **Guidance:** "Enter locks · Pass to skip" hint under the input; crown
+  sprite next to the recap's rarest find.
+- All additions are aria-hidden or text-only and fully disabled under
+  `prefers-reduced-motion`; full `npm run verify` green (typecheck, 45 +
+  20 tests, smoke, leak scan).
+
 Deliberately **not** built (per the answers doc): sound effects (E43), age
 gate (E30), private leaderboards (E53), referral/share attribution (E54),
 streak milestone celebrations (E55), per-entity diacritic opt-outs (E16),

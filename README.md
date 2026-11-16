@@ -247,6 +247,17 @@ aria-hidden and disabled under `prefers-reduced-motion`. A manual screenshot
 tour of every FX state lives in `e2e/shots-art.manual.ts` (excluded from the
 suite; run with `npx playwright test shots-art`).
 
+## Play-feel
+
+Seamlessness details: empty input can't be locked (Pass is the explicit
+skip), iOS autocorrect/spellcheck are off so proper nouns survive typing,
+`touch-action: manipulation` kills tap latency, the prompt rises in per
+round, the score chip bumps when it grows, the countdown pulses over the
+last five seconds, recap rows cascade, haptic ticks follow finds (no
+sound), and an "Enter locks · Pass to skip" hint sits under the input.
+Everything is aria-hidden or plain text and stops under
+`prefers-reduced-motion`.
+
 `npm run leakscan`: scans every rendered page, all referenced JS bundles and
 the status/start/state API payloads for answer labels (canonical + aliases) of
 today's and scheduled puzzles, masking legitimate prompt/scope text. Part of
