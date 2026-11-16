@@ -45,7 +45,9 @@ something concrete to approve, amend or reject.
   (handoff). Between two equally obscure candidates, the delightful one wins.
 - **Sample by hand.** Write common and obscure candidates yourself before
   publishing; do not rely on recall alone to sanity-check tier spread.
-- Pilot distributions (once a pilot mode exists — QUESTIONS.md A.4) may inform
+- Pilot distributions (A4, decided): fixed editorial tiers; a small invited
+  staging pilot runs through the existing unranked/demo workflow. Obvious
+  mis-rankings are adjusted **before publication**. Distributions may inform
   future tier assignment but **never rescore** published puzzles.
 
 ## 3. Aliases, entities and names
@@ -53,17 +55,25 @@ something concrete to approve, amend or reject.
 - One canonical record per accepted entity; aliases map to exactly one entity
   (enforced by the importer's unique-normalised-key rule).
 - **Diacritics are aliases by default** (kākāpō ≡ kakapo) — this is the shipped
-  convention; an explicit per-entity opt-out would need schema support
-  (open, E.16).
+  convention; see §3 for the decided policy (no per-entity opt-out in v1).
 - **Collective terms** (e.g. "penguin") get their own canonical record and
   tier; species aliases map to the species, never silently to the group
   (handoff).
-- **People's names** (open, E.15): use the name a source uses; add the most
-  common single-name alias if unambiguous. Apostrophes are removed by
-  normalisation; hyphenated surnames are alias-normalised to the full form.
-- **Regional variants** (open, E.14): default is one entity with aliases
-  (colour/color). Split into separate entities only when the regional
-  difference is itself the point of the prompt.
+- **People's names** (E15, decided): living and historical people both
+  qualify. Use the **full display name** the source uses, with authored
+  aliases. Accept a **surname alone only when it is unique within the
+  prompt's scope**. Keep apostrophe normalisation; no bespoke global name
+  parser.
+- **Regional variants** (E14, decided): regional spellings and equivalent
+  names share one entity and one tier. A term with a **distinct meaning in
+  the prompt** gets its own entry or the prompt requires disambiguation.
+- **Diacritics** (E16, decided): accent-insensitive matching stays; canonical
+  spelling appears in results; import-time collision checks stay. There is no
+  per-entity opt-out in v1 — if accents alone distinguish two eligible
+  entities, require other unambiguous wording or narrow the prompt.
+- **No zero-point accepted bank** (E13): every in-scope valid answer scores
+  its authored tier; out-of-scope entries go through the existing
+  reject/report rules.
 
 ## 4. Scope notes
 
@@ -78,12 +88,15 @@ something concrete to approve, amend or reject.
 ## 5. Themed days
 
 - A theme is a calendar tag (`themeTag`) plus optional subtitle
-  (`themeSubtitle`). It does not change timing, scoring, streaks or routes.
+  (`themeSubtitle`). It does not change timing, scoring, streaks or routes
+  (E6), and the 500-point maximum applies to themed days too (E9).
 - A themed day may repeat a primary category **only** when each prompt has a
-  distinct subtopic and all five are broad enough to play (enforced: repeated
-  category requires a theme tag; subtopic distinctness is editorial).
-- Theme calendar ownership and a maximum frequency (e.g. ≤2/week) are open —
-  E.5.
+  distinct subtopic (E8: editorial requirement; no subtopic schema field in
+  v1), and all five are broad enough to play (enforced: repeated category
+  requires a theme tag).
+- **Calendar ownership**: Jack or the delegated editor owns the theme calendar.
+  Starting rule for the first 14 release dates: **at most one themed day in
+  any seven-day block** (E5). Holidays are scheduled normally (E7).
 
 ## 6. Corrections and revisions
 
@@ -91,13 +104,17 @@ something concrete to approve, amend or reject.
   ship with an editorial note; confirmed scoring errors are recorded for a
   future revision, affected results labelled if needed, and historical
   comparisons preserved (handoff).
-- Player reports ("Suggest a missing answer or correction") are reviewed via
-  `npx tsx scripts/reports.ts list` and statused `new → reviewed → accepted |
-  rejected` (enforced statuses). Triage cadence and reporter feedback are
-  open — E.19.
+- **Changing facts** (E12): scope the prompt to a date, edition or season
+  rather than rewriting meaning silently. Unpublished material is simply
+  updated. Released scores and numbers are never recomputed; add a **visible,
+  dated correction note** on the affected recap (puzzle-level
+  `correctionNote`/`correctionDate` — rendered on the recap when present).
+- Player reports are reviewed **weekly** by Jack or the delegated editor
+  (E19); a broken active puzzle is triaged the same day it is discovered.
+  Triage uses `npx tsx scripts/reports.ts list` and statuses
+  `new → reviewed → accepted | rejected` (enforced). No in-game replies (E19).
 - Where a scoring correction is relevant to a past game, communicate the
-  published revision used (recap data already carries revision IDs; labelling
-  UI is open — E.12).
+  published revision used (recap data carries revision IDs).
 
 ## 7. Pre-publication checklist (per prompt)
 

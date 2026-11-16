@@ -1,12 +1,13 @@
-# DeepPick — daily browser games (Rarity first)
+# Deep Pick — daily browser games (Rarity first)
 
 One website, one brand, two planned daily games. **Rarity** (general knowledge,
 rare answers score more) is implemented and playable as a guest on mobile and
 desktop. **Estimation** is a reserved working label and is hidden from
 navigation until its own handoff is implemented.
 
-Implementation follows `Daily_Rarity_Web_Game_GLM_Handoff.md`. Open questions
-and recorded deviations live in **`QUESTIONS.md`**.
+Implementation follows `Daily_Rarity_Web_Game_GLM_Handoff.md` and the answers
+doc `docs/Deep_Pick_Open_Questions_for_GLM.md`. Open questions and recorded
+deviations live in **`QUESTIONS.md`**.
 
 ## Local run (clean setup)
 
@@ -38,6 +39,9 @@ database entirely (the code path is identical).
 | `npm run db:start` / `db:stop` / `db:migrate` | Local embedded Postgres lifecycle |
 | `npm run import:demo` | Migrate + import + publish `content/rarity/demo-live.json` for today |
 | `npm run import -- <file.json>` | Validate + import an editorial content file |
+| `npm run release -- <file.json> [--publish]` | Dry-run validate, then publish approved dated content atomically (never demo files, never TODAY) |
+| `npm run maintenance` | Analytics rollups + retention purge + D7 benchmark (dry run by default flag: `--dry-run`) |
+| `npx tsx scripts/merge-entities.ts <from> <into> [--apply]` | Audited duplicate-entity merge (collection counts dedupe, scores untouched) |
 | `npx tsx scripts/reports.ts list` | Review player content reports |
 | `npx tsx scripts/reports.ts set <id> accepted\|rejected\|reviewed` | Update a report |
 | `python3 scripts/smoke-http.py` | End-to-end HTTP happy path against a running dev server (base URL: `DK_BASE` env, default `http://localhost:3030`) |
@@ -61,16 +65,34 @@ past dates — one themed — so archive, replay and streak flows are demonstrab
 and `content/rarity/demo-live.json` (today's daily, `"TODAY"`). `import:demo`
 runs both, archive first, so display numbers sequence 1, 2, 3. Once real dates
 pass, re-import to refresh TODAY; old demo dates remain as archive.
+Demo files publish only outside `DK_DEPLOYMENT=production`.
+
+**Draft content** (`content/rarity/batch1-drafts.json`, answers doc A3):
+14 dated puzzles for 2026-11-17 → 2026-11-30, each with five prompts, eligible
+answer banks with source notes and two themed days (2026-11-19 "Night sky",
+2026-11-26 "Under the sea"). It is **not approved** — Jack (or a delegated
+editor) reviews it, adds `_meta: { approvedBy, approvedAt }`, then:
+
+```bash
+npm run import -- content/rarity/batch1-drafts.json   # stage (no numbers reserved)
+npm run release -- content/rarity/batch1-drafts.json  # dry run
+npm run release -- content/rarity/batch1-drafts.json --publish
+```
+
+The release command refuses demo files, missing approval, `TODAY` and past
+dates, allocates each daily number once in a transaction backed by a unique
+index, and verifies the status endpoint afterwards.
 
 1. Copy a demo file and edit `prompts`/`answers`. Set
-   `"utcDate": "YYYY-MM-DD"` (or `"TODAY"`).2. Validate + import: `npm run import -- content/rarity/your-file.json`.
-   `"live": true` publishes; anything else imports as a fixture that can never
-   go live. Published puzzles' scoring inputs are immutable.
+   `"utcDate": "YYYY-MM-DD"` (or `"TODAY"` for demo only).
+2. Validate + import: `npm run import -- content/rarity/your-file.json`.
+   Approved files (`_meta.approvedBy`) may be staged; demo-named files publish
+   locally. Published puzzles' scoring inputs are immutable.
 3. The importer enforces: exactly five prompts, five distinct primary
    categories (or an explicit theme tag), an accessible common answer, at
-   least three scored tiers, at least one top find, and unique normalised
-   lookup keys per prompt. Live prompts with fewer than five answers are
-   rejected pending editorial review.
+   least three scored tiers, at least one top find, unique normalised
+   lookup keys per prompt, and one display name per entity key game-wide.
+   Live prompts with fewer than five answers are rejected pending editorial review.
 
 ## Environment variables
 
@@ -80,32 +102,35 @@ pass, re-import to refresh TODAY; old demo dates remain as archive.
 | `APP_SECRET` | any string ≥ 16 chars | HMAC keys for typo-confirm candidate tokens. **Required in production.** Dev default is insecure. |
 | `APP_SECRET_PREVIOUS` | the previous `APP_SECRET` during a rotation | Optional. Old candidate tokens keep verifying during a rotation window. |
 | `APP_URL` | `https://your-site.example` | Absolute base for OG metadata (`metadataBase`). |
-| `APP_NAME` | `DeepPick` | Brand display name. |
-| `GUEST_COOKIE_NAME` | `deeppick_guest` | Opaque HttpOnly guest identity cookie. |
+| `APP_NAME` | `Deep Pick` | Brand display name. |
+| `GUEST_COOKIE_NAME` | `deeppick_guest` | Opaque HttpOnly guest identity cookie (per deployment — E56). |
+| `DK_LIMITER` | `db` | `db` → shared PostgreSQL rate-limit counters across all instances of a deployment (A12). Default: in-memory. |
+| `DK_DEPLOYMENT` | `staging` / `production` | `production` rejects unapproved (demo/fixture) content at import. |
 | `ROUND_MS` | `25000` | Rarity round length. |
 | `LOCAL_DB_PORT`, `LOCAL_DB_DIR`, `LOCAL_DB_NAME` | `5433`, `.localdb/pgdata`, `deeppick` | Embedded database only. |
+| `ROUGHLY_RIGHT_URL` | `https://…` | When set, shows the optional muted sibling link (E10). |
 
 Never commit real secrets; `.localdb/` is git-ignored.
 
 ## Layout
 
 ```
-migrations/            versioned SQL (0001 schema, 0002 game seed)
-content/rarity/        editorial content (demo-live = local demo, fixtures = tests)
-scripts/               db lifecycle, importer, reports CLI, smoke test
+migrations/            versioned SQL (0001 schema, 0002 game seed, 0003 governance)
+content/rarity/        editorial content (demo files = local demo, batch1-drafts = A3 drafts)
+scripts/               db lifecycle, importer, release command, reports CLI, analytics, maintenance, smoke test
 src/domain/            scoring, text normalisation, matching, streaks, clock
 src/server/services/   attempts, puzzles, share, collection, reports, analytics, guests
 src/app/               Next.js App Router pages + /api routes
 src/components/        game client, collection list
-tests/                 unit (scoring/matching/streaks) + integration (DB loop)
+tests/                 unit (scoring/matching/streaks) + integration (DB loop) + demo-content contract
 ```
 
 ## Player-facing features in the current build
 
-- **Autocorrect toggle** on the round card (default on, per browser). A
-  near-match suggestion from the server is confirmed automatically with a
-  short-lived candidate token; toggle it off for the explicit Confirm/Edit
-  choice.
+- **Typo confirm flow** (no auto-commit): a near miss offers "Did you mean
+  …?" and requires an explicit Confirm (focus lands on it, so Enter works) or
+  Edit within the round deadline. Stale candidate tokens are ignored; retry
+  limits per round still apply.
 - **Glass/aurora design system** (`src/app/globals.css`): per-category accent
   hues, timer ring, round progress dots, animated score, tier-accented reveal
   cards, collection/archive restyles. Honours `prefers-reduced-motion`, ≥44 px
@@ -151,21 +176,60 @@ tests/                 unit (scoring/matching/streaks) + integration (DB loop)
   opens with the "Archive (unranked)" marker (closes a real coverage gap —
   archive completion had never run in tests).
 
+### Answers-doc round (commitments 1–5 + A/E rulings)
+
+- **No auto-commit** (commitment 1/E50): suggestions require explicit Confirm
+  (auto-focused) or Edit; no global Enter on suggestions.
+- **Content isolation** (commitment 2/E38): `DK_DEPLOYMENT=production` rejects
+  unapproved content; the dedicated release command (`npm run release`)
+  refuses demo files, missing `_meta.approvedBy`, `TODAY` and past dates,
+  validates first, publishes atomically and verifies the status endpoint.
+  Demo files import only outside production. The Happy Death Day 2U alias is
+  gone — the films are distinct entities.
+- **Game-wide entity identity** (commitment 3): entity IDs derive from the
+  game slug, so collection counts and first-find dates survive prompts reusing
+  an entity; the importer now rejects one key mapping to two display names.
+- **Allocation-once numbering** (commitment 4/A9): unpublished puzzles stage
+  with no number; publication allocates in a transaction backed by a unique
+  index; older backfills carry an archive-only label.
+- **"Deep Pick" everywhere** (commitment 5): UI, metadata, share captions;
+  slugs stay `deeppick`.
+- **Continue yesterday's puzzle** (E26): 00:00–00:30 UTC, status exposes the
+  still-open ranked attempt while today stays primary.
+- **Archive shows your total** (E4): completed daily dates show your score
+  (`· 430/500`); replay-only runs are marked unranked.
+- **Theme in share text** (E52) and daily/archive labels (A6) — comparison
+  remains opt-in.
+- **Correction notes** (E12): dated editorial notes render on affected recaps.
+- **Terms page** (`/terms`, E32) and a publishable privacy/cookies notice
+  (E29) with `[OWNER]` items for sign-off.
+- **Retention & maintenance** (E23/E34): migration 0003 adds daily rollups,
+  rate-limit counters and `npm run maintenance` (90-day events, 12-month
+  rollups, 12-month inactive-guest purge, D7 return benchmark E51).
+- **Shared limiter** (A12/B3): set `DK_LIMITER=db` so every instance of a
+  deployment counts toward the same per-guest and per-IP limits.
+
 ## What is verified
 
-Automated (31 passing tests): scoring fixtures (miss 0 → five top finds 500),
+Automated (45 passing tests): scoring fixtures (miss 0 → five top finds 500),
 alias + macron acceptance, typo-confirm flow incl. stale candidate rejection,
 three-strikes unrecognised rule, deadline → Time expired, idempotent retries,
 wrong-guest rejection, refresh-restore, double-advance protection, second-tab
 conflict, UTC rollover with finish window, archive unranked replay, streak
 arithmetic, spoiler-free share + comparison gating + revoke, collection
-unlocks, and content-validation failures. Answer keys are asserted absent from
-armed round payloads.
+unlocks, content-validation failures, and a demo-content contract test
+(isolation from production, distinct-entity aliases, game-wide key identity).
+Also covered: release-command gates (approval, demo/fixture refusal, explicit
+dates, TODAY/past-date refusal), the shared PostgreSQL rate limiter (A12), and
+the E4 archive-index rule (own ranked daily total shown; archive replays and
+anonymous viewers see no totals). Answer keys are asserted absent from armed
+round payloads.
 
-Playwright browser suite (17 passing): mobile and desktop happy paths,
-keyboard-only play with visible focus, autocorrect auto-confirm, pass flow,
+Playwright browser suite (20 passing): mobile and desktop happy paths,
+keyboard-only play with visible focus, explicit typo-confirm (Confirm/Edit), pass flow,
 reload-restore, a **full unranked archive replay through the recap**,
-themed-day tag display, no horizontal overflow at 320 px (checked at ready,
+themed-day tag display, the status API's `yesterdayContinue` field (E26), no
+horizontal overflow at 320 px (checked at ready,
 in-round and reveal), reduced-motion playthrough, ≥44 px touch targets, and an
 axe-core accessibility audit (serious/critical violations fail) across all
 public pages plus the armed round.
@@ -177,3 +241,12 @@ the pre-release checklist.
 
 Manual (needs a human): real-device mobile/desktop play, screen-reader smoke
 test, real share-sheet behaviour, visual polish review.
+
+## Scheduled maintenance (E23)
+
+`npm run maintenance` rolls anonymous events into daily rollups (detail keys
+only — never free text, E34), purges granular events after 90 days, rollups
+after 12 months, and guests inactive 12+ months (owner review before
+production), and prints the D7 return benchmark (E51; directional 20% target,
+advisory until the cohort reaches 100). Schedule it daily on the host — see
+`docs/DEPLOY.md` for the full staging/production runbook.

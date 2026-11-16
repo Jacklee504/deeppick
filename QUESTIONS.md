@@ -4,57 +4,50 @@ Companion to `Daily_Rarity_Web_Game_GLM_Handoff.md`. The handoff says to
 record deviations and unresolved implementation questions — this is that
 record. Every item below was worked through from the handoff.
 
-## A. Clarifying questions (need an answer before/alongside next steps)
+## A. Clarifying questions (ANSWERED — see `docs/Deep_Pick_Open_Questions_for_GLM.md`)
 
-1. **Hosting and production database.** Nothing in the handoff fixes a host.
-   The local run path uses an embedded PostgreSQL (deviation D1). For
-   production I need a real `DATABASE_URL` and a chosen host. Who provides
-   that, and when?
-2. **Brand name.** "DeepPick" is a placeholder I coined for the shared
-   website/brand; the handoff confirms Rarity/Estimation are working labels
-   kept configurable (game table `display_name` + copy). Confirm the final
-   brand, or send brand guidance (wordmark, tone).
-3. **Editorial ownership.** The handoff requires a 14-release-date
-   source-reviewed buffer per live game and reliable eligibility bases for
-   every scored answer. The shipped demo bank is plausible but **unreviewed**
-   and clearly marked. Who does the editorial work, and should I generate a
-   first batch of real prompts for review, or wait for editorial files?
-4. **Tier calibration.** Tiers are fixed editorial data (per handoff). The
-   demo assignments (e.g. Uruguay = top find, kākāpō = top find) follow the
-   handoff's own examples, but the rest of the bank is my judgment. Do you
-   want a pilot distribution (unranked playtest data) before any public
-   scoring, and if so, should I build a small pilot mode?
-5. **Audience aggregates (handoff §Scoring, "optional … in version one").**
-   "X% of correct responses picked this" with thresholds (≥50 accepted
-   responses, ≥5 picks) is specified as conditional. I have **not** built the
-   display yet; the data exists to compute it. Build it now, or after real
-   participation exists?
-6. **Comparison semantics.** The share page compares the owner's run with any
-   viewer who completed the same puzzle, labelled Daily/Archive. The handoff
-   says "prompt-level friend comparisons" — I assumed there is no friends
-   system in v1 and any completed-viewer comparison is intended. Confirm.
-7. **Guest privacy surface.** The guest cookie is strictly functional, but a
-   short privacy/cookies notice may be legally required in some markets.
-   Should I add a static notice page, and is there copy/approach to follow?
-8. **Themed days.** The validator allows a repeated primary category only when
-   a `themeTag` is present. The handoff's "distinct subtopic" rule is
-   editorial; I do not enforce subtopic structure in data. Acceptable, or do
-   you want a subtopic field in the schema?
-9. **Archive numbering.** `display_number` is assigned at import as
-   (max published display number before that date) + 1. Confirm the intended
-   rule "each game has an independent sequence number starting at its first
-   release" is exactly this.
-10. **Browser-flow test tooling.** Automated coverage is unit + DB
-    integration + a scripted HTTP happy path. The handoff also asks for
-    browser flows "on mobile and desktop" plus a screen-reader smoke test.
-    Want me to add Playwright device emulation now, or is manual QA on real
-    devices the plan?
-11. **Content report abuse protection.** Reports are private and rate limited
-    per guest/IP. Any additional protection wanted (captcha, auth) before
-    launch?
-12. **Rate limiter persistence.** Rate limits are in-memory per process
-    (deviation D3). Multi-instance hosting needs a shared store (e.g. the
-    database). Confirm single-node initially.
+The owner's answers doc resolves every item below. The current state per
+question:
+
+1. **Hosting and production database.** *Answered:* Netlify, separate staging
+   and production projects, pooled hosted PostgreSQL, embedded Postgres stays
+   local-only. Runbook added at `docs/DEPLOY.md` with `netlify.toml`.
+2. **Brand name.** *Answered:* **Deep Pick** (aurora palette, sentence case,
+   standalone site). UI, metadata, share captions and docs renamed; slugs and
+   the `deeppick` package name unchanged.
+3. **Editorial ownership.** *Answered:* GLM drafts, Jack (or delegate) signs
+   off every live prompt. Delivered: 14-date draft batch
+   (`content/rarity/batch1-drafts.json`) with source notes and eligible answer
+   banks; publication requires `_meta.approvedBy` + the release command.
+4. **Tier calibration.** *Answered:* fixed editorial tiers, small invited
+   staging pilot through the existing unranked/demo workflow, no separate
+   pilot feature; mis-rankings adjusted before publication, never rescored.
+5. **Audience aggregates.** *Answered:* retain the implemented
+   threshold-gated display (≥50 accepted, ≥5 picks); archive attempts and
+   scores unaffected (E22 confirms pick-rate display, separate from points).
+6. **Comparison semantics.** *Answered:* opt-in by the sharer (A6), viewer
+   must have completed the same puzzle, runs labelled Daily/Archive, no
+   friends list. This matches the shipped implementation.
+7. **Guest privacy surface.** *Answered:* privacy surface retained;
+   `/privacy` now carries a publishable notice draft with `[OWNER]` items for
+   controller/contact/processors/retention (E29), plus "Delete my data" (E33).
+8. **Themed days.** *Answered:* keep tags, distinct subtopics are editorial
+   only (A8), no schema field; theme calendar owned by Jack/delegate, ≤1 theme
+   per seven-day block for the first 14 release dates (E5); themed days keep
+   the 500 maximum (E9).
+9. **Archive numbering.** *Answered:* allocate once at first publication
+   starting at #1, transaction-backed unique index, never recompute; staged
+   puzzles hold no number; older insertions get an archive-only label (A9,
+   commitment 4). Implemented in migration 0003 + importer + release command.
+10. **Browser-flow test tooling.** *Answered:* keep Playwright mobile/desktop
+    emulation + axe; real-device checklist (incl. VoiceOver and desktop screen
+    reader) runs separately (`docs/MANUAL_QA.md`).
+11. **Content report abuse protection.** *Answered:* private reports +
+    existing guest/coarse network controls; no CAPTCHA/auth at launch (A11).
+12. **Rate limiter persistence.** *Answered:* shared limiter **within this
+    site's deployment** using PostgreSQL counters (A12). Implemented:
+    `DK_LIMITER=db` fixed-window counters in `rate_limit_counters`
+    (migration 0003), in-memory fallback for dev; thresholds unchanged.
 
 ## B. Deviations recorded (with the equivalent implementation used)
 
@@ -86,6 +79,12 @@ record. Every item below was worked through from the handoff.
 ## C. Item-by-item coverage notes (what the handoff asked → where it stands)
 
 ### Shared website contract
+
+*Reclassified per the answers doc (section C disposition): shared-site
+wording gives way to the standalone Deep Pick site; **auto-confirmation is
+reversed** (explicit Confirm/Edit); **collection identity is game-wide
+entity keys**; **release numbering allocates once at publication**. See D++
+round 5 for the implementation ledger.*
 
 | Item | Status |
 |---|---|
@@ -260,13 +259,123 @@ Estimation everything.
 
 ## D. Suggested next steps (my recommendation, in order)
 
-1. Answer questions 1–4 (host, brand, editorial owner, pilot approach).
-2. Execute the manual QA pass (`docs/MANUAL_QA.md`) — the checklist and tooling
-   are ready; the real-device/screen-reader execution needs a human.
-3. Playwright device-emulation suite for the browser flows — done (17 tests).
-4. Editorial batch #1 for a real, source-reviewed 14-date buffer.
-5. Audience-aggregate display once participation data exists (question 5).
+1. ~~Answer questions 1–4~~ **Done** — answered by
+   `docs/Deep_Pick_Open_Questions_for_GLM.md`; all A/E items and the five
+   commitments are implemented (see D++ round 5 below).
+2. Execute the manual QA pass (`docs/MANUAL_QA.md`) — the checklist and
+   tooling are ready; the real-device/screen-reader execution needs a human.
+   This is now the only open automated-vs-human gap for launch.
+3. ~~Editorial batch #1~~ **Drafted** — `content/rarity/batch1-drafts.json`
+   (14 dates, 2026-11-17 → 2026-11-30) awaits Jack's review; on sign-off,
+   stage + release with `npm run release` (see README).
+4. Owner completes the `[OWNER]` items in `/privacy` and approves the terms
+   page, then staging deployment per `docs/DEPLOY.md` (host credentials,
+   `DK_LIMITER=db`, staging DB).
+5. Invite up to 20 testers on staging (E40); watch the D7 benchmark (E51).
 6. Estimation handoff implementation (routes/identity/archive already shared).
+
+## D++ Round 5 — answers-doc implementation (this session)
+
+Everything below implements the five commitments and the section A/E rulings:
+
+- **Commitment 1 (answer commitment):** auto-commit and its toggle removed.
+  Suggestions always require explicit Confirm (auto-focused, Enter works) or
+  Edit within the deadline; stale candidate tokens ignored; retry limits kept.
+  E50 honoured: no global Enter on suggestions.
+- **Commitment 2 (content isolation):** `DK_DEPLOYMENT=production` refuses
+  unapproved content at import; dedicated release command (`scripts/release.ts`
+  / `npm run release`) refuses demo files, missing `_meta.approvedBy`, `TODAY`
+  and past dates; dry-run → atomic publish → status-endpoint verification.
+  Demo files only import outside production. The Happy Death Day 2U alias was
+  removed and the films are distinct entities; a demo-content contract test
+  covers all three assertions.
+- **Commitment 3 (collection identity):** entity IDs now derive game-wide
+  (`stableId("entity","rarity",key)`), so counts/first-finds survive entity
+  reuse across prompts; importer rejects a key mapping to two display names;
+  cross-file key conflicts audited (none in the 575-key corpus).
+- **Commitment 4 (release numbering):** staged puzzles insert with NULL
+  `display_number` (no number locked); publication (import or release command)
+  allocates max+1 inside a transaction backed by the new unique index
+  (`puzzles_display_number_unique`); `backfill` flag added for archive-only
+  insertions (A9). All 14 draft dates staged as scheduled with no numbers.
+- **Commitment 5 (standalone identity):** "Deep Pick" across UI, metadata,
+  manifest, OG image, share captions and docs; slugs and repo unchanged;
+  share text now links the game's absolute URL.
+- **A12/B3:** PostgreSQL shared rate-limit counters (`DK_LIMITER=db`) with
+  in-memory fallback; every instance of a deployment counts toward the same
+  guest/IP limits; 429 analytics unchanged (scope+path only, E27).
+- **E2:** completion persists on the final resolve (refresh opens saved
+  results); client keeps the explicit "View results" step.
+- **E26:** `/api/game/rarity/status` exposes `yesterdayContinue` for an
+  unfinished ranked daily inside its 30-minute finish window (00:00–00:30
+  UTC); the ready screen offers "Continue yesterday's puzzle".
+- **E4:** archive index shows your own daily total for completed dates and
+  marks replay-only runs unranked; everyone else stays spoiler-free.
+- **E52:** share text includes the theme name when present.
+- **E12:** dated correction notes (puzzle-level `correction_note`/
+  `correction_date`) render on affected recaps; `docs/EDITORIAL.md` updated
+  with the decided rules (E5 calendar rule, E12 scoping, E14/E15/E16/E13
+  naming/aliasing/zero-point rulings, E19 weekly review cadence).
+- **E23/E34/E51:** migration 0003 adds `analytics_daily_rollups` +
+  `rate_limit_counters`; `npm run maintenance` (rollups, 90-day granular
+  purge, 12-month rollup purge, 12-month inactive-guest purge, D7 return
+  benchmark) — run against the live DB successfully.
+- **E29/E32/E33:** rewritten privacy/cookies notice (publishable; `[OWNER]`
+  items pending sign-off), concise `/terms` page, "Delete my data" verified to
+  delete attempts/unlocks/shares and clear the cookie (revoking shares).
+- **E10:** optional Roughly Right link on home only when `ROUGHLY_RIGHT_URL`
+  is set; only Deep Pick's state shows.
+- **E49:** exact copy strings ("Today's puzzle isn't available yet", "Time
+  expired", "Answer not recognised", "Couldn't connect. Try again.") with a
+  shared network-failure path for every fetch.
+- **E44:** ready copy "Answer five questions. Rarer correct answers score
+  more — up to 500 points a day."
+- **Deploy:** `netlify.toml` + `docs/DEPLOY.md` (staging/production projects,
+  env vars incl. rotation procedure E41, backups E36, observability E39,
+  launch gate E40 with ≤20 invited testers).
+- **E24:** `scripts/merge-entities.ts` audited duplicate-entity merge
+  (earliest first-find, strongest tier, summed counts; scores untouched).
+- **A3:** `content/rarity/batch1-drafts.json` — 14 dated puzzles (5 prompts
+  each, 6+ answers with tiers/sources), themed days 2026-11-19 "Night sky"
+  and 2026-11-26 "Under the sea" (one per seven-day block), staged as
+  scheduled fixtures, cross-file entity audit clean, importer validation
+  green.
+
+## D++ Round 6 — test hardening and final verification
+
+- `scripts/release.ts`: `ContentFile` type and the release gates
+  (`checkRelease`) are exported for tests; the CLI now runs only when executed
+  directly (importing the module no longer triggers `main()`).
+- New `tests/release.test.ts`: all release gates (approval, demo/fixture
+  refusal, TODAY, malformed/past dates, empty/duplicate files) plus the shared
+  PostgreSQL limiter (A12) against the integration database.
+- **E4 privacy bug found and fixed:** with no viewer cookie, the archive-index
+  query joined *any* guest's completed daily attempt, exposing a stranger's
+  total to anonymous visitors. The join now requires a viewer
+  (`$2::uuid IS NOT NULL AND a.guest_id = $2`); anonymous viewers see no
+  attempt state at all. Regression-tested in `tests/integration.test.ts`
+  (E4 test: ranked daily total shown to the owner, archive replays and
+  anonymous viewers get null).
+- E26 status-field browser assertion added (`yesterdayContinue` always
+  present in the status payload); the E4 own-total display is covered
+  server-side, since today's daily cannot appear in the archive index during
+  a browser run.
+- `docs/MANUAL_QA.md` extended: E26 window check, E4 archive-row total, E52
+  theme share text, Enter-accepts-focus rule, `npm run verify` gate.
+- Verification status: `npx tsc --noEmit` clean; 45 unit/integration tests
+  passing; 20 Playwright browser tests passing; leak scan (103 labels) and
+  HTTP smoke green.
+- Ops note: vitest uses its own database (`LOCAL_DB_NAME=deeppick_test`);
+  if a migration gains columns after it was applied there, drop that database
+  to rebuild it from all migrations.
+
+Deliberately **not** built (per the answers doc): sound effects (E43), age
+gate (E30), private leaderboards (E53), referral/share attribution (E54),
+streak milestone celebrations (E55), per-entity diacritic opt-outs (E16),
+subtopic schema field (A8), generic unverified-results disclaimer (E31),
+replay-today (E3), repeat archive practice (E25 — single unranked attempt per
+date was already enforced), RTL pass (E46), Roughly Right attribution flows
+(E54/E56/E57/E58 — sibling stays independent).
 
 ## E. Extended question sweep (full set, by area)
 

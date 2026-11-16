@@ -67,7 +67,8 @@ Skipped items must be listed with a reason, never silently omitted.
 - [ ] Enter locks the answer; Enter advances the reveal
 - [ ] Pass reachable and activatable without a mouse
 - [ ] Typo-suggestion Confirm/Edit reachable via keyboard before the 25 s
-      deadline in a realistic tempo
+      deadline in a realistic tempo; Enter accepts the focused control (no
+      global Enter accepts suggestions)
 - [ ] Focus returns to the input after each advance
 
 ## 6. Session & real-world conditions
@@ -79,6 +80,9 @@ Skipped items must be listed with a reason, never silently omitted.
 - [ ] Lock screen / app switch mid-round returns to a correct remaining time
 - [ ] Closing the tab during the 30-min finish window: Continue works from
       landing and archive
+- [ ] 00:00–00:30 UTC (E26): with yesterday's daily unfinished, the ready
+      screen offers "Continue yesterday's puzzle" and it resumes the ranked
+      attempt; today's puzzle stays primary
 - [ ] Cookie cleared/cleared-storage device behaves as a fresh guest
 - [ ] "Delete my data" on /privacy: confirm flow, then fresh identity next
       visit; share links created before deletion stop resolving
@@ -99,7 +103,12 @@ Skipped items must be listed with a reason, never silently omitted.
       OG payload, or network response before resolution (leak scan covers this
       automatically — spot-check one round manually anyway)
 - [ ] Demo/archive dates in the archive index show correct dates, numbers and
-      theme tag; today's puzzle is playable and shows as today
+      theme tag; today's puzzle is playable and shows as today; your own
+      completed daily shows "· N/500" in the archive row (E4)
+- [ ] /terms and /privacy reachable from the landing page; privacy notice
+      `[OWNER]` items have been filled in before any public release
+- [ ] Themed day share text includes the theme name (E52) without revealing
+      an answer
 - [ ] `npm run verify` green immediately before tagging the release
 
 ## Sign-off
