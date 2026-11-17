@@ -41,6 +41,7 @@ export function PixelSprite({
   className,
   style,
   label,
+  ...rest
 }: {
   sprite: SpriteDef;
   /** Width in CSS px; height follows the aspect ratio. */
@@ -49,6 +50,7 @@ export function PixelSprite({
   className?: string;
   style?: React.CSSProperties;
   label?: string;
+  [key: string]: unknown;
 }) {
   const w = sprite.rows[0]?.length ?? 1;
   const h = sprite.rows.length;
@@ -61,6 +63,7 @@ export function PixelSprite({
       shapeRendering="crispEdges"
       className={className}
       style={style}
+      {...rest}
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}

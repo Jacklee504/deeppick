@@ -18,6 +18,7 @@ import { normalize, isWellFormed, exceedsCap } from "@/domain/text";
 import { config } from "../env";
 import { signPayload, verifyPayload } from "../crypto";
 import { withClient, tx } from "../db/client";
+import { hasPlusTx } from "./entitlements";
 import { recordEvent } from "./analytics";
 import { unlockOnCompletion } from "./collection";
 import {
@@ -143,7 +144,7 @@ export type StartResult =
 export async function startOrResume(
   guestId: string,
   gameSlug: string,
-  opts: { date?: string; mode: Mode },
+  opts: { date?: string; mode: Mode; replay?: boolean },
 ): Promise<StartResult> {
   const now = getClock()();
   const requestedMode = opts.mode;
@@ -166,6 +167,12 @@ export async function startOrResume(
   }
 
   return tx(async (c) => {
+    // Serialize archive starts per (guest, puzzle): with the archive replay
+    // policy now application-enforced (migration 0004), a concurrent double
+    // start must not create two free-tier attempts.
+    if (requestedMode === "archive") {
+      await c.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`${guestId}:${puzzle.id}`]);
+    }
     // Ranked daily attempt for this puzzle (any date).
     const daily = await c.query(
       `SELECT id, guest_id, puzzle_id, mode, state, current_ordinal, score, daily_expires_at
@@ -181,7 +188,7 @@ export async function startOrResume(
         const inserted = await c.query(
           `INSERT INTO attempts (id, guest_id, puzzle_id, mode, state, current_ordinal, daily_expires_at)
            VALUES ($1, $2, $3, 'daily', 'active', 1, $4)
-           ON CONFLICT (guest_id, puzzle_id, mode) DO UPDATE SET id = attempts.id
+           ON CONFLICT (guest_id, puzzle_id) WHERE mode = 'daily' DO UPDATE SET id = attempts.id
            RETURNING id, guest_id, puzzle_id, mode, state, current_ordinal, score, daily_expires_at`,
           [crypto.randomUUID(), guestId, puzzle.id, expires],
         );
@@ -222,23 +229,28 @@ export async function startOrResume(
       }
     }
     // Unranked archive attempt (distinct mode; never affects daily streak).
+    // Free tier: exactly one attempt per (guest, puzzle) — the advisory lock
+    // held for this transaction serializes concurrent starts, so "no row yet"
+    // can safely insert. Plus tier: `replay` requests on a completed attempt
+    // create a fresh practice attempt (unlimited).
     const existingArchive = await c.query(
       `SELECT id, guest_id, puzzle_id, mode, state, current_ordinal, score, daily_expires_at
        FROM attempts WHERE guest_id = $1 AND puzzle_id = $2 AND mode = 'archive' FOR UPDATE`,
       [guestId, puzzle.id],
     );
     let archiveAttempt = existingArchive.rows[0] ? toAttempt(existingArchive.rows[0]) : null;
-    if (!archiveAttempt) {
+    const plus = await hasPlusTx(c, guestId);
+    const wantsReplay = Boolean(opts.replay) && archiveAttempt?.state === "completed" && plus;
+    if (!archiveAttempt || wantsReplay) {
       const inserted = await c.query(
         `INSERT INTO attempts (id, guest_id, puzzle_id, mode, state, current_ordinal)
          VALUES ($1, $2, $3, 'archive', 'active', 1)
-         ON CONFLICT (guest_id, puzzle_id, mode) DO UPDATE SET id = attempts.id
          RETURNING id, guest_id, puzzle_id, mode, state, current_ordinal, score, daily_expires_at`,
         [crypto.randomUUID(), guestId, puzzle.id],
       );
       archiveAttempt = toAttempt(inserted.rows[0]!);
       await createRounds(c, archiveAttempt.id, puzzle);
-      await recordEvent(c, gameSlug, puzzle.utcDate, "start", { mode: "archive" });
+      await recordEvent(c, gameSlug, puzzle.utcDate, "start", { mode: "archive", replay: wantsReplay || undefined });
     }
     if (archiveAttempt.state === "completed") {
       const recap = await buildRecap(c, guestId, gameSlug, archiveAttempt, puzzle);

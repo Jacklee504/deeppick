@@ -47,6 +47,38 @@ body {
   mask-image: radial-gradient(ellipse at 50% 30%, black 30%, transparent 75%);
 }
 
+/* Twinkling pixel stars: two layers, offset rhythms, hard steps so the
+ * blink reads as retro rather than a fade. Purely ambient decoration. */
+.starfield { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.starfield span {
+  position: absolute; inset: 0;
+  background-repeat: no-repeat;
+}
+.stars-a {
+  background-image:
+    radial-gradient(2px 2px at 8% 18%, #cfe4ff, transparent 60%),
+    radial-gradient(2px 2px at 26% 64%, #ffe9a8, transparent 60%),
+    radial-gradient(2px 2px at 47% 12%, #ffffff, transparent 60%),
+    radial-gradient(2px 2px at 68% 42%, #cfe4ff, transparent 60%),
+    radial-gradient(2px 2px at 88% 74%, #ffd9f2, transparent 60%);
+  animation: twinkle 3.4s steps(2, end) infinite;
+}
+.stars-b {
+  background-image:
+    radial-gradient(2px 2px at 16% 82%, #ffffff, transparent 60%),
+    radial-gradient(2px 2px at 36% 34%, #ffe9a8, transparent 60%),
+    radial-gradient(2px 2px at 58% 78%, #cfe4ff, transparent 60%),
+    radial-gradient(2px 2px at 78% 16%, #ffffff, transparent 60%),
+    radial-gradient(2px 2px at 94% 50%, #cfe4ff, transparent 60%);
+  animation: twinkle 5.2s steps(2, end) infinite;
+  animation-delay: -1.7s;
+}
+@keyframes twinkle {
+  0% { opacity: 0.25; }
+  50% { opacity: 0.9; }
+  100% { opacity: 0.25; }
+}
+
 /* Header */
 .site-header {
   position: sticky; top: 0; z-index: 20;
@@ -595,6 +627,15 @@ input[type="text"], input[type="search"] {
   text-shadow: 4px 4px 0 rgba(0, 0, 0, 0.6);
   margin-top: 4px;
 }
+/* Big-day shimmer: the gradient glides across the number in hard steps. */
+.celebrate .total-hero {
+  background-size: 300% 100%;
+  animation: shimmer 2.6s steps(6, end) infinite;
+}
+@keyframes shimmer {
+  from { background-position: 0% 0; }
+  to { background-position: 300% 0; }
+}
 .total-sub { font-family: var(--font-pixel), monospace; font-size: 0.62rem; margin-top: 10px; }
 .round-score {
   font-family: var(--font-pixel), monospace;
@@ -624,6 +665,13 @@ input[type="text"], input[type="search"] {
  * focused input survives (clip-path, not display:none) so the mobile
  * keyboard never closes between rounds. */
 .answer-dock { margin-top: 4px; }
+.answer-dock .dock-mascot { vertical-align: -2px; margin-right: 4px; }
+.answer-dock .dock-mascot.typing { animation: hop 0.55s steps(2, end) infinite; }
+@keyframes hop {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+  100% { transform: translateY(0); }
+}
 .answer-dock.dock-hidden {
   position: absolute; left: 0; top: 0;
   width: 1px; height: 1px; margin: -1px;

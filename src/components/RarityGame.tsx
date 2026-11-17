@@ -187,6 +187,7 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
     nextReset: string;
     attempt: { id: string; phase: string } | null;
     yesterdayContinue: { attemptId: string; date: string } | null;
+    plus?: boolean;
   } | null>(null);
   const [state, setState] = useState<State | null>(null);
   const [notice, setNotice] = useState("");
@@ -208,7 +209,7 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
         setView("unavailable");
         return;
       }
-      setStatus({ puzzle: data.puzzle, streaks: data.streaks, nextReset: data.nextReset, attempt: data.attempt, yesterdayContinue: data.yesterdayContinue ?? null });
+      setStatus({ puzzle: data.puzzle, streaks: data.streaks, nextReset: data.nextReset, attempt: data.attempt, yesterdayContinue: data.yesterdayContinue ?? null, plus: data.plus === true });
       if (data.attempt && data.attempt.phase !== "expired") {
         const s = await postJson(`/api/attempt/${data.attempt.id}/state`);
         if (s && s.ok) {
@@ -259,11 +260,12 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
     }
   };
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (replay = false) => {
     setPending(true);
     const data = await postJson(`/api/game/rarity/start`, {
       ...(date ? { date } : {}),
       mode: archiveMode ? "archive" : "daily",
+      ...(replay ? { replay: true } : {}),
     });
     setPending(false);
     if (!data || !data.ok) {
@@ -432,7 +434,7 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
           <a href="/rarity/how-to-play">How to play</a>
         </p>
         <p style={{ margin: "18px 0" }}>
-          <button className="primary" onClick={start} disabled={pending} style={{ fontSize: "1.05rem", padding: "14px 30px" }}>
+          <button className="primary" onClick={() => void start()} disabled={pending} style={{ fontSize: "1.05rem", padding: "14px 30px" }}>
             {pending ? "Loading…" : archiveMode ? "Play this archive date" : status!.attempt ? "Continue" : "Start today’s game"}
           </button>
         </p>
@@ -602,7 +604,9 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
          * while the reveal is up (clip-path, not display:none — focus must
          * survive). Focusable controls inside leave the tab order when hidden. */}
         <div className={`answer-dock${armed ? "" : " dock-hidden"}`}>
-          <label htmlFor="answer" className="small muted">Your answer</label>
+          <label htmlFor="answer" className="small muted">
+            <PixelSprite sprite={SPRITES.pick} size={14} className={`dock-mascot${armed && input.trim() ? " typing" : ""}`} /> Your answer
+          </label>
           <input
             id="answer"
             ref={inputRef}
@@ -670,10 +674,30 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
 
   /* Completed: recap */
   const recap = state.recap;
-  return <Recap recap={recap} attemptId={state.attemptId} />;
+  return (
+    <Recap
+      recap={recap}
+      attemptId={state.attemptId}
+      practiceAgain={archiveMode && status?.plus === true}
+      onPracticeAgain={() => void start(true)}
+      pending={pending}
+    />
+  );
 }
 
-function Recap({ recap, attemptId }: { recap: Recap; attemptId: string }) {
+function Recap({
+  recap,
+  attemptId,
+  practiceAgain,
+  onPracticeAgain,
+  pending,
+}: {
+  recap: Recap;
+  attemptId: string;
+  practiceAgain?: boolean;
+  onPracticeAgain?: () => void;
+  pending?: boolean;
+}) {
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [shareText, setShareText] = useState<string | null>(null);
   const [comparison, setComparison] = useState(false);
@@ -754,6 +778,20 @@ function Recap({ recap, attemptId }: { recap: Recap; attemptId: string }) {
           <p className="muted small" role="note" style={{ marginTop: 10 }}>
             <strong>Correction{recap.correction.date ? ` (${recap.correction.date})` : ""}:</strong>{" "}
             {recap.correction.note}
+          </p>
+        )}
+        {practiceAgain && (
+          <p style={{ marginTop: 14 }}>
+            <button className="primary" onClick={onPracticeAgain} disabled={pending}>
+              <PixelSprite sprite={SPRITES.spark} size={13} className="streak-sprite" /> Practice again
+            </button>{" "}
+            <span className="muted small">Unranked — it never touches your streak.</span>
+          </p>
+        )}
+        {recap.mode === "archive" && !practiceAgain && (
+          <p className="muted small" style={{ marginTop: 14 }}>
+            Each archive date is a single unranked replay on Free.{" "}
+            <a href="/plus">Deep Pick+ members practice unlimited.</a>
           </p>
         )}
         <div className="marks">

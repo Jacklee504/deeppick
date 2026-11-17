@@ -106,6 +106,8 @@ index, and verifies the status endpoint afterwards.
 | `GUEST_COOKIE_NAME` | `deeppick_guest` | Opaque HttpOnly guest identity cookie (per deployment — E56). |
 | `DK_LIMITER` | `db` | `db` → shared PostgreSQL rate-limit counters across all instances of a deployment (A12). Default: in-memory. |
 | `DK_DEPLOYMENT` | `staging` / `production` | `production` rejects unapproved (demo/fixture) content at import. |
+| `STRIPE_SECRET_KEY` | `sk_live_…` / `sk_test_…` | Enables Deep Pick+ checkout. Without it (and the price id), billing is fail-closed "not open yet". |
+| `STRIPE_PLUS_PRICE_ID` | `price_…` | The Deep Pick+ price — one-time (lifetime) or recurring both supported. |
 | `ROUND_MS` | `25000` | Rarity round length. |
 | `LOCAL_DB_PORT`, `LOCAL_DB_DIR`, `LOCAL_DB_NAME` | `5433`, `.localdb/pgdata`, `deeppick` | Embedded database only. |
 | `ROUGHLY_RIGHT_URL` | `https://…` | When set, shows the optional muted sibling link (E10). |
@@ -115,11 +117,11 @@ Never commit real secrets; `.localdb/` is git-ignored.
 ## Layout
 
 ```
-migrations/            versioned SQL (0001 schema, 0002 game seed, 0003 governance)
+migrations/            versioned SQL (0001 schema, 0002 game seed, 0003 governance, 0004 freemium, 0005 checkout sessions)
 content/rarity/        editorial content (demo files = local demo, batch1-drafts = A3 drafts)
-scripts/               db lifecycle, importer, release command, reports CLI, analytics, maintenance, smoke test
+scripts/               db lifecycle, importer, release command, reports CLI, analytics, maintenance, smoke test, plus-grant CLI
 src/domain/            scoring, text normalisation, matching, streaks, clock
-src/server/services/   attempts, puzzles, share, collection, reports, analytics, guests
+src/server/services/   attempts, puzzles, share, collection, reports, analytics, guests, entitlements, stats
 src/app/               Next.js App Router pages + /api routes
 src/components/        game client, collection list
 tests/                 unit (scoring/matching/streaks) + integration (DB loop) + demo-content contract
@@ -237,15 +239,39 @@ public pages plus the armed round.
 ## Pixel-art presentation
 
 Retro 16-bit look: "Press Start 2P" display font, chunky borders and hard
-shadows, scanline backdrop, and a hand-drawn SVG sprite system (mascot
-pickaxe, gems, stars, chest, trophy, crown, flame) in `src/lib/pixel-sprites.ts`
-/ `src/components/PixelArt.tsx`. Every reveal plays a particle burst scaled by
-rarity — Common dust → Uncommon sparks → Rare gems → Deep cut gold burst +
-screen shake → Top find full burst + flash + crown. The recap medal scales
-with the total and big days get a celebration burst. All decorative motion is
-aria-hidden and disabled under `prefers-reduced-motion`. A manual screenshot
-tour of every FX state lives in `e2e/shots-art.manual.ts` (excluded from the
-suite; run with `npx playwright test shots-art`).
+shadows, scanline backdrop, twinkling pixel stars behind the aurora, and a
+hand-drawn SVG sprite system (mascot pickaxe, gems, stars, chest, trophy,
+crown, flame) in `src/lib/pixel-sprites.ts` / `src/components/PixelArt.tsx`.
+Every reveal plays a particle burst scaled by rarity — Common dust →
+Uncommon sparks → Rare gems → Deep cut gold burst + screen shake → Top find
+full burst + flash + crown, with a full-viewport sweep for the money moment.
+The recap medal scales with the total, big days shimmer, and the dock mascot
+hops while you type. All decorative motion is aria-hidden and disabled under
+`prefers-reduced-motion`. A manual screenshot tour of every FX state lives in
+`e2e/shots-art.manual.ts` (excluded from the suite; run with
+`npx playwright test shots-art`).
+
+## Freemium (Deep Pick+)
+
+The daily game is free, forever. Free members play today's ranked Rarity,
+one unranked replay of any archive date, keep a collection and share
+results. **Deep Pick+** adds unlimited archive practice and the stats
+dashboard (`/rarity/stats`) — it never gates the daily, streaks or the
+collection.
+
+- Entitlements live in the `entitlements` table; fail-closed everywhere —
+  a missing or errored check means "no entitlement".
+- Archive single-replay (formerly answer key E.25's DB-wide rule) is a
+  **Free-tier** rule enforced in app code; Plus `replay: true` starts
+  fresh unranked attempts. Daily one-attempt (E.32) stays a DB partial
+  unique index.
+- Payments: `POST /api/plus/checkout` → Stripe hosted checkout (one-time
+  lifetime or subscription price both supported) → `/plus/success`
+  verifies and credits idempotently. Without `STRIPE_SECRET_KEY` +
+  `STRIPE_PLUS_PRICE_ID` the `/plus` page shows "Billing opens at
+  launch" and no payment can be initiated.
+- Owner CLI: `tsx scripts/grant-plus.ts <guestId> [--days N] [--source s]
+  [--revoke]` (no `--days` = lifetime).
 
 ## Play-feel
 

@@ -464,6 +464,58 @@ Everything below implements the five commitments and the section A/E rulings:
 - Full `npm run verify` green after the rollover (typecheck, 45 + 20
   tests, smoke, leak scan).
 
+## D++ Round 10 — freemium ("Deep Pick+") and daily-rotation polish
+
+- **Freemium shape (owner-ruled):** Free = today's ranked daily + one
+  unranked archive replay per date + collection + sharing. Deep Pick+ =
+  **unlimited archive practice** + the **stats dashboard**; the daily,
+  streaks and collection never gate. This **supersedes E.25's DB-wide
+  uniqueness**: the archive once-per-date rule is now a FREE-tier rule
+  enforced in application code (advisory lock
+  `pg_advisory_xact_lock(hashtext(guestId:puzzleId))` serialises
+  concurrent starts; the row-exists check is safe inside it). The daily
+  one-attempt rule (E.32) remains DB-enforced, now as a partial unique
+  index `attempts_daily_once_unique` on `(guest_id, puzzle_id) WHERE
+  mode = 'daily'` (migration 0004 dropped the old table-wide constraint).
+- **Entitlements:** `entitlements` table (guest_id, product='plus',
+  active, source 'stripe'|'manual'|'comp', expires_at NULL=lifetime) +
+  `stripe_session_id` for checkout idempotency (migration 0005 — a
+  session is credited at most once, unique index). Service
+  `src/server/services/entitlements.ts`: `hasPlus`/`hasPlusTx`
+  (fail-closed), `grantPlus` (lifetime wins over term; unexpired terms
+  extend, expired terms replace), `revokePlus`, `billingConfigured`.
+- **Payments:** `POST /api/plus/checkout` (Stripe REST over fetch,
+  form-encoded; looks up the price to pick payment vs subscription mode;
+  503 `unconfigured` without `STRIPE_SECRET_KEY` +
+  `STRIPE_PLUS_PRICE_ID` — the page shows "Billing opens at launch"),
+  `POST /api/plus/verify` (credits the session; client_reference_id must
+  match the caller's guest; subscriptions require an active
+  subscription and grant a rolling 35 days; one-time prices grant
+  lifetime). `/plus` pricing page (fail-closed) + `/plus/success`
+  verification page. Owner CLI `scripts/grant-plus.ts`
+  (`<guestId> [--days N] [--source s] [--revoke]`).
+- **Stats dashboard:** `/rarity/stats` (server component, plus-gated —
+  non-members see an upsell card) powered by `statsSummary()`: days
+  played, total/average/best points, streaks, correct-round rate, tier
+  balance bars, last 14 days. Ranked dailies only, same rule as recaps.
+- **Archive "Practice again":** completed archive recaps show it for
+  Plus members (`replay: true` in the start call creates a fresh
+  unranked attempt); free members see a one-line Plus pointer instead.
+  Status payload now carries `plus`.
+- **Art polish:** ambient twinkling pixel stars (two CSS layers, hard
+  steps, behind the aurora), the dock mascot hops while you type, big
+  recap totals shimmer (gradient glide, steps), collection empty state
+  got the locked chest. All aria-hidden/decorative and dead under
+  `prefers-reduced-motion`. Plus added to the header nav.
+- **Tests:** 54 unit/integration (was 45) — entitlement grant/extend/
+  revoke/idempotency, replay gating free vs Plus, daily partial-index
+  uniqueness, stats aggregation. 20 Playwright unchanged. Full
+  `npm run verify` green.
+- **E.25 ledger note:** row 4's answer ("enforced by the DB-unique
+  (guest, puzzle, mode)") is superseded as of round 10 — the archive
+  rule is app-level and free-tier-scoped; replay intent now depends on
+  entitlement. The daily rule (E.32, row 32) unchanged, new mechanism.
+
 Deliberately **not** built (per the answers doc): sound effects (E43), age
 gate (E30), private leaderboards (E53), referral/share attribution (E54),
 streak milestone celebrations (E55), per-entity diacritic opt-outs (E16),

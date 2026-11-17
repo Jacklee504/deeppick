@@ -26,6 +26,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={pixelFont.variable}>
       <body>
         <div className="aurora" aria-hidden="true" />
+        <div className="starfield" aria-hidden="true">
+          <span className="stars-a" />
+          <span className="stars-b" />
+        </div>
         <header className="site-header">
           <nav aria-label="Main">
             <a href="/" className="brand">
@@ -35,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <a href="/rarity">Rarity</a>
             <a href="/rarity/collection">Collection</a>
             <a href="/rarity/archive">Archive</a>
+            <a href="/plus">Plus</a>
           </nav>
         </header>
         <main id="main">{children}</main>

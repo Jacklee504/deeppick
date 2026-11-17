@@ -13,9 +13,9 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ game: stri
   if (blocked) {
     return NextResponse.json({ ok: false, code: "rate-limited", message: blocked.message }, { status: blocked.status });
   }
-  const body = (await req.json().catch(() => ({}))) as { date?: string; mode?: string };
+  const body = (await req.json().catch(() => ({}))) as { date?: string; mode?: string; replay?: boolean };
   const mode = body.mode === "archive" ? "archive" : "daily";
-  const result = await startOrResume(guestCtx.guest.id, game, { date: body.date, mode });
+  const result = await startOrResume(guestCtx.guest.id, game, { date: body.date, mode, replay: body.replay === true });
   if (!result.ok) {
     return NextResponse.json(
       { ok: false, code: result.code, message: result.message },

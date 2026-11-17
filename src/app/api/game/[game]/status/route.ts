@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { readGuest, GAME_SLUGS } from "@/server/api-helpers";
 import { getGame, getPublishedPuzzle, listArchiveIndex } from "@/server/services/puzzles";
 import { getAttemptState, computeStreaks } from "@/server/services/attempts";
+import { hasPlus } from "@/server/services/entitlements";
 import { getClock, dateEnd, utcDate } from "@/domain/clock";
 import { withClient } from "@/server/db/client";
 import { config } from "@/server/env";
@@ -39,6 +40,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ game: strin
     }
   }
   const streaks = await computeStreaks(guestCtx.guest.id, game);
+  const plus = await hasPlus(guestCtx.guest.id);
 
   // E26: 00:00–00:30 UTC — an unfinished ranked daily from "yesterday" is still
   // inside its 30-minute finish window. Surface a continue affordance while
@@ -73,6 +75,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ game: strin
       ? { date: puzzle.utcDate, displayNumber: puzzle.displayNumber, themeTag: puzzle.themeTag, themeSubtitle: puzzle.themeSubtitle }
       : null,
     attempt,
+    plus,
     yesterdayContinue,
     streaks,
     nextReset: dateEnd(today).toISOString(),

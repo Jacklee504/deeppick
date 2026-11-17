@@ -111,6 +111,26 @@ Skipped items must be listed with a reason, never silently omitted.
       an answer
 - [ ] `npm run verify` green immediately before tagging the release
 
+## 9. Freemium gate (Deep Pick+, round 10)
+
+- [ ] Without `STRIPE_SECRET_KEY` / `STRIPE_PLUS_PRICE_ID`: `/plus` shows
+      "Billing opens at launch"; `POST /api/plus/checkout` answers 503
+      `unconfigured`; `/plus/success` without a session shows a recoverable
+      message; `/rarity/stats` shows the upsell card
+- [ ] Free guest: archive date playable exactly once; replaying after
+      completion reopens the recap (no "Practice again" button — a Plus
+      pointer appears instead); daily replay after completion is impossible
+- [ ] Plus guest (grant via owner CLI): archive recap shows **Practice
+      again**; replaying creates a fresh unranked attempt; streaks and the
+      archive row's "N/500" are untouched by replays
+- [ ] Plus guest: `/rarity/stats` renders days played, tier balance and
+      recent days; archive practice never appears in the numbers
+- [ ] `tsx scripts/grant-plus.ts <id> --revoke` removes access immediately
+      (stats and Practice again revert to the free view)
+- [ ] With Stripe test keys configured: checkout redirects to Stripe
+      hosted page, cancel returns to `/plus`, success credits the right
+      guest exactly once (reload `/plus/success` — no double grant)
+
 ## Sign-off
 
 | Pass | Date | Devices | Screen reader | Issues filed | Signed off by |

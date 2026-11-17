@@ -23,6 +23,10 @@ runtime.
   candidate TTL plus rollout time, then remove it.
 - `APP_URL` — this deployment's absolute URL.
 - `ROUGHLY_RIGHT_URL` — optional; shows the muted sibling link (E10).
+- `STRIPE_SECRET_KEY` + `STRIPE_PLUS_PRICE_ID` — optional; enables Deep
+  Pick+ checkout. Omit both to keep billing fail-closed ("/plus" shows
+  "Billing opens at launch"; checkout answers 503). One-time (lifetime)
+  and recurring prices are both supported.
 
 ## Publishing content
 
