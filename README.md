@@ -249,14 +249,19 @@ suite; run with `npx playwright test shots-art`).
 
 ## Play-feel
 
-Seamlessness details: empty input can't be locked (Pass is the explicit
-skip), iOS autocorrect/spellcheck are off so proper nouns survive typing,
-`touch-action: manipulation` kills tap latency, the prompt rises in per
-round, the score chip bumps when it grows, the countdown pulses over the
-last five seconds, recap rows cascade, haptic ticks follow finds (no
-sound), and an "Enter locks · Pass to skip" hint sits under the input.
-Everything is aria-hidden or plain text and stops under
-`prefers-reduced-motion`.
+Seamlessness details: the answer dock stays mounted for the whole attempt
+and only visually collapses during reveals, so the mobile keyboard never
+closes between rounds and the input keeps focus (the Next tap re-focuses
+it synchronously, inside the gesture); empty input can't be locked (Pass
+is the explicit skip); iOS autocorrect/spellcheck are off so proper nouns
+survive typing; `touch-action: manipulation` kills tap latency; client
+requests abort after 15 s so a hung connection can't freeze the loop;
+the prompt rises in per round; the score chip bumps when it grows; a thin
+meter fills toward the 500-point day; the countdown pulses over the last
+five seconds; recap rows cascade; a full-viewport burst celebrates Top
+finds; haptic ticks follow finds (no sound); and an "Enter locks · Pass
+to skip" hint sits under the input. Everything is aria-hidden or plain
+text and stops under `prefers-reduced-motion`.
 
 `npm run leakscan`: scans every rendered page, all referenced JS bundles and
 the status/start/state API payloads for answer labels (canonical + aliases) of

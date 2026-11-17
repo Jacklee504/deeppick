@@ -9,7 +9,7 @@ test("mobile happy path: full daily on a phone viewport", async ({ page }) => {
   await startDaily(page);
   for (const answer of COMMON) await playRound(page, answer);
   await expect(page.locator(".total-hero")).toHaveText("125");
-  await expect(page.getByText(/Rarity #3/)).toBeVisible();
+  await expect(page.getByText(/Rarity #\d+/)).toBeVisible();
 });
 
 test("no horizontal overflow at 320 px, playing included", async ({ page }) => {

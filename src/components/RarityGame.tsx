@@ -74,15 +74,22 @@ const OUTCOME_BADGE: Record<string, { text: string; cls: string }> = {
   unrecognised: { text: "Answer not recognised", cls: "miss" },
 };
 
-/** E49: one shared network-failure message for any failed fetch. */
+/** E49: one shared network-failure message for any failed fetch. Requests
+ *  abort after 15 s so a hung connection can never freeze the UI — the
+ *  player gets the standard retry message and can try again. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Json = any;
 async function postJson(url: string, body?: unknown): Promise<Json | null> {
   try {
+    const signal =
+      typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
+        ? AbortSignal.timeout(15_000)
+        : undefined;
     const res = await fetch(url, {
       method: body === undefined ? "GET" : "POST",
       headers: body === undefined ? undefined : { "content-type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
     });
     return await res.json();
   } catch {
@@ -246,7 +253,9 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
       setInput(saved);
       setNotice("");
       setNoticeGood(false);
-      setTimeout(() => inputRef.current?.focus(), 0);
+      // Fallback focus (e.g. after a reload); the Next tap already focuses
+      // synchronously where it matters. preventScroll avoids mid-game jumps.
+      setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 0);
     }
   };
 
@@ -310,6 +319,10 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
 
   const advance = useCallback(async () => {
     if (!state || state.phase !== "resolved") return;
+    // Keep the persistent input focused inside this tap gesture: on mobile,
+    // focus() outside a gesture won't reopen the keyboard, which is why the
+    // dock never unmounts (keyboard continuity across rounds).
+    inputRef.current?.focus({ preventScroll: true });
     setPending(true);
     const data = await postJson(`/api/attempt/${state.attemptId}/advance`, {
       resolvedOrdinal: state.ordinal, requestId: newRequestId(),
@@ -486,154 +499,171 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
     );
   }
 
-  if (state.phase === "armed") {
-    const hue = categoryHue(state.prompt.category);
-    const totalMs = Math.round((new Date(state.deadlineAt).getTime() - new Date(state.serverNow).getTime()));
-    return (
-      <div className="card" style={{ ["--accent-h" as string]: hue }}>
-        <div className="round-head">
-          <div className="round-meta">
-            <span className="badge cat">Round {state.ordinal} of 5</span>
-            <span className="badge tier">{state.prompt.category}</span>
-          </div>
-        </div>
-        <Dots ordinal={state.ordinal} roundsDone={doneOutcomes.current} />
-        <div className="timerwrap">
-          <TimerRing msLeft={msLeft} totalMs={totalMs} />
-          <div>
-            <div className="round-score" key={`score-${state.score}`}>
-              <PixelSprite sprite={SPRITES.pick} size={18} className="score-sprite" />
-              {scoreShown}<span className="muted" style={{ fontWeight: 400 }}> pts</span>
-            </div>
-            <span className="muted small">
-              {state.unrecognizedRemaining} unrecognised {state.unrecognizedRemaining === 1 ? "entry" : "entries"} left before your next entry is final
-            </span>
-          </div>
-        </div>
-        <div className="prompt-block" key={`round-${state.ordinal}`}>
-          <h2>{state.prompt.text}</h2>
-          <p className="muted small">{state.prompt.scope}</p>
-        </div>
-        <label htmlFor="answer" className="small muted">Your answer</label>
-        <input
-          id="answer"
-          ref={inputRef}
-          type="text"
-          autoComplete="off"
-          autoCapitalize="on"
-          autoCorrect="off"
-          spellCheck={false}
-          enterKeyHint="done"
-          maxLength={140}
-          value={input}
-          onChange={(e) => {
-            setInput(e.target.value);
-            // Optional local draft — convenience only, never required for scoring.
-            if (state.phase === "armed") {
-              try { window.localStorage.setItem(draftKey(state.attemptId, state.ordinal), e.target.value); } catch { /* storage unavailable */ }
-            }
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              // Empty lock is never an intentional skip (Pass exists for that);
-              // a client-side guard avoids a wasted round trip near the deadline.
-              if (input.trim()) void resolve("submit", input);
-            }
-          }}
-          disabled={pending}
-        />
-        <p className="enter-hint" aria-hidden="true">
-          <kbd>Enter</kbd> locks · Pass to skip
-        </p>
-        <p className={`announce${noticeGood ? " good" : ""}`} aria-live="assertive">{notice}</p>
-        {state.suggestion && (
-          <div className="suggest-box">
-            <p style={{ margin: "0 0 8px" }}>
-              Did you mean <strong>{state.suggestion.label}</strong>? Confirm or edit before the timer runs out.
-            </p>
-            <button
-              ref={confirmRef}
-              className="primary"
-              onClick={() => resolve("confirm", input, state.suggestion!.token)}
-              disabled={pending}
-            >
-              Confirm
-            </button>{" "}
-            <button className="secondary" onClick={() => { setState({ ...state, suggestion: undefined }); inputRef.current?.focus(); }}>
-              Edit
-            </button>
-          </div>
-        )}
-        <div style={{ display: "flex", gap: 12, marginTop: 14 }}>
-          <button className="primary" disabled={pending || !input.trim()} onClick={() => resolve("submit", input)}>Lock answer</button>
-          <button className="secondary" disabled={pending} onClick={() => resolve("pass")}>Pass</button>
-        </div>
-      </div>
-    );
-  }
-
-  if (state.phase === "resolved") {
-    const r = state.reveal;
-    const badge = OUTCOME_BADGE[r.outcome];
-    const tier = r.acceptedAnswer?.tierLabel;
+  if (state.phase === "armed" || state.phase === "resolved") {
+    const armed = state.phase === "armed";
+    const hue = armed ? categoryHue(state.prompt.category) : categoryHue("");
+    const r = armed ? null : state.reveal;
+    const badge = r ? OUTCOME_BADGE[r.outcome] : null;
+    const tier = r?.acceptedAnswer?.tierLabel;
     const tierStyle = tier ? TIER_ACCENTS[tier] : undefined;
     const isTop = tier === "Top find";
-    const shake = r.outcome === "correct"
+    const shake = r && r.outcome === "correct"
       ? isTop ? "shake-hard" : tier === "Deep cut" ? "shake-soft" : ""
       : "";
-    const ts = r.outcome === "correct" ? tierSprite(tier) : null;
+    const ts = r && r.outcome === "correct" ? tierSprite(tier) : null;
+    const totalMs = armed
+      ? Math.round(new Date(state.deadlineAt).getTime() - new Date(state.serverNow).getTime())
+      : 0;
+    const tab = armed ? undefined : -1; // hidden dock controls leave the tab order
     return (
-      <div className={`card${shake ? ` ${shake}` : ""}`} key={`reveal-${state.ordinal}`}>
-        <RevealFx tier={tier} correct={r.outcome === "correct"} seed={`${state.attemptId}:${state.ordinal}`} />
+      <div className={`card${shake ? ` ${shake}` : ""}`} style={{ ["--accent-h" as string]: hue }}>
         <div className="round-head">
           <div className="round-meta">
             <span className="badge cat">Round {state.ordinal} of 5</span>
-            <span className={`badge ${badge.cls}`}>{badge.text}</span>
+            {armed ? (
+              <span className="badge tier">{state.prompt.category}</span>
+            ) : (
+              <span className={`badge ${badge!.cls}`}>{badge!.text}</span>
+            )}
           </div>
-          <div className="round-score">
+          <div className="round-score" key={`score-${state.score}`}>
+            <PixelSprite sprite={SPRITES.pick} size={16} className="score-sprite" />
             {scoreShown}<span className="muted" style={{ fontWeight: 400 }}> pts</span>
           </div>
         </div>
         <Dots ordinal={state.ordinal} roundsDone={doneOutcomes.current} />
-        <div className={`reveal-card${isTop ? " topfind" : ""}`} style={tierStyle ? { ["--accent-h" as string]: categoryHue("") } : undefined}>
-          {r.acceptedAnswer ? (
-            <>
-              <div className="reveal-head">
-                {ts && (
-                  <PixelSprite
-                    sprite={SPRITES[ts.sprite]}
-                    size={ts.size}
-                    palette={ts.palette}
-                    className={`reveal-sprite${isTop ? " bob" : ""}`}
-                  />
-                )}
-                <span className="reveal-name">{r.acceptedAnswer.canonical}</span>
-                {r.points > 0 && <span className="points-fly">+{r.points}</span>}
-              </div>
-              <p style={{ margin: "2px 0 8px" }}>
-                <span className="badge tier" style={tierStyle ? { background: tierStyle, border: "none" } : undefined}>
-                  {r.acceptedAnswer.tierLabel}
-                </span>
-              </p>
-              {r.acceptedAnswer.explanation && <p className="muted small" style={{ margin: 0 }}>{r.acceptedAnswer.explanation}</p>}
-            </>
-          ) : (
-            <>
-              <p style={{ fontWeight: 700, margin: "0 0 6px" }}>No accepted answer locked</p>
-              {r.exampleOnMiss && (
-                <p style={{ margin: 0 }}>
-                  A valid answer was <strong>{r.exampleOnMiss}</strong>
-                </p>
-              )}
-              {r.unrecognizedMessage && <p className="muted small" style={{ marginBottom: 0 }}>{r.unrecognizedMessage}</p>}
-            </>
-          )}
+        {/* Chase meter: progress toward the 500-point day (decorative). */}
+        <div className="score-meter" aria-hidden="true">
+          <span style={{ width: `${Math.min(100, state.score / 5)}%` }} />
         </div>
-        <p className="announce" aria-live="polite">{r.unrecognizedMessage ?? notice}</p>
-        <button className="primary" disabled={pending} onClick={advance} style={{ width: "100%", fontSize: "1rem" }}>
-          {state.isLast ? "View results →" : "Next →"}
-        </button>
+        {armed && (
+          <div className="timerwrap">
+            <TimerRing msLeft={msLeft} totalMs={totalMs} />
+            <span className="muted small">
+              {state.unrecognizedRemaining} unrecognised {state.unrecognizedRemaining === 1 ? "entry" : "entries"} left before your next entry is final
+            </span>
+          </div>
+        )}
+        {armed ? (
+          <div className="prompt-block" key={`round-${state.ordinal}`}>
+            <h2>{state.prompt.text}</h2>
+            <p className="muted small">{state.prompt.scope}</p>
+          </div>
+        ) : (
+          <>
+            <div
+              className={`reveal-card${isTop ? " topfind" : ""}`}
+              key={`reveal-${state.ordinal}`}
+              style={tierStyle ? { ["--accent-h" as string]: categoryHue("") } : undefined}
+            >
+              <RevealFx tier={tier} correct={r!.outcome === "correct"} seed={`${state.attemptId}:${state.ordinal}`} />
+              {r!.acceptedAnswer ? (
+                <>
+                  <div className="reveal-head">
+                    {ts && (
+                      <PixelSprite
+                        sprite={SPRITES[ts.sprite]}
+                        size={ts.size}
+                        palette={ts.palette}
+                        className={`reveal-sprite${isTop ? " bob" : ""}`}
+                      />
+                    )}
+                    <span className="reveal-name">{r!.acceptedAnswer.canonical}</span>
+                    {r!.points > 0 && <span className="points-fly">+{r!.points}</span>}
+                  </div>
+                  <p style={{ margin: "2px 0 8px" }}>
+                    <span className="badge tier" style={tierStyle ? { background: tierStyle, border: "none" } : undefined}>
+                      {r!.acceptedAnswer.tierLabel}
+                    </span>
+                  </p>
+                  {r!.acceptedAnswer.explanation && <p className="muted small" style={{ margin: 0 }}>{r!.acceptedAnswer.explanation}</p>}
+                </>
+              ) : (
+                <>
+                  <p style={{ fontWeight: 700, margin: "0 0 6px" }}>No accepted answer locked</p>
+                  {r!.exampleOnMiss && (
+                    <p style={{ margin: 0 }}>
+                      A valid answer was <strong>{r!.exampleOnMiss}</strong>
+                    </p>
+                  )}
+                  {r!.unrecognizedMessage && <p className="muted small" style={{ marginBottom: 0 }}>{r!.unrecognizedMessage}</p>}
+                </>
+              )}
+            </div>
+            <p className="announce" aria-live="polite">{r!.unrecognizedMessage ?? notice}</p>
+            <button className="primary" disabled={pending} onClick={advance} style={{ width: "100%", fontSize: "1rem" }}>
+              {state.isLast ? "View results →" : "Next →"}
+            </button>
+          </>
+        )}
+
+        {/* Persistent answer dock: stays mounted for the whole attempt so the
+         * mobile keyboard never closes between rounds; only visually hidden
+         * while the reveal is up (clip-path, not display:none — focus must
+         * survive). Focusable controls inside leave the tab order when hidden. */}
+        <div className={`answer-dock${armed ? "" : " dock-hidden"}`}>
+          <label htmlFor="answer" className="small muted">Your answer</label>
+          <input
+            id="answer"
+            ref={inputRef}
+            type="text"
+            autoComplete="off"
+            autoCapitalize="on"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="done"
+            maxLength={140}
+            value={input}
+            onChange={(e) => {
+              setInput(e.target.value);
+              // Optional local draft — convenience only, never required for scoring.
+              if (state.phase === "armed") {
+                try { window.localStorage.setItem(draftKey(state.attemptId, state.ordinal), e.target.value); } catch { /* storage unavailable */ }
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                // Only submits while a round is armed (the dock is hidden but
+                // still focused during a reveal). Empty lock is never an
+                // intentional skip — Pass exists for that.
+                if (armed && input.trim()) void resolve("submit", input);
+              }
+            }}
+            readOnly={pending} /* readOnly keeps focus; disabled would blur */
+          />
+          <p className="enter-hint" aria-hidden="true">
+            <kbd>Enter</kbd> locks · Pass to skip
+          </p>
+          <p className={`announce${noticeGood ? " good" : ""}`} aria-live="assertive">{notice}</p>
+          {armed && state.suggestion && (
+            <div className="suggest-box">
+              <p style={{ margin: "0 0 8px" }}>
+                Did you mean <strong>{state.suggestion.label}</strong>? Confirm or edit before the timer runs out.
+              </p>
+              <button
+                ref={confirmRef}
+                className="primary"
+                onClick={() => resolve("confirm", input, state.suggestion!.token)}
+                disabled={pending}
+                tabIndex={tab}
+              >
+                Confirm
+              </button>{" "}
+              <button
+                className="secondary"
+                onClick={() => { setState({ ...state, suggestion: undefined }); inputRef.current?.focus(); }}
+                tabIndex={tab}
+              >
+                Edit
+              </button>
+            </div>
+          )}
+          <div style={{ display: "flex", gap: 12, marginTop: 14 }}>
+            <button className="primary" disabled={pending || !input.trim()} onClick={() => resolve("submit", input)} tabIndex={tab}>Lock answer</button>
+            <button className="secondary" disabled={pending} onClick={() => resolve("pass")} tabIndex={tab}>Pass</button>
+          </div>
+        </div>
       </div>
     );
   }

@@ -6,7 +6,8 @@
  * Everything is decorative and aria-hidden unless it has a label; all motion
  * is killed globally under prefers-reduced-motion (globals.css).
  */
-import { useMemo } from "react";
+import { useMemo, useRef, useState, useLayoutEffect } from "react";
+import { createPortal } from "react-dom";
 
 import { SPRITES, C, type SpriteDef, type SpriteName } from "@/lib/pixel-sprites";
 export { SPRITES, C as PIXEL_PALETTE };
@@ -163,9 +164,21 @@ function hashSeed(s: string): number {
 
 /**
  * The burst layer. Rendered inside `.reveal-card` (position: relative).
+ * A Top find additionally opens a full-viewport celebration, portalled to
+ * document.body so ancestor transforms (screen shake) can't contain it.
  * Purely decorative; hidden from AT and removed under reduced motion.
  */
 export function RevealFx({ tier, correct, seed }: { tier?: string; correct: boolean; seed: string }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!(correct && tier === "Top find")) return;
+    const el = rootRef.current?.parentElement;
+    if (!el) return;
+    const b = el.getBoundingClientRect();
+    setAnchor({ x: b.left + b.width / 2, y: b.top + b.height * 0.4 });
+  }, [tier, correct, seed]);
+
   const particles = useMemo(() => {
     const rnd = mulberry32(hashSeed(seed));
     const spec: FxSpec = correct
@@ -176,18 +189,38 @@ export function RevealFx({ tier, correct, seed }: { tier?: string; correct: bool
       const n = Math.max(1, Math.round(k.weight * 4));
       for (let i = 0; i < n; i++) kindPool.push(k);
     }
-    return Array.from({ length: spec.count }, (_, i) => {
-      const kind = kindPool[Math.floor(rnd() * kindPool.length)]!;
-      const angle = (i / spec.count) * Math.PI * 2 + rnd() * 0.7;
-      const dist = spec.minDist + rnd() * (spec.maxDist - spec.minDist);
-      const dx = Math.cos(angle) * dist;
-      const dy = Math.sin(angle) * dist * 0.72;
+    const make = (count: number, min: number, max: number, durs: [number, number]) =>
+      Array.from({ length: count }, (_, i) => {
+        const kind = kindPool[Math.floor(rnd() * kindPool.length)]!;
+        const angle = (i / count) * Math.PI * 2 + rnd() * 0.7;
+        const dist = min + rnd() * (max - min);
+        return {
+          kind,
+          dx: Math.cos(angle) * dist,
+          dy: Math.sin(angle) * dist * 0.72,
+          delay: Math.round(rnd() * 120),
+          dur: Math.round(durs[0] + rnd() * (durs[1] - durs[0])),
+          key: i,
+        };
+      });
+    return make(spec.count, spec.minDist, spec.maxDist, spec.dur);
+  }, [tier, correct, seed]);
+
+  /* Full-viewport sweep for the money moment: farther, longer, more of it. */
+  const overlay = useMemo(() => {
+    if (!(correct && tier === "Top find")) return null;
+    const rnd = mulberry32(hashSeed(`overlay:${seed}`));
+    const kinds: FxSpec["kinds"] = [GOLD_SPARK, GOLD_STAR, { sprite: "spark", palette: { s: "#fef3c7" }, size: 8, weight: 1 }];
+    return Array.from({ length: 22 }, (_, i) => {
+      const kind = kinds[i % kinds.length]!;
+      const angle = (i / 22) * Math.PI * 2 + rnd() * 0.5;
+      const dist = 110 + rnd() * 190;
       return {
         kind,
-        dx,
-        dy,
-        delay: Math.round(rnd() * 120),
-        dur: Math.round(spec.dur[0] + rnd() * (spec.dur[1] - spec.dur[0])),
+        dx: Math.cos(angle) * dist,
+        dy: Math.sin(angle) * dist * 0.6,
+        delay: Math.round(rnd() * 160),
+        dur: Math.round(900 + rnd() * 600),
         key: i,
       };
     });
@@ -195,25 +228,52 @@ export function RevealFx({ tier, correct, seed }: { tier?: string; correct: bool
 
   const flash = correct && tier === "Top find";
   return (
-    <div className="fx-layer" aria-hidden="true">
-      {flash && <div className="fx-flash" />}
-      {particles.map((p) => (
-        <span
-          key={p.key}
-          className="fx-p"
-          style={
-            {
-              "--dx": `${p.dx.toFixed(1)}px`,
-              "--dy": `${p.dy.toFixed(1)}px`,
-              "--dd": `${p.delay}ms`,
-              "--dur": `${p.dur}ms`,
-            } as React.CSSProperties
-          }
-        >
-          <PixelSprite sprite={SPRITES[p.kind.sprite]} size={p.kind.size} palette={p.kind.palette} />
-        </span>
-      ))}
-    </div>
+    <>
+      <div className="fx-layer" aria-hidden="true" ref={rootRef}>
+        {flash && <div className="fx-flash" />}
+        {particles.map((p) => (
+          <span
+            key={p.key}
+            className="fx-p"
+            style={
+              {
+                "--dx": `${p.dx.toFixed(1)}px`,
+                "--dy": `${p.dy.toFixed(1)}px`,
+                "--dd": `${p.delay}ms`,
+                "--dur": `${p.dur}ms`,
+              } as React.CSSProperties
+            }
+          >
+            <PixelSprite sprite={SPRITES[p.kind.sprite]} size={p.kind.size} palette={p.kind.palette} />
+          </span>
+        ))}
+      </div>
+      {overlay && anchor && typeof document !== "undefined" &&
+        createPortal(
+          <div className="fx-fixed" aria-hidden="true">
+            <div className="fx-flash" />
+            {overlay.map((p) => (
+              <span
+                key={p.key}
+                className="fx-p"
+                style={
+                  {
+                    left: `${anchor.x.toFixed(0)}px`,
+                    top: `${anchor.y.toFixed(0)}px`,
+                    "--dx": `${p.dx.toFixed(1)}px`,
+                    "--dy": `${p.dy.toFixed(1)}px`,
+                    "--dd": `${p.delay}ms`,
+                    "--dur": `${p.dur}ms`,
+                  } as React.CSSProperties
+                }
+              >
+                <PixelSprite sprite={SPRITES[p.kind.sprite]} size={p.kind.size} palette={p.kind.palette} />
+              </span>
+            ))}
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }
 

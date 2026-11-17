@@ -429,6 +429,41 @@ Everything below implements the five commitments and the section A/E rulings:
   `prefers-reduced-motion`; full `npm run verify` green (typecheck, 45 +
   20 tests, smoke, leak scan).
 
+## D++ Round 9 — keyboard continuity & robustness
+
+- **Persistent answer dock (the big one):** the answer input, hint,
+  announce, suggestion box and Lock/Pass buttons now live in a dock that
+  stays mounted for the entire attempt and is only visually collapsed
+  (clip-path, not `display:none`) while a reveal is up. Consequences:
+  the mobile keyboard never closes between rounds, the input keeps focus
+  through reveals, and the Next tap re-focuses it **synchronously inside
+  the gesture** (`advance()` calls `focus({ preventScroll: true })`
+  before the fetch) — programmatic focus outside a gesture wouldn't
+  reopen the keyboard on iOS. The dock's buttons leave the tab order
+  while hidden (`tabIndex -1`); the input stays the focused element, so
+  Enter is phase-guarded (only submits while armed). The input uses
+  `readOnly` while a request is in flight instead of `disabled`
+  (disabling blurs the element and closes the keyboard).
+- **Fetch timeout:** every client request aborts after 15 s
+  (`AbortSignal.timeout`, guarded) and surfaces the standard
+  "Couldn't connect. Try again." — a hung connection can no longer freeze
+  the loop with permanently disabled buttons.
+- **Full-viewport Top find celebration:** a second burst layer is
+  portalled to `document.body` (so the shake transform can't contain it)
+  and sweeps farther than the card — the money moment reads as an event.
+- **Chase meter:** a thin pixel meter under the dots fills toward the
+  500-point day (decorative, aria-hidden).
+- **Date-rollover handling (dev):** the demo importer's daily `TODAY`
+  collides with the staged batch-1 fixture for the same date — the
+  importer updates prompt IDs but keeps the fixture unpublished, so
+  today's demo puzzle silently vanished on 2026-11-17. Fixed in the dev
+  DB by deleting the scheduled fixtures (batch-1 content stays safe in
+  `content/rarity/batch1-drafts.json`; production release re-stages it);
+  re-imported the demo (today = Rarity #4). The mobile e2e's date-pinned
+  `Rarity #3` assertion was loosened to `Rarity #\d+`.
+- Full `npm run verify` green after the rollover (typecheck, 45 + 20
+  tests, smoke, leak scan).
+
 Deliberately **not** built (per the answers doc): sound effects (E43), age
 gate (E30), private leaderboards (E53), referral/share attribution (E54),
 streak milestone celebrations (E55), per-entity diacritic opt-outs (E16),

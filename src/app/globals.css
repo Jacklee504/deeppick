@@ -368,7 +368,7 @@ pre.share-text {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .points-fly, .reveal-card.topfind::after { animation: none !important; }
-  .fx-layer { display: none !important; }
+  .fx-layer, .fx-fixed { display: none !important; }
 }
 
 /* ==================================================================
@@ -616,6 +616,37 @@ input[type="text"], input[type="search"] {
 /* 11. Small screens: keep 320px clean -------------------------------- */
 
 /* 12. Play-feel: entrances, urgency, tap latency --------------------- */
+
+/* The game card anchors the (hidden) answer dock. */
+.card { position: relative; }
+
+/* Persistent answer dock: visually collapsed during a reveal, but the
+ * focused input survives (clip-path, not display:none) so the mobile
+ * keyboard never closes between rounds. */
+.answer-dock { margin-top: 4px; }
+.answer-dock.dock-hidden {
+  position: absolute; left: 0; top: 0;
+  width: 1px; height: 1px; margin: -1px;
+  overflow: hidden; clip-path: inset(50%);
+  pointer-events: none;
+}
+
+/* Chase meter: progress toward the 500-point day. */
+.score-meter {
+  height: 12px; margin: 8px 0 10px;
+  border: 2px solid var(--px-border);
+  background: rgba(255,255,255,0.05);
+}
+.score-meter span {
+  display: block; height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-deep));
+  box-shadow: 0 0 8px hsl(var(--accent-h) 90% 60% / 0.55);
+  transition: width 0.45s steps(6);
+}
+
+/* Full-viewport Top find celebration (portalled to body). */
+.fx-fixed { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.fx-fixed .fx-p { position: fixed; margin: -8px; }
 
 /* Everything interactive: kill the 300ms double-tap zoom delay. */
 button, .btn, .arch-row, .linky, .toggle, input[type="text"] {
