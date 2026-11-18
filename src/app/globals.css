@@ -27,6 +27,8 @@ body {
   font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
+  /* No pull-to-refresh mid-round: an accidental swipe shouldn't reload play. */
+  overscroll-behavior-y: none;
 }
 
 /* Ambient backdrop: aurora glows + faint grid, fixed and cheap. */
@@ -89,11 +91,13 @@ body {
 }
 .site-header nav {
   max-width: 720px; margin: 0 auto; padding: 10px 16px;
-  display: flex; gap: 6px 18px; align-items: center; flex-wrap: wrap;
+  display: flex; gap: 6px 18px; align-items: center; flex-wrap: nowrap;
+  overflow-x: auto; scrollbar-width: none;
 }
+.site-header nav::-webkit-scrollbar { display: none; }
 .site-header a {
   color: var(--muted); text-decoration: none; padding: 8px 2px;  border-radius: 8px; font-weight: 500; font-size: 0.95rem;
-  transition: color 0.15s ease;
+  transition: color 0.15s ease; white-space: nowrap; flex: none;
 }
 .site-header a:hover { color: var(--text); }
 .brand {
@@ -187,7 +191,7 @@ input[type="text"]:focus, input[type="search"]:focus {
 /* Badges */
 .badge {
   font-size: 0.72rem; font-weight: 700; padding: 3px 10px; border-radius: 999px;
-  letter-spacing: 0.04em; text-transform: uppercase;
+  letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap;
 }
 .badge.found { background: rgba(52, 211, 153, 0.16); color: #7ce8c0; border: 1px solid rgba(52, 211, 153, 0.35); }
 .badge.miss { background: rgba(248, 113, 113, 0.14); color: #fda4a4; border: 1px solid rgba(248, 113, 113, 0.3); }
@@ -285,6 +289,7 @@ input[type="text"]:focus, input[type="search"]:focus {
 }
 .mark-row.hit .mark-num { background: rgba(52, 211, 153, 0.2); border-color: rgba(52, 211, 153, 0.4); }
 .mark-row.missed .mark-num { background: rgba(248, 113, 113, 0.18); border-color: rgba(248, 113, 113, 0.35); }
+.mark-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 9px; }
 
 /* Big total */
 .total-hero {
@@ -690,6 +695,30 @@ input[type="text"], input[type="search"] {
   background: linear-gradient(90deg, var(--accent), var(--accent-deep));
   box-shadow: 0 0 8px hsl(var(--accent-h) 90% 60% / 0.55);
   transition: width 0.45s steps(6);
+}
+
+/* "Collected" chip beside a Deep cut / Top find tier badge. */
+.collect-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  margin-left: 8px; padding: 1px 7px;
+  border: 1px solid hsl(45 90% 60% / 0.5);
+  color: #ffe9a8; font-size: 0.68rem;
+  background: hsl(45 90% 55% / 0.08);
+  vertical-align: middle;
+}
+
+/* Perfect-run banner on the recap (all five rounds found). */
+.perfect-badge {
+  display: inline-flex; align-items: center; gap: 7px;
+  margin: 10px 0 0; padding: 4px 10px;
+  border: 2px solid hsl(45 90% 60% / 0.65);
+  color: #ffe9a8; font-family: var(--font-pixel), monospace; font-size: 0.58rem;
+  background: hsl(45 90% 55% / 0.10);
+  animation: perfect-pulse 1.8s steps(3, end) infinite;
+}
+@keyframes perfect-pulse {
+  0%, 100% { box-shadow: 0 0 0 hsl(45 90% 60% / 0); }
+  50% { box-shadow: 0 0 14px hsl(45 90% 60% / 0.45); }
 }
 
 /* Full-viewport Top find celebration (portalled to body). */

@@ -240,6 +240,22 @@ export async function importFile(db: Pool, filePath: string) {
       console.log(`Puzzle ${date} ${num !== null ? `#${num} ` : ""}${isLive ? "published" : "scheduled (fixture)"}${backfill ? " (archive-only backfill)" : ""}.`);
     } else if (existing.rows[0]!.status === "published") {
       console.warn(`Puzzle ${date} already published — scoring inputs left untouched (immutable).`);
+    } else if (isLive) {
+      // Live demo/staging import for a date that a staged fixture occupies
+      // (e.g. TODAY colliding with a scheduled batch): promote the row instead
+      // of silently leaving the game unpublished. Production cannot reach
+      // here with unapproved content — assertEnvironmentAllowed rejects it —
+      // and approved releases are expected to promote the same staged row.
+      const num = p.displayNumber ?? (await nextDisplayNumber(db, date));
+      const backfill = (await maxPublishedDate(db)) > date;
+      await pool.query(
+        `UPDATE puzzles
+         SET prompt_ids = $1, status = 'published', display_number = $2,
+             theme_tag = $3, theme_subtitle = $4, backfill = $5, fixture = false
+         WHERE id = $6`,
+        [promptIds, num, p.themeTag ?? null, p.themeSubtitle ?? null, backfill, puzzleId],
+      );
+      console.log(`Puzzle ${date} #${num} promoted from staged fixture to published${backfill ? " (archive-only backfill)" : ""}.`);
     } else {
       await pool.query("UPDATE puzzles SET prompt_ids = $1 WHERE id = $2", [promptIds, puzzleId]);
       console.log(`Puzzle ${date} updated while unpublished.`);

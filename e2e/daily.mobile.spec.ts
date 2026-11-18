@@ -48,3 +48,22 @@ test("touch targets are at least 44 px", async ({ page }) => {
     expect(box!.height).toBeGreaterThanOrEqual(44);
   }
 });
+
+test("deep-cut find reveals the Collected chip", async ({ page }) => {
+  await startDaily(page);
+  await page.getByLabel("Your answer").fill("Weka");
+  await page.getByRole("button", { name: "Lock answer" }).click();
+  await expect(page.getByText("Collected")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Next/ })).toBeVisible();
+});
+
+test("perfect run: five top finds score 500 and celebrate", async ({ page }) => {
+  test.setTimeout(90_000);
+  await startDaily(page);
+  // Demo daily's top finds (content/rarity/demo-live.json).
+  for (const answer of ["Kākāpō", "Happy Death Day", "Uruguay", "Hafnium", "Chana masala"]) {
+    await playRound(page, answer);
+  }
+  await expect(page.locator(".total-hero")).toHaveText("500");
+  await expect(page.getByText(/Perfect run/)).toBeVisible();
+});

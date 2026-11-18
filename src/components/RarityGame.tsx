@@ -97,6 +97,19 @@ async function postJson(url: string, body?: unknown): Promise<Json | null> {
   }
 }
 
+/** E49 retry: one silent retry for network failures only — every attempt
+ *  mutation is idempotent via its requestId, so replaying it is safe. A
+ *  flaky mobile connection shouldn't cost a round. */
+async function postJsonRetry(url: string, body: unknown): Promise<Json | null> {
+  const first = await postJson(url, body);
+  if (first && first.ok === false && first.code === "network") {
+    await new Promise((r) => setTimeout(r, 600));
+    return postJson(url, body);
+  }
+  return first;
+}
+
+
 /** Short-lived per-round draft key (optional local convenience only). */
 function draftKey(attemptId: string, ordinal: number): string {
   return `dk_draft:${attemptId}:${ordinal}`;
@@ -180,7 +193,7 @@ function Dots({ ordinal, roundsDone }: { ordinal: number; roundsDone: Map<number
 }
 
 export default function RarityGame({ date, archiveMode }: { date?: string; archiveMode?: boolean }) {
-  const [view, setView] = useState<"loading" | "ready" | "playing" | "unavailable">("loading");
+  const [view, setView] = useState<"loading" | "ready" | "playing" | "unavailable" | "error">("loading");
   const [status, setStatus] = useState<{
     puzzle: { date: string; displayNumber: number; themeTag: string | null; themeSubtitle: string | null } | null;
     streaks: { current: number; best: number };
@@ -199,13 +212,25 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
   const confirmRef = useRef<HTMLButtonElement>(null);
   const resolveSent = useRef(false);
   const doneOutcomes = useRef<Map<number, string>>(new Map());
+  /* Latest state and applier for the wake-from-sleep resync listener. */
+  const stateRef = useRef<State | null>(null);
+  const applyStateRef = useRef<(s: State) => void>(() => {});
   /* Animated score — hoisted above the branch returns so hook order stays stable. */
   const scoreShown = useCountUp(state && "score" in state ? state.score : 0);
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
 
   useEffect(() => {
     (async () => {
       const data = await postJson(`/api/game/rarity/status`);
-      if (!data || !data.ok) {
+      if (!data || (data.ok === false && data.code === "network")) {
+        // Distinguish "can't reach the server" from "no puzzle today": the
+        // former is retryable and must not read as an editorial gap.
+        setView("error");
+        return;
+      }
+      if (!data.ok) {
         setView("unavailable");
         return;
       }
@@ -229,8 +254,31 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
     })();
   }, []);
 
+  /* Daily rollover on the ready screen: a tab left open across 00:00 UTC
+   * should show the new daily by itself. Timers freeze in background tabs,
+   * so the focus/visibility listener catches that case too. Never fires
+   * mid-attempt — the finish window (E26) owns that boundary. */
+  useEffect(() => {
+    if (view !== "ready" && view !== "unavailable") return;
+    if (!status) return;
+    const due = new Date(status.nextReset).getTime();
+    if (Number.isNaN(due)) return;
+    const id = setTimeout(() => window.location.reload(), Math.max(1_500, due - Date.now() + 1_500));
+    const check = () => {
+      if (document.visibilityState === "visible" && Date.now() > due + 2_000) window.location.reload();
+    };
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+    return () => {
+      clearTimeout(id);
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("focus", check);
+    };
+  }, [view, status]);
+
   const applyState = (next: State) => {
     setState(next);
+    stateRef.current = next;
     if (next.phase === "resolved") {
       const o = next.reveal.outcome;
       doneOutcomes.current.set(next.ordinal, o);
@@ -245,7 +293,14 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
       }
       try { window.localStorage.removeItem(draftKey(next.attemptId, next.ordinal)); } catch { /* storage unavailable */ }
     }
-    if (next.phase === "completed" || next.phase === "expired") setInput("");
+    if (next.phase === "completed" || next.phase === "expired") {
+      setInput("");
+      // The recap is the moment the player wants to read from the top; the
+      // reveal card above can leave them scrolled past it on small screens.
+      if (next.phase === "completed") {
+        requestAnimationFrame(() => window.scrollTo({ top: 0 }));
+      }
+    }
     if (next.phase === "armed") {
       // Draft restore (handoff-optional): typed text survives a reload and is
       // never required for scoring — the server holds the authoritative state.
@@ -260,9 +315,12 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
     }
   };
 
+  // Keep the latest applier reachable from event listeners registered once.
+  applyStateRef.current = applyState;
+
   const start = useCallback(async (replay = false) => {
     setPending(true);
-    const data = await postJson(`/api/game/rarity/start`, {
+    const data = await postJsonRetry(`/api/game/rarity/start`, {
       ...(date ? { date } : {}),
       mode: archiveMode ? "archive" : "daily",
       ...(replay ? { replay: true } : {}),
@@ -284,7 +342,7 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
       if (!st || resolveSent.current) return null;
       resolveSent.current = true;
       setPending(true);
-      const data = await postJson(`/api/attempt/${st.attemptId}/resolve`, {
+      const data = await postJsonRetry(`/api/attempt/${st.attemptId}/resolve`, {
         ordinal: st.ordinal, requestId: newRequestId(), action, value, candidateToken,
       });
       setPending(false);
@@ -309,7 +367,12 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
         setNotice("");
         setNoticeGood(false);
         setState(data.state);
-        setTimeout(() => confirmRef.current?.focus(), 0);
+        // Desktop: put Enter on Confirm. Touch: keep the input focused so the
+        // keyboard stays open and "Edit" is one tap away — the Confirm button
+        // is still right there to tap.
+        if (typeof window !== "undefined" && !window.matchMedia("(pointer: coarse)").matches) {
+          setTimeout(() => confirmRef.current?.focus(), 0);
+        }
         return;
       }
       setNotice(data.message ?? "");
@@ -326,7 +389,7 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
     // dock never unmounts (keyboard continuity across rounds).
     inputRef.current?.focus({ preventScroll: true });
     setPending(true);
-    const data = await postJson(`/api/attempt/${state.attemptId}/advance`, {
+    const data = await postJsonRetry(`/api/attempt/${state.attemptId}/advance`, {
       resolvedOrdinal: state.ordinal, requestId: newRequestId(),
     });
     setPending(false);
@@ -359,12 +422,44 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
     return () => clearInterval(id);
   }, [state?.phase, state?.phase === "armed" ? state.deadlineAt : "", resolve, pending]);
 
+  /* Wake-from-sleep resync: phones freeze timers and tab switching loses
+   * clock sync, so when the tab becomes visible again while a round is
+   * armed, re-read authoritative state. The server may have finalised a
+   * timeout while we were away — the player lands straight on the reveal
+   * instead of staring at a stale ring. Typed input is never clobbered. */
+  useEffect(() => {
+    if (view !== "playing") return;
+    const sync = () => {
+      if (document.visibilityState !== "visible") return;
+      const st = stateRef.current;
+      if (!st || st.phase !== "armed") return;
+      void (async () => {
+        const d = await postJson(`/api/attempt/${st.attemptId}/state`);
+        if (d && d.ok) {
+          const next = d.state as State;
+          if (next.phase === "armed") {
+            // Refresh clock/deadline only; keep the local draft and suggestion.
+            setState({ ...next, suggestion: st.suggestion });
+          } else {
+            applyStateRef.current(next);
+          }
+        }
+      })();
+    };
+    document.addEventListener("visibilitychange", sync);
+    window.addEventListener("focus", sync);
+    return () => {
+      document.removeEventListener("visibilitychange", sync);
+      window.removeEventListener("focus", sync);
+    };
+  }, [view]);
+
   /* Keyboard ergonomics (E.50): Enter starts a ready game; Enter advances a
    * reveal. Enter inside the answer input locks the answer (handled there). */
   useEffect(() => {
     if (view !== "ready") return;
     const h = (e: KeyboardEvent) => {
-      if (e.key === "Enter" && !pending) {
+      if (e.key === "Enter" && !pending && !e.isComposing) {
         e.preventDefault();
         void start();
       }
@@ -376,7 +471,7 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
   useEffect(() => {
     if (state?.phase !== "resolved") return;
     const h = (e: KeyboardEvent) => {
-      if (e.key === "Enter" && !pending) {
+      if (e.key === "Enter" && !pending && !e.isComposing) {
         e.preventDefault();
         void advance();
       }
@@ -387,13 +482,28 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
 
   if (view === "loading") return <div className="skeleton" aria-label="Loading" />;
 
+  if (view === "error") {
+    return (
+      <div className="card" role="status">
+        <div className="mascot-row" aria-hidden="true">
+          <PixelSprite sprite={SPRITES.missDust} size={40} className="mascot" />
+        </div>
+        <h1>Couldn&rsquo;t connect</h1>
+        <p>The server didn&rsquo;t answer. Your progress is safe — retry when you&rsquo;re back online.</p>
+        <p style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <button className="primary" onClick={() => window.location.reload()}>Retry</button>
+          <a className="btn" href="/rarity/archive">Browse the archive</a>
+        </p>
+      </div>
+    );
+  }
+
   if (view === "unavailable") {
     return (
       <div className="card" role="status">
         <div className="mascot-row" aria-hidden="true">
           <PixelSprite sprite={SPRITES.missDust} size={40} className="mascot" />
         </div>
-        <h1>Rarity unavailable</h1>
         <h1>Today&rsquo;s puzzle isn&rsquo;t available yet</h1>
         <p>Check back soon, or browse the archive.</p>
         <p style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -435,7 +545,13 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
         </p>
         <p style={{ margin: "18px 0" }}>
           <button className="primary" onClick={() => void start()} disabled={pending} style={{ fontSize: "1.05rem", padding: "14px 30px" }}>
-            {pending ? "Loading…" : archiveMode ? "Play this archive date" : status!.attempt ? "Continue" : "Start today’s game"}
+            {pending
+              ? "Loading…"
+              : archiveMode
+                ? "Play this archive date"
+                : status!.attempt
+                  ? status!.attempt.phase === "completed" ? "View today’s result" : "Continue"
+                  : "Start today’s game"}
           </button>
         </p>
         <p className="announce" aria-live="polite">{notice}</p>
@@ -577,6 +693,11 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
                     <span className="badge tier" style={tierStyle ? { background: tierStyle, border: "none" } : undefined}>
                       {r!.acceptedAnswer.tierLabel}
                     </span>
+                    {(tier === "Deep cut" || tier === "Top find") && (
+                      <span className="collect-chip">
+                        <PixelSprite sprite={SPRITES.chest} size={12} /> Collected
+                      </span>
+                    )}
                   </p>
                   {r!.acceptedAnswer.explanation && <p className="muted small" style={{ margin: 0 }}>{r!.acceptedAnswer.explanation}</p>}
                 </>
@@ -626,7 +747,9 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
               }
             }}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
+              // Enter commits an IME candidate (e.g. Japanese input); it must
+              // not also lock the answer. Only a real Enter submits.
+              if (e.key === "Enter" && !(e.nativeEvent as KeyboardEvent).isComposing) {
                 e.preventDefault();
                 // Only submits while a round is armed (the dock is hidden but
                 // still focused during a reveal). Empty lock is never an
@@ -711,7 +834,10 @@ function Recap({
     : recap.total >= 150 ? SPRITES.gem
     : SPRITES.dust;
   const medalSize = recap.total >= 400 ? 40 : recap.total >= 300 ? 36 : recap.total >= 150 ? 30 : 26;
-  const celebrate = recap.total >= 300;
+  const celebrate = recap.total >= 300 || (recap.rounds.length === 5 && recap.rounds.every((r) => r.outcome === "correct"));
+  /* Perfect run: all five rounds found a valid answer — a run-based moment,
+   * deliberately distinct from multi-day streak milestones (E55). */
+  const perfect = recap.rounds.length === 5 && recap.rounds.every((r) => r.outcome === "correct");
 
   const createShare = async () => {
     const res = await fetch(`/api/attempt/${attemptId}/share`, {
@@ -752,6 +878,11 @@ function Recap({
         </div>
         <div className="total-hero grad-text">{total}</div>
         <div className="total-sub">out of 500</div>
+        {perfect && (
+          <p className="perfect-badge">
+            <PixelSprite sprite={SPRITES.crown} size={14} /> Perfect run!
+          </p>
+        )}
         {recap.rarest && (
           <p style={{ marginTop: 14 }}>
             Your rarest find:{" "}
@@ -802,13 +933,13 @@ function Recap({
               style={{ animationDelay: `${120 + (r.ordinal - 1) * 70}ms` }}
             >
               <span className="mark-num">{r.ordinal}</span>
-              <span>
+              <span className="mark-meta">
                 <span className={`badge ${OUTCOME_BADGE[r.outcome]?.cls ?? "miss"}`}>
                   {OUTCOME_BADGE[r.outcome]?.text ?? r.outcome}
-                </span>{" "}
+                </span>
                 <span className="muted small">{r.category}</span>
-                {r.tierLabel && <> · <span className="badge tier">{r.tierLabel}</span></>}
-                {r.points > 0 && <> · <strong>+{r.points}</strong></>}
+                {r.tierLabel && <span className="badge tier">{r.tierLabel}</span>}
+                {r.points > 0 && <strong className="small">+{r.points}</strong>}
               </span>
             </div>
           ))}

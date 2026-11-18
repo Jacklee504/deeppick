@@ -6,6 +6,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { getPool, stopDb } from "@/server/db/client";
 import { runMigrations } from "@/server/db/migrate";
@@ -540,5 +541,39 @@ describe("content validation", () => {
       }),
     );
     await expect(importFile(pool, bad)).rejects.toThrow();
+  });
+});
+
+describe("importer: live import promotes a same-date staged fixture", () => {
+  it("promotes the scheduled row to published with an allocated number", async () => {
+    // A non-live file stages the date as a fixture…
+    const raw = JSON.parse(fs.readFileSync(path.resolve("content/rarity/demo-live.json"), "utf8")) as Record<string, unknown>;
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dk-imp-"));
+    const stagedPath = path.join(dir, "staged.json");
+    fs.writeFileSync(
+      stagedPath,
+      JSON.stringify({ ...raw, _meta: { ...(raw._meta as object), name: "demo-fixture", live: false } }),
+    );
+    await importFile(pool, stagedPath);
+    const today = new Date().toISOString().slice(0, 10);
+    let row = await pool.query<{ status: string; display_number: number | null; fixture: boolean }>(
+      "SELECT status, display_number FROM puzzles WHERE game_slug = 'rarity' AND utc_date = $1",
+      [today],
+    );
+    expect(row.rows[0]!.status).toBe("scheduled");
+    expect(row.rows[0]!.display_number).toBeNull();
+
+    // …then the live demo import for TODAY promotes it instead of silently
+    // leaving the day unpublished (the 2026-11-17/18 dev incident).
+    const livePath = path.join(dir, "live.json");
+    fs.writeFileSync(livePath, JSON.stringify(raw));
+    await importFile(pool, livePath);
+    row = await pool.query(
+      "SELECT status, display_number, fixture FROM puzzles WHERE game_slug = 'rarity' AND utc_date = $1",
+      [today],
+    );
+    expect(row.rows[0]!.status).toBe("published");
+    expect(row.rows[0]!.display_number).not.toBeNull();
+    expect(row.rows[0]!.fixture).toBe(false);
   });
 });

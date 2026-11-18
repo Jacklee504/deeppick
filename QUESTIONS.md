@@ -516,6 +516,48 @@ Everything below implements the five commitments and the section A/E rulings:
   rule is app-level and free-tier-scoped; replay intent now depends on
   entitlement. The daily rule (E.32, row 32) unchanged, new mechanism.
 
+## D++ Round 11 — resilience and daily-rotation seamlessness
+
+- **Importer self-heals the date-rollover collision:** a live demo/staging
+  import for a date a staged fixture already occupies now **promotes**
+  that row to published (allocating its number, clearing `fixture`)
+  instead of silently leaving the day unpublished. This was the
+  2026-11-17/18 dev incident twice over; regression-tested by staging a
+  fixture then importing live over it.
+- **Wake-from-sleep resync:** phones freeze timers. When the tab becomes
+  visible during an armed round, the client silently re-reads
+  authoritative state — a round that timed out while the screen was off
+  lands straight on its reveal, and the ring re-syncs to the server
+  deadline. Typed input is preserved (only clock fields are replaced).
+- **Daily rollover on the ready screen:** a tab left open across 00:00
+  UTC reloads into the new daily by itself (timer plus a focus/
+  visibility check for backgrounded tabs). Never fires mid-attempt —
+  the E26 finish window owns that boundary.
+- **Silent retry on network blips:** start/resolve/advance retry once on
+  `code: "network"` after 600 ms. All three are idempotent by requestId,
+  so a flaky connection no longer costs a round.
+- **Retryable load error:** server unreachable now shows "Couldn't
+  connect" with Retry instead of the misleading "no puzzle today" copy.
+- **IME correctness:** Enter that commits a composition candidate no
+  longer locks the answer (input and global Enter handlers check
+  `isComposing`).
+- **Perfect run celebration:** five found rounds force the recap
+  celebration even at low scores and show a pulsing crown "Perfect run!"
+  banner (a run moment, deliberately not an E55 streak milestone).
+- **"Collected" chip:** Deep cut / Top find reveals name the collection
+  unlock right where it happens (matching the unlock rule exactly).
+- **Mobile polish:** header nav scrolls instead of wrapping (5 links),
+  badges never split mid-label, recap mark metadata is a wrapping flex
+  row (no orphan "· +85" lines), the suggestion confirm no longer steals
+  focus on touch (keyboard stays open), pull-to-refresh is suppressed
+  mid-round, completing the daily scrolls the recap to the top, and the
+  duplicate heading on the unavailable screen is gone. The ready button
+  reads "View today's result" once the daily is complete.
+- Tests: 55 unit/integration (importer promotion added), 22 Playwright
+  (Collected chip, perfect run). `npm run verify` green.
+- **Date-rollover note:** 2026-11-18 demo re-staged as Rarity #5. With
+  the promotion fix this no longer needs manual fixture deletion.
+
 Deliberately **not** built (per the answers doc): sound effects (E43), age
 gate (E30), private leaderboards (E53), referral/share attribution (E54),
 streak milestone celebrations (E55), per-entity diacritic opt-outs (E16),

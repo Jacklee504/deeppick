@@ -86,6 +86,14 @@ Skipped items must be listed with a reason, never silently omitted.
 - [ ] Cookie cleared/cleared-storage device behaves as a fresh guest
 - [ ] "Delete my data" on /privacy: confirm flow, then fresh identity next
       visit; share links created before deletion stop resolving
+- [ ] Lock screen for 40+ s mid-round, unlock: the reveal for the timed-out
+      round appears by itself (wake resync), typed text is not clobbered
+- [ ] Ready screen left open across 00:00 UTC: the new daily appears without a
+      manual reload (tab visible at reset, and again after a background spell)
+- [ ] Server unreachable on first load shows "Couldn't connect" with Retry —
+      not the "no puzzle today" copy — and Retry recovers after reconnect
+- [ ] Flaky connection (throttle to offline for ~0.5 s mid-lock): the answer
+      still locks via the silent retry, no lost round
 
 ## 7. Sharing
 
