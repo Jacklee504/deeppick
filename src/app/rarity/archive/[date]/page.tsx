@@ -1,12 +1,44 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { getPublishedPuzzle } from "@/server/services/puzzles";
 import RarityGame from "@/components/RarityGame";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Rarity archive" };
+export const metadata: Metadata = { title: "Rarity archive" };
 
 export default async function ArchiveDate({ params }: { params: Promise<{ date: string }> }) {
   const { date } = await params;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    return <p className="card">Unknown archive date.</p>;
+    return (
+      <div className="card" role="status">
+        <h1>Unknown archive date</h1>
+        <p className="muted">That date isn&rsquo;t part of the archive.</p>
+        <p><Link className="btn primary" href="/rarity/archive">Browse the archive</Link></p>
+      </div>
+    );
   }
-  return <RarityGame date={date} archiveMode />;
+  const puzzle = await getPublishedPuzzle("rarity", date);
+  if (!puzzle) {
+    return (
+      <div className="card" role="status">
+        <h1>That date isn&rsquo;t in the archive</h1>
+        <p className="muted">No published puzzle exists for {date}.</p>
+        <p style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <Link className="btn primary" href="/rarity/archive">Browse the archive</Link>
+          <Link className="btn" href="/rarity">Today&rsquo;s Rarity</Link>
+        </p>
+      </div>
+    );
+  }
+  return (
+    <RarityGame
+      date={date}
+      archiveMode
+      meta={{
+        displayNumber: puzzle.displayNumber,
+        themeTag: puzzle.themeTag,
+        themeSubtitle: puzzle.themeSubtitle,
+      }}
+    />
+  );
 }

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { categoryHue, TIER_ACCENTS } from "@/lib/theme";
 import Countdown from "@/components/Countdown";
-import { PixelSprite, SPRITES, RevealFx, tierSprite } from "@/components/PixelArt";
+import { HeroArt, PixelSprite, SPRITES, RevealFx, tierSprite } from "@/components/PixelArt";
 
 /* Minimal typed mirror of the server DTOs (public fields only). */
 type Armed = {
@@ -192,7 +192,16 @@ function Dots({ ordinal, roundsDone }: { ordinal: number; roundsDone: Map<number
   );
 }
 
-export default function RarityGame({ date, archiveMode }: { date?: string; archiveMode?: boolean }) {
+export default function RarityGame({
+  date,
+  archiveMode,
+  meta,
+}: {
+  date?: string;
+  archiveMode?: boolean;
+  /** Archive dates: puzzle info from the server (status only knows today). */
+  meta?: { displayNumber: number; themeTag: string | null; themeSubtitle: string | null };
+}) {
   const [view, setView] = useState<"loading" | "ready" | "playing" | "unavailable" | "error">("loading");
   const [status, setStatus] = useState<{
     puzzle: { date: string; displayNumber: number; themeTag: string | null; themeSubtitle: string | null } | null;
@@ -235,7 +244,9 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
         return;
       }
       setStatus({ puzzle: data.puzzle, streaks: data.streaks, nextReset: data.nextReset, attempt: data.attempt, yesterdayContinue: data.yesterdayContinue ?? null, plus: data.plus === true });
-      if (data.attempt && data.attempt.phase !== "expired") {
+      // Archive pages never hijack today's ranked attempt — that attempt
+      // belongs to the daily screen; the archive shows its own ready card.
+      if (!archiveMode && data.attempt && data.attempt.phase !== "expired") {
         const s = await postJson(`/api/attempt/${data.attempt.id}/state`);
         if (s && s.ok) {
           const st = s.state as State;
@@ -250,15 +261,16 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
           return;
         }
       }
-      setView(data.puzzle ? "ready" : "unavailable");
+      setView(data.puzzle || archiveMode ? "ready" : "unavailable");
     })();
-  }, []);
+  }, [archiveMode]);
 
   /* Daily rollover on the ready screen: a tab left open across 00:00 UTC
    * should show the new daily by itself. Timers freeze in background tabs,
    * so the focus/visibility listener catches that case too. Never fires
    * mid-attempt — the finish window (E26) owns that boundary. */
   useEffect(() => {
+    if (archiveMode) return; // an archive page doesn't change at 00:00 UTC
     if (view !== "ready" && view !== "unavailable") return;
     if (!status) return;
     const due = new Date(status.nextReset).getTime();
@@ -274,7 +286,7 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
       document.removeEventListener("visibilitychange", check);
       window.removeEventListener("focus", check);
     };
-  }, [view, status]);
+  }, [view, status, archiveMode]);
 
   const applyState = (next: State) => {
     setState(next);
@@ -485,9 +497,7 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
   if (view === "error") {
     return (
       <div className="card" role="status">
-        <div className="mascot-row" aria-hidden="true">
-          <PixelSprite sprite={SPRITES.missDust} size={40} className="mascot" />
-        </div>
+        <HeroArt size={62} tone="dim" className="hero-art-card" />
         <h1>Couldn&rsquo;t connect</h1>
         <p>The server didn&rsquo;t answer. Your progress is safe — retry when you&rsquo;re back online.</p>
         <p style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -501,9 +511,7 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
   if (view === "unavailable") {
     return (
       <div className="card" role="status">
-        <div className="mascot-row" aria-hidden="true">
-          <PixelSprite sprite={SPRITES.missDust} size={40} className="mascot" />
-        </div>
+        <HeroArt size={62} tone="dim" className="hero-art-card" />
         <h1>Today&rsquo;s puzzle isn&rsquo;t available yet</h1>
         <p>Check back soon, or browse the archive.</p>
         <p style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -515,17 +523,24 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
   }
 
   if (view === "ready") {
-    const p = status!.puzzle!;
+    // Archive pages describe the archived date (server-supplied), never
+    // today's puzzle — the two can differ, and today may not even exist yet.
+    const p = archiveMode ? meta : status!.puzzle;
+    const chipDate = archiveMode ? date : status!.puzzle?.date;
     return (
       <div className="hero">
-        <div className="mascot-row" aria-hidden="true">
-          <PixelSprite sprite={SPRITES.pick} size={64} className="mascot mascot-bob" />
-        </div>
+        <HeroArt size={76} />
         <span className="puzzle-chip">
-          <strong>Puzzle #{p.displayNumber}</strong>
-          <span aria-hidden="true">·</span>
-          <span>{p.date}</span>
-          {p.themeSubtitle && <><span aria-hidden="true">·</span><span>{p.themeSubtitle}</span></>}
+          {p ? (
+            <>
+              <strong>Puzzle #{p.displayNumber}</strong>
+              <span aria-hidden="true">·</span>
+              <span>{chipDate}</span>
+              {p.themeSubtitle && <><span aria-hidden="true">·</span><span>{p.themeSubtitle}</span></>}
+            </>
+          ) : (
+            <strong>{date}</strong>
+          )}
         </span>
         <h1 className="grad-text">
           {archiveMode ? "Rarity archive run" : "Rarity"}
@@ -534,17 +549,17 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
           Answer five questions. <strong>Rarer correct answers score more</strong> — up to 500 points a day.
         </p>
         <div className="feature-row">
-          <span className="feature-pill">⏱ 25 seconds per round</span>
-          <span className="feature-pill">✍️ Type, don&rsquo;t pick</span>
-          <span className="feature-pill">🔒 Spoiler-free sharing</span>
-          <span className="feature-pill">✨ Collect your rare finds</span>
+          <span className="feature-pill">⏱ 25s per round</span>
+          <span className="feature-pill">✍️ Type it</span>
+          <span className="feature-pill">🔒 No spoilers</span>
+          <span className="feature-pill">✨ Rare finds</span>
         </div>
         <p className="muted small">
           A less obvious answer is worth more. Not sure? Pass. Every answer gets revealed.{" "}
           <a href="/rarity/how-to-play">How to play</a>
         </p>
         <p style={{ margin: "18px 0" }}>
-          <button className="primary" onClick={() => void start()} disabled={pending} style={{ fontSize: "1.05rem", padding: "14px 30px" }}>
+          <button className="primary" onClick={() => void start()} disabled={pending} style={{ fontSize: "clamp(0.78rem, 4.2vw, 0.95rem)", padding: "14px 24px", maxWidth: "100%" }}>
             {pending
               ? "Loading…"
               : archiveMode
@@ -555,7 +570,7 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
           </button>
         </p>
         <p className="announce" aria-live="polite">{notice}</p>
-        {status!.yesterdayContinue && (
+        {!archiveMode && status!.yesterdayContinue && (
           <p style={{ margin: "0 0 12px" }}>
             <button
               className="linky"
@@ -579,22 +594,29 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
           </p>
         )}
         <div className="streaks">
-          {status!.streaks.current > 0 && (
+          {!archiveMode && status!.streaks.current > 0 && (
             <span className="streak-pill">
               <PixelSprite sprite={SPRITES.flame} size={13} className="streak-sprite" />
               {status!.streaks.current}-day streak
             </span>
           )}
-          {status!.streaks.best > 0 && (
+          {!archiveMode && status!.streaks.best > 0 && (
             <span className="streak-pill">
               <PixelSprite sprite={SPRITES.trophy} size={13} className="streak-sprite" />
               Best: {status!.streaks.best}
             </span>
           )}
         </div>
-        <p className="muted small">
-          Next daily in <Countdown toIso={status!.nextReset} compact /> — resets 00:00 UTC.
-        </p>
+        {archiveMode ? (
+          <p className="muted small">
+            Unranked practice — this run never affects your streak or today’s score.{" "}
+            <a href="/rarity/archive">All archive dates</a>
+          </p>
+        ) : (
+          <p className="muted small">
+            Next daily in <Countdown toIso={status!.nextReset} compact /> — resets 00:00 UTC.
+          </p>
+        )}
       </div>
     );
   }
@@ -738,6 +760,7 @@ export default function RarityGame({ date, archiveMode }: { date?: string; archi
             spellCheck={false}
             enterKeyHint="done"
             maxLength={140}
+            placeholder="Type your answer"
             value={input}
             onChange={(e) => {
               setInput(e.target.value);
@@ -939,8 +962,8 @@ function Recap({
                 </span>
                 <span className="muted small">{r.category}</span>
                 {r.tierLabel && <span className="badge tier">{r.tierLabel}</span>}
-                {r.points > 0 && <strong className="small">+{r.points}</strong>}
               </span>
+              <strong className="mark-points">{r.points > 0 ? `+${r.points}` : "0"}</strong>
             </div>
           ))}
         </div>
@@ -991,7 +1014,6 @@ function Recap({
             type="checkbox"
             checked={comparison}
             onChange={(e) => setComparison(e.target.checked)}
-            style={{ width: 18, height: 18, accentColor: "var(--accent)" }}
           />
           Allow comparison (viewer must finish the same puzzle)
         </label>

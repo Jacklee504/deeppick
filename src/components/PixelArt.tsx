@@ -77,6 +77,55 @@ export function PixelSprite({
 }
 
 /* ------------------------------------------------------------------ */
+/* Hero mascot scene: the pick raised over a gem, with sparks and a    */
+/* soft glow. Composed from sprites rather than one flat drawing so    */
+/* each part can move on its own beat (pick bob, gem glint, twinkle).  */
+/* Decorative only — aria-hidden, and frozen under reduced motion.     */
+/* ------------------------------------------------------------------ */
+
+export function HeroArt({
+  size = 84,
+  className,
+  tone = "cyan",
+}: {
+  /** Pixel width of the pick; the scene scales from it. */
+  size?: number;
+  className?: string;
+  /** Gem colour, so an error state can use a dimmer palette. */
+  tone?: "cyan" | "gold" | "dim";
+}) {
+  const gemPalette =
+    tone === "gold"
+      ? { G: C.gold, L: "#fef3c7", D: C.goldMid }
+      : tone === "dim"
+        ? { G: C.dust, L: "#cbd5e1", D: C.dustDark }
+        : undefined;
+  return (
+    <div
+      className={`hero-art${className ? ` ${className}` : ""}`}
+      aria-hidden="true"
+      style={{ width: Math.round(size * 1.5), height: Math.round(size * 1.16) }}
+    >
+      <span className="hero-glow" />
+      <PixelSprite sprite={SPRITES.pick} size={size} className="hero-pick" />
+      <PixelSprite
+        sprite={SPRITES.gem}
+        size={Math.round(size * 0.56)}
+        palette={gemPalette}
+        className="hero-gem"
+      />
+      <PixelSprite sprite={SPRITES.spark} size={Math.round(size * 0.18)} className="hero-spark hero-spark-a" />
+      <PixelSprite
+        sprite={SPRITES.spark}
+        size={Math.round(size * 0.12)}
+        palette={{ s: C.gold }}
+        className="hero-spark hero-spark-b"
+      />
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* Reveal effects: particle burst scaled by rarity tier.               */
 /* ------------------------------------------------------------------ */
 

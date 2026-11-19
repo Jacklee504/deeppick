@@ -242,14 +242,20 @@ Retro 16-bit look: "Press Start 2P" display font, chunky borders and hard
 shadows, scanline backdrop, twinkling pixel stars behind the aurora, and a
 hand-drawn SVG sprite system (mascot pickaxe, gems, stars, chest, trophy,
 crown, flame) in `src/lib/pixel-sprites.ts` / `src/components/PixelArt.tsx`.
+The mascot pick is drawn with a tapered arc head, pointed hooks and a dark
+collar so it reads as a pick rather than a hammer, and `HeroArt` composes
+it with a gem, sparks and a soft glow for the home, ready, error and 404
+screens. Mobile screens use a two-row header (brand, then the four
+sections) instead of a clipped single row, and 320 px is a tested width.
 Every reveal plays a particle burst scaled by rarity — Common dust →
 Uncommon sparks → Rare gems → Deep cut gold burst + screen shake → Top find
 full burst + flash + crown, with a full-viewport sweep for the money moment.
 The recap medal scales with the total, big days shimmer, and the dock mascot
 hops while you type. All decorative motion is aria-hidden and disabled under
-`prefers-reduced-motion`. A manual screenshot tour of every FX state lives in
-`e2e/shots-art.manual.ts` (excluded from the suite; run with
-`npx playwright test shots-art`).
+`prefers-reduced-motion`. A manual screenshot tour of every screen and FX
+state lives in `e2e/shots-art.manual.ts` (not part of the suite):
+`npx tsx e2e/shots-art.manual.ts` (env `ONLY=m|d`, `TAG=prefix`,
+`SHOTS_DIR=dir`).
 
 ## Freemium (Deep Pick+)
 
@@ -269,7 +275,8 @@ collection.
   lifetime or subscription price both supported) → `/plus/success`
   verifies and credits idempotently. Without `STRIPE_SECRET_KEY` +
   `STRIPE_PLUS_PRICE_ID` the `/plus` page shows "Billing opens at
-  launch" and no payment can be initiated.
+  launch" and no payment can be initiated. `/plus` reads the entitlement
+  and shows a member state (stats + archive links) once active.
 - Owner CLI: `tsx scripts/grant-plus.ts <guestId> [--days N] [--source s]
   [--revoke]` (no `--days` = lifetime).
 
@@ -293,7 +300,10 @@ over the last five seconds; recap rows cascade and the page scrolls to
 the top; five found rounds earn a pulsing "Perfect run!" banner; Deep
 cut / Top find reveals carry a "Collected" chip; a full-viewport burst
 celebrates Top finds; haptic ticks follow finds (no sound); and an
-"Enter locks · Pass to skip" hint sits under the input. Everything is
+"Enter locks · Pass to skip" hint sits under the input. Recap marks put
+points in their own right-aligned column, the share comparison toggle is a
+themed pixel checkbox, archive rows lay out as date + status then number +
+theme tag on phones, and collection filters become one scrollable chip row. Everything is
 aria-hidden or plain text and stops under `prefers-reduced-motion`.
 
 `npm run leakscan`: scans every rendered page, all referenced JS bundles and

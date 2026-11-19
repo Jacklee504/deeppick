@@ -3,8 +3,7 @@ import { getGame, getPublishedPuzzle } from "@/server/services/puzzles";
 import { getClock, dateEnd, utcDate } from "@/domain/clock";
 import { withClient } from "@/server/db/client";
 import Countdown from "@/components/Countdown";
-import { PixelSprite } from "@/components/PixelArt";
-import { SPRITES } from "@/lib/pixel-sprites";
+import { HeroArt } from "@/components/PixelArt";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -39,24 +38,22 @@ export default async function Landing() {
   return (
     <div>
       <div className="hero">
-        <div className="mascot-row" aria-hidden="true">
-          <PixelSprite sprite={SPRITES.pick} size={72} className="mascot mascot-bob" />
-        </div>
+        <HeroArt size={78} />
         <span className="puzzle-chip">
           <strong>Daily games</strong>
           <span aria-hidden="true">·</span>
-          <span>guests welcome, no sign-up</span>
+          <span>free, no sign-up</span>
         </span>
-        <h1 className="grad-text" style={{ fontSize: "clamp(2.2rem, 9vw, 3.2rem)" }}>Deep Pick</h1>
+        <h1 className="grad-text" style={{ fontSize: "clamp(1.7rem, 8.5vw, 3.2rem)", whiteSpace: "nowrap" }}>Deep Pick</h1>
         <p style={{ fontSize: "1.1rem", maxWidth: "34em" }}>
           Everyone plays the same prompts each day. One correct answer each — and{" "}
           <strong>the less obvious your answer, the more it scores</strong>.
         </p>
         <div className="feature-row">
-          <span className="feature-pill">🧠 Five prompts a day</span>
+          <span className="feature-pill">🧠 5 prompts</span>
           <span className="feature-pill">⏱ 25s per round</span>
-          <span className="feature-pill">🔒 Spoiler-free share</span>
-          <span className="feature-pill">✨ Collect rare finds</span>
+          <span className="feature-pill">🔒 No spoilers</span>
+          <span className="feature-pill">✨ Rare finds</span>
         </div>
       </div>
 
@@ -71,18 +68,19 @@ export default async function Landing() {
               Next in <Countdown toIso={dateEnd(utcDate(now)).toISOString()} />
             </span>
           </div>
-          <h2 style={{ marginTop: 10 }}>
-            Five general-knowledge prompts. One correct answer each — a less obvious answer scores more.
-          </h2>
+          <h2 style={{ marginTop: 10 }}>Today&rsquo;s five prompts are live</h2>
+          <p className="muted small">
+            Five prompts, 25 seconds each. A less obvious answer scores more.
+          </p>
           <p className="muted small">
             Resets at 00:00 UTC ({fmtLocal(dateEnd(utcDate(now)))} your time).
           </p>
           <p style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "16px 0 8px" }}>
-            <Link className="btn primary" href="/rarity" role="button" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>
+            <Link className="btn primary" href="/rarity" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>
               {done ? "View today's result" : attemptPhase ? "Continue" : "Play today's Rarity"}
             </Link>{" "}
-            <Link className="btn" href="/rarity/collection" role="button" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Collection</Link>{" "}
-            <Link className="btn" href="/rarity/archive" role="button" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Archive</Link>
+            <Link className="btn" href="/rarity/collection" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Collection</Link>{" "}
+            <Link className="btn" href="/rarity/archive" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Archive</Link>
           </p>
           {done && (
             <p className="streak-pill" style={{ display: "inline-flex" }}>

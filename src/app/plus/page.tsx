@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { billingConfigured } from "@/server/services/entitlements";
+import { cookies } from "next/headers";
+import { guestIdFromCookie } from "@/server/services/guests-server";
+import { billingConfigured, hasPlus } from "@/server/services/entitlements";
 import PlusCta from "./PlusCta";
 import { PixelSprite } from "@/components/PixelArt";
 import { SPRITES } from "@/lib/pixel-sprites";
@@ -22,8 +24,12 @@ const PLUS = [
 
 /** Fail-closed: without Stripe env keys this page shows the unconfigured
  *  state and no payment can be initiated. */
-export default function PlusPage() {
+export default async function PlusPage() {
   const configured = billingConfigured();
+  // Fail-closed: an unreadable/missing guest identity is simply "not a member".
+  const jar = await cookies();
+  const gid = await guestIdFromCookie(jar);
+  const member = gid ? await hasPlus(gid) : false;
   return (
     <div>
       <div className="hero" style={{ paddingBottom: 0 }}>
@@ -44,7 +50,7 @@ export default function PlusPage() {
       <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
         <section className="card" aria-labelledby="free-tier">
           <h2 id="free-tier" style={{ marginTop: 0 }}>Free</h2>
-          <p className="muted small" style={{ marginTop: -6 }}>£0 — everything you need to play daily</p>
+          <p className="muted small" style={{ marginTop: -6 }}>Free — everything you need to play daily</p>
           <ul style={{ paddingLeft: 20, margin: "10px 0" }}>
             {FREE.map((f) => (
               <li key={f} style={{ margin: "8px 0" }}>{f}</li>
@@ -68,7 +74,20 @@ export default function PlusPage() {
               <li key={f} style={{ margin: "8px 0" }}>{f}</li>
             ))}
           </ul>
-          {configured ? (
+          {member ? (
+            <div role="status" style={{ marginTop: 4 }}>
+              <span className="streak-pill" style={{ display: "inline-flex" }}>
+                ✓ You&rsquo;re a member
+              </span>
+              <p className="muted small" style={{ margin: "10px 0 8px" }}>
+                Everything on this page is already unlocked on this browser.
+              </p>
+              <p style={{ display: "flex", gap: 10, flexWrap: "wrap", margin: 0 }}>
+                <a className="btn primary" href="/rarity/stats" style={{ textDecoration: "none" }}>Your stats</a>
+                <a className="btn" href="/rarity/archive" style={{ textDecoration: "none" }}>Practice the archive</a>
+              </p>
+            </div>
+          ) : configured ? (
             <PlusCta />
           ) : (
             <div role="status" style={{ display: "flex", alignItems: "center", gap: 10 }}>

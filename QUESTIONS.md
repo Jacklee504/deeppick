@@ -566,6 +566,54 @@ replay-today (E3), repeat archive practice (E25 — single unranked attempt per
 date was already enforced), RTL pass (E46), Roughly Right attribution flows
 (E54/E56/E57/E58 — sibling stays independent).
 
+## D++ Round 12 — screen audit: correctness, art and small-screen polish
+
+- **Archived dates described today's puzzle** (real bug): the archive date
+  screen reused the daily status payload, so 2026-11-17 showed *today's*
+  number and could resume today's ranked attempt from an archive URL. The
+  page now loads its own published puzzle server-side, passes
+  `meta` (number/theme) to the game, renders a styled not-found card for
+  missing or malformed dates, and archive mode never auto-resumes the
+  daily attempt. Guarded by two browser tests.
+- **Hero mascot redraw:** the pick's flat head read as a grey "T". The
+  sprite now has a tapered arc head, pointed hooks under each tip and a
+  dark collar binding, and the hero composes pick + gem + sparks + glow
+  (`HeroArt`), so the scene reads as "pick striking a gem" at 76 px and
+  still resolves at 16 px in the brand. Unit test locks the shape in.
+- **Header navigation on phones:** five links used to clip/scroll
+  horizontally. The brand now takes its own row and the four sections
+  share a second row; a 320 px test asserts every link is inside the
+  viewport and nothing scrolls sideways.
+- **Archive rows:** date + status on line one, number + theme tag on line
+  two (`nowrap` tokens), so dates no longer break mid-token.
+- **Recap marks:** points moved to their own right-aligned cell, so badge
+  wrapping never orphans a "+100" on its own line.
+- **Feature pills** are a 2×2 grid with short labels ("5 prompts",
+  "25s per round", "No spoilers", "Rare finds") — no more ragged
+  one-per-line stack or a lone fourth pill on desktop.
+- **Home** no longer repeats its own pitch: the card headline is "Today's
+  five prompts are live" with the rule in one muted line.
+- **404** is now in-world: dim hero mascot, "404 · nothing dug up here",
+  and a primary action back into today's game. The game's unreachable /
+  not-yet-published cards use the same art.
+- **Collection filters** collapse to one scrollable chip row on phones
+  (six stacked full-width buttons before) and use a compact pixel size.
+- **Deep Pick+ page knows members:** with an active entitlement it shows
+  "You're a member" plus links to stats and archive practice instead of a
+  purchase CTA. Free tier reads "Free", not "£0".
+- **Checkbox** is a themed pixel box (was a native control).
+- **A11y:** removed `role="button"` from 18 anchor links (screen readers
+  announced navigation as buttons).
+- **Copy:** archive, terms and how-to-play all state "once per date on
+  Free, unlimited with Deep Pick+" instead of the old bare "replay once".
+- Answer input gains a "Type your answer" placeholder.
+- Tests: 56 unit/integration (sprite-grid guard added), 27 Playwright
+  (`e2e/pages.spec.ts`: archive-date identity, no daily hijack, 320 px
+  nav, 404 recovery, unknown archive dates). `npm run verify` green.
+- **Date-rollover note:** 2026-11-19 demo re-staged as Rarity #6 by the
+  promoted-fixture path.
+
+
 ## E. Extended question sweep (full set, by area)
 
 These go beyond the launch blockers in section A — product, editorial, data,
@@ -783,5 +831,3 @@ question sections above.
 | 38 | "one **short explanation** about that answer if available" | `explanation` optional; reveal renders name/tier/points without it when absent. | E.20 |
 | 39 | "Standard prompt rules and scope are **always visible**" | Scope line renders under every armed prompt (small muted text), no disclosure needed. | — |
 | 40 | "A new player should understand the game **from the opening screen**" | Ready screen states the rule in one sentence ("the less obvious your answer, the more it scores") before Start; no tutorial. | E.48 |
-
-

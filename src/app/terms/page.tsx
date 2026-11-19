@@ -25,7 +25,7 @@ export default function TermsPage() {
         <ul>
           <li>Deep Pick games are free, for personal, non-commercial entertainment.</li>
           <li>Everyone plays the same daily prompts. Answers are typed, not chosen.</li>
-          <li>One ranked attempt per guest per day. Past dates can be replayed once, unranked.</li>
+          <li>One ranked attempt per guest per day. Past dates replay unranked — once per date on Free, unlimited with Deep Pick+.</li>
         </ul>
       </section>
 

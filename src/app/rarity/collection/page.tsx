@@ -28,7 +28,7 @@ export default async function CollectionPage() {
             The chest is locked. Answers scored <strong>Deep cut</strong> or{" "}
             <strong>Top find</strong> in completed runs unlock it, one find at a time.
           </p>
-          <p><Link className="btn primary" href="/rarity" role="button">Play today&rsquo;s Rarity</Link></p>
+          <p><Link className="btn primary" href="/rarity">Play today&rsquo;s Rarity</Link></p>
         </div>
       ) : (
         <CollectionList items={items} />

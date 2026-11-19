@@ -10,6 +10,7 @@ export type SpriteDef = { rows: string[]; map: Record<string, string> };
 /* Palette chars: "." or " " = transparent. */
 export const C = {
   steel: "#b7c9dd",
+  steelLight: "#e3eef9",
   steelDark: "#6d829b",
   eye: "#0e1626",
   wood: "#c98a4b",
@@ -35,27 +36,29 @@ export const C = {
 };
 
 export const SPRITES = {
-  /** "Pick" — the Deep Pick mascot: a friendly pickaxe. */
+  /** "Pick" — the Deep Pick mascot: a friendly pickaxe. The head is a wide
+   *  arc with pointed hooks so it reads as a pick, not a hammer/T; the two
+   *  eyes sit in the head and the handle carries a dark collar binding. */
   pick: {
     rows: [
+      "................",
       "..XXXXXXXXXXXX..",
       "..XXXEEXXEEXXX..",
       "..XXXXXMMXXXXX..",
       "..XX...HH...XX..",
-      "..XX...HH...XX..",
+      ".XX....HH....XX.",
+      ".X.....HH.....X.",
+      "......WWWW......",
       ".......HH.......",
+      ".......WH.......",
       ".......HH.......",
-      ".......HH.......",
-      ".......HH.......",
-      ".......HH.......",
-      ".......HH.......",
-      ".......HH.......",
+      ".......WH.......",
       ".......HH.......",
       ".......HH.......",
       "......HHHH......",
       "......HHHH......",
     ],
-    map: { X: C.steel, E: C.eye, M: C.steelDark, H: C.wood },
+    map: { X: C.steel, E: C.eye, M: C.steelDark, H: C.wood, W: C.woodDark },
   },
   /** Faceted gem (cyan). */
   gem: {

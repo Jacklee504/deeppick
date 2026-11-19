@@ -58,7 +58,7 @@ export default function HowToPlay() {
           <li><strong>Recap:</strong> five outcomes, your rarest find, and a review of every answer with common examples and deep cuts.</li>
           <li><strong>Collection:</strong> Deep cuts and Top finds you unlock are kept as cards, across days.</li>
           <li><strong>Share:</strong> a spoiler-free text with your total and five marks — never the answers. Friends only see the comparison after finishing the same puzzle.</li>
-          <li><strong>Archive:</strong> miss a day? Play it once as an unranked archive run. It never affects your daily streak.</li>
+          <li><strong>Archive:</strong> every past date replays unranked and never affects your streak — once per date on Free, unlimited with Deep Pick+.</li>
         </ul>
       </section>
 

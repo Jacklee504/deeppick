@@ -29,13 +29,12 @@ export default function CollectionList({ items }: { items: CollectionItem[] }) {
   const visible = filter === "All" ? items : items.filter((i) => i.category === filter);
   return (
     <div>
-      <div role="group" aria-label="Filter by category" style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "12px 0" }}>
+      <div className="coll-filters" role="group" aria-label="Filter by category">
         {["All", ...categories].map((c) => (
           <button
             key={c}
             aria-pressed={filter === c}
             className={filter === c ? "primary" : "secondary"}
-            style={{ padding: "8px 16px", fontSize: "0.85rem", minHeight: 38 }}
             onClick={() => setFilter(c)}
           >
             {c}

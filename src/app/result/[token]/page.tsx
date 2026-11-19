@@ -74,7 +74,7 @@ export default async function ResultPage({ params }: { params: Promise<{ token: 
           </table>
         </div>
       )}
-      <p><Link className="btn" href={`/${share.gameSlug}`} role="button">Play {share.gameSlug}</Link></p>
+      <p><Link className="btn" href={`/${share.gameSlug}`}>Play {share.gameSlug}</Link></p>
     </div>
   );
 }

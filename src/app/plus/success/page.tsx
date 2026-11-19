@@ -56,10 +56,10 @@ export default function PlusSuccess() {
       <p>{message}</p>
       {state === "ok" && (
         <p style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
-          <Link className="btn primary" href="/rarity/archive" role="button" style={{ textDecoration: "none" }}>
+          <Link className="btn primary" href="/rarity/archive" style={{ textDecoration: "none" }}>
             Practice the archive
           </Link>
-          <Link className="btn" href="/rarity/stats" role="button" style={{ textDecoration: "none" }}>
+          <Link className="btn" href="/rarity/stats" style={{ textDecoration: "none" }}>
             Open your stats
           </Link>
         </p>
@@ -67,7 +67,7 @@ export default function PlusSuccess() {
       {state !== "ok" && (
         <p style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
           <button className="primary" onClick={() => window.location.reload()}>Reload</button>
-          <Link className="btn" href="/rarity" role="button" style={{ textDecoration: "none" }}>Back to the game</Link>
+          <Link className="btn" href="/rarity" style={{ textDecoration: "none" }}>Back to the game</Link>
         </p>
       )}
     </div>

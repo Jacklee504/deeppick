@@ -59,6 +59,12 @@ Skipped items must be listed with a reason, never silently omitted.
 - [ ] Dark theme comfortable in a dark room and in sunlight
 - [ ] Focus visible on every interactive element when tabbing (keyboard run)
 - [ ] No text smaller than readable on a 320 px screen
+- [ ] 320 px header: brand on its own row, all four section links visible
+      and tappable, no sideways page scroll
+- [ ] 320 px ready screen: feature pills sit two-up without wrapping, the
+      start button stays on one line
+- [ ] Collection at 320 px: category filters scroll in one row (no stack)
+- [ ] 404 page (any bad URL) shows the mascot card and returns to today
 
 ## 5. Keyboard-only desktop pass
 
@@ -80,6 +86,12 @@ Skipped items must be listed with a reason, never silently omitted.
 - [ ] Lock screen / app switch mid-round returns to a correct remaining time
 - [ ] Closing the tab during the 30-min finish window: Continue works from
       landing and archive
+- [ ] Open an archive date while today's daily is mid-round: the archive
+      screen shows *that* date's number, never resumes today's attempt
+- [ ] Free guest finishes an archive date, reopens it: Play shows the recap
+      (no error); a member additionally sees "Practice again"
+- [ ] /plus with an active entitlement shows "You're a member" and links,
+      never a purchase button
 - [ ] 00:00–00:30 UTC (E26): with yesterday's daily unfinished, the ready
       screen offers "Continue yesterday's puzzle" and it resumes the ranked
       attempt; today's puzzle stays primary

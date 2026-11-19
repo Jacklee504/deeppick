@@ -91,10 +91,8 @@ body {
 }
 .site-header nav {
   max-width: 720px; margin: 0 auto; padding: 10px 16px;
-  display: flex; gap: 6px 18px; align-items: center; flex-wrap: nowrap;
-  overflow-x: auto; scrollbar-width: none;
+  display: flex; gap: 6px 18px; align-items: center; flex-wrap: wrap;
 }
-.site-header nav::-webkit-scrollbar { display: none; }
 .site-header a {
   color: var(--muted); text-decoration: none; padding: 8px 2px;  border-radius: 8px; font-weight: 500; font-size: 0.95rem;
   transition: color 0.15s ease; white-space: nowrap; flex: none;
@@ -187,6 +185,22 @@ input[type="text"]:focus, input[type="search"]:focus {
 }
 
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Pixel checkbox: a chunky square with a hard tick, matching the theme. */
+input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none;
+  width: 20px; height: 20px; flex: none; margin: 0;
+  border: 2px solid #46536b; background: #0d1424;
+  box-shadow: var(--px-shadow-sm);
+  display: inline-grid; place-content: center; cursor: pointer;
+  transition: background 0.12s steps(2), border-color 0.12s steps(2);
+}
+input[type="checkbox"]::after {
+  content: "\2713"; font-size: 14px; font-weight: 900; line-height: 1;
+  color: transparent;
+}
+input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
+input[type="checkbox"]:checked::after { color: #0b1120; }
 
 /* Badges */
 .badge {
@@ -289,7 +303,16 @@ input[type="text"]:focus, input[type="search"]:focus {
 }
 .mark-row.hit .mark-num { background: rgba(52, 211, 153, 0.2); border-color: rgba(52, 211, 153, 0.4); }
 .mark-row.missed .mark-num { background: rgba(248, 113, 113, 0.18); border-color: rgba(248, 113, 113, 0.35); }
-.mark-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 9px; }
+.mark-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 9px; min-width: 0; }
+/* Points get their own right-aligned cell so ragged badge wrapping never
+ * leaves a stray "+100" on a line of its own. */
+.mark-row { display: grid; grid-template-columns: auto 1fr auto; }
+.mark-points {
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+  font-family: var(--font-pixel), monospace; font-size: 0.62rem;
+  color: var(--muted);
+}
+.mark-row.hit .mark-points { color: #7ce8c0; }
 
 /* Big total */
 .total-hero {
@@ -309,13 +332,18 @@ input[type="text"]:focus, input[type="search"]:focus {
 /* Hero (landing + ready screen) */
 .hero { padding: 30px 0 8px; text-align: left; }
 .puzzle-chip {
-  display: inline-flex; gap: 10px; align-items: center;
+  display: inline-flex; gap: 10px; align-items: center; flex-wrap: wrap;
   border: 1px solid var(--line-strong); border-radius: 999px;
   padding: 7px 16px; font-size: 0.85rem; font-weight: 600; color: var(--muted);
   background: rgba(255,255,255,0.04); margin-bottom: 14px;
 }
 .puzzle-chip strong { color: var(--text); }
-.feature-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0 6px; }
+/* Break between chip segments, never inside one. */
+.puzzle-chip > * { white-space: nowrap; }
+.feature-row {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px; margin: 16px 0 6px; max-width: 34em;
+}
 .feature-pill {
   display: inline-flex; align-items: center; gap: 7px;
   font-size: 0.82rem; color: var(--muted);
@@ -351,6 +379,8 @@ input[type="text"]:focus, input[type="search"]:focus {
 }
 
 /* Collection cards */
+.coll-filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.coll-filters button { font-size: 0.6rem; padding: 9px 13px; min-height: 40px; }
 .coll-grid { display: grid; gap: 12px; grid-template-columns: 1fr; }
 .coll-card {
   border-radius: var(--radius); padding: 14px 16px;
@@ -365,15 +395,16 @@ input[type="text"]:focus, input[type="search"]:focus {
 
 /* Archive rows */
 .arch-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center;
+  gap: 10px 12px;
   padding: 13px 16px; border-radius: 12px;
   background: var(--surface-2); border: 1px solid var(--line);
   margin: 8px 0; text-decoration: none; color: inherit;
   transition: border-color 0.15s ease;
 }
 .arch-row:hover { border-color: var(--accent); }
-.arch-date { font-weight: 700; font-variant-numeric: tabular-nums; }
-.arch-status { font-size: 0.8rem; color: var(--muted); }
+.arch-date { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.arch-status { font-size: 0.8rem; color: var(--muted); text-align: right; white-space: nowrap; }
 .arch-status.done { color: #7ce8c0; font-weight: 700; }
 
 /* Table (kept for internals) */
@@ -607,6 +638,26 @@ input[type="text"], input[type="search"] {
 
 .mascot-row { display: flex; justify-content: center; margin: 4px 0 10px; }
 .mascot { image-rendering: pixelated; }
+
+/* Hero mascot scene: pick + gem + sparks, absolutely placed inside a
+ * fixed box so the composition never shifts layout as it animates. */
+.hero-art { position: relative; margin: 6px auto 14px; }
+.hero-art-card { margin: 0 auto 12px; }
+.hero-art > svg { position: absolute; image-rendering: pixelated; }
+.hero-pick { left: 0; top: 0; animation: px-bob 2.6s steps(5) infinite; }
+.hero-gem { right: 0; top: 46%; animation: gem-glint 3.2s steps(2, end) infinite; }
+.hero-spark { position: absolute; animation: twinkle 1.9s steps(2, end) infinite; }
+.hero-spark-a { right: 26%; top: 8%; }
+.hero-spark-b { right: 2%; top: 30%; animation-delay: -0.9s; }
+.hero-glow {
+  position: absolute; right: -12%; top: 34%; width: 62%; height: 66%;
+  background: radial-gradient(closest-side, hsl(var(--accent-h) 90% 62% / 0.30), transparent 72%);
+  pointer-events: none;
+}
+@keyframes gem-glint {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.28) drop-shadow(0 0 5px hsl(var(--accent-h) 90% 65% / 0.55)); }
+}
 .mascot-bob { animation: px-bob 2.4s steps(5) infinite; }
 @keyframes px-bob {
   0%, 100% { transform: translateY(0); }
@@ -660,6 +711,28 @@ input[type="text"], input[type="search"] {
 .arch-status { font-size: 0.78rem; }
 
 /* 11. Small screens: keep 320px clean -------------------------------- */
+
+/* Header: brand on its own row, the four sections on a second row. Beats
+ * both clipping and a five-link horizontal scroller nobody discovers. */
+@media (max-width: 560px) {
+  .site-header nav {
+    gap: 2px 0; padding: 8px 12px 6px;
+  }
+  .site-header .brand { flex: 1 0 100%; padding: 2px 0 6px; }
+  .site-header nav > a:not(.brand) {
+    flex: 1 1 auto; text-align: center; font-size: 0.9rem; padding: 9px 2px;
+  }
+  /* Archive rows: date + status on line one, number + theme tag on two. */
+  .arch-row { grid-template-columns: auto 1fr; gap: 5px 10px; }
+  .arch-row .arch-date { grid-row: 1; grid-column: 1; }
+  .arch-row .arch-status { grid-row: 1; grid-column: 2; text-align: right; }
+  .arch-row .round-meta { grid-row: 2; grid-column: 1 / -1; }
+  .feature-pill { justify-content: flex-start; padding: 8px 10px; font-size: 0.52rem; }
+  /* One scrollable chip row beats six stacked full-width buttons. */
+  .coll-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .coll-filters::-webkit-scrollbar { display: none; }
+  .coll-filters button { flex: none; }
+}
 
 /* 12. Play-feel: entrances, urgency, tap latency --------------------- */
 
@@ -787,6 +860,6 @@ button, .btn, .arch-row, .linky, .toggle, input[type="text"] {
   main { padding: 14px 10px 60px; }
   .site-header nav { gap: 4px 12px; padding: 8px 10px; }
   button, .btn { font-size: 0.6rem; padding: 13px 14px; }
-  .feature-pill { font-size: 0.52rem; padding: 7px 9px; }
+  .feature-pill { font-size: 0.48rem; padding: 6px 8px; gap: 4px; }
   .puzzle-chip { font-size: 0.52rem; }
 }

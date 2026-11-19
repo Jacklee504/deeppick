@@ -26,10 +26,10 @@ export default async function StatsPage() {
           Track your streaks, best days and tier balance over every ranked daily you&rsquo;ve played.
         </p>
         <p style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
-          <Link className="btn primary" href="/plus" role="button" style={{ textDecoration: "none" }}>
+          <Link className="btn primary" href="/plus" style={{ textDecoration: "none" }}>
             About Deep Pick+
           </Link>
-          <Link className="btn" href="/rarity" role="button" style={{ textDecoration: "none" }}>
+          <Link className="btn" href="/rarity" style={{ textDecoration: "none" }}>
             Play today&rsquo;s Rarity
           </Link>
         </p>
@@ -46,7 +46,7 @@ export default async function StatsPage() {
         <h1>No ranked days yet</h1>
         <p className="muted">Finish today&rsquo;s Rarity and your dashboard starts filling in.</p>
         <p>
-          <Link className="btn primary" href="/rarity" role="button" style={{ textDecoration: "none" }}>
+          <Link className="btn primary" href="/rarity" style={{ textDecoration: "none" }}>
             Play today&rsquo;s Rarity
           </Link>
         </p>

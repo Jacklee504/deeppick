@@ -13,7 +13,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
       </p>
       <p style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
         <button className="primary" onClick={reset}>Retry</button>
-        <a className="btn" href="/rarity" role="button" style={{ textDecoration: "none" }}>Back to the game</a>
+        <a className="btn" href="/rarity" style={{ textDecoration: "none" }}>Back to the game</a>
       </p>
       <p className="tiny muted" style={{ fontFamily: "ui-monospace, monospace" }}>{error.digest ?? "unknown"}</p>
     </div>

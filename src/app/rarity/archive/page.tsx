@@ -29,7 +29,7 @@ export default async function ArchiveIndex() {
         </span>
         <h1 className="grad-text">Rarity archive</h1>
         <p className="muted" style={{ maxWidth: "36em" }}>
-          Released dates before today. Unfinished dates can be replayed once as unranked archive puzzles.
+          Released dates before today. Every past date is an unranked puzzle — Free plays each once, Deep Pick+ replays without limit.
         </p>
       </div>
       {entries.length === 0 && (

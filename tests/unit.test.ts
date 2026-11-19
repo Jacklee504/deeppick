@@ -3,6 +3,7 @@ import { normalize, damerauDistance, isWellFormed } from "@/domain/text";
 import { TIER_POINTS, pointsForOutcome, tierStrength } from "@/domain/scoring";
 import { buildIndex, lookup } from "@/domain/matching";
 import { currentDateStreak, bestDateStreak } from "@/domain/streaks";
+import { SPRITES, C } from "@/lib/pixel-sprites";
 
 describe("answer text normalisation (lookup pipeline step 1)", () => {
   it("applies NFKC, case folding, diacritic removal, punctuation and apostrophe rules", () => {
@@ -141,5 +142,30 @@ describe("versioned HMAC candidate tokens (rotation-safe)", () => {
     expect(verifyPayload(expired, {})).toBeNull();
     expect(verifyPayload("garbage", {})).toBeNull();
     process.env.APP_SECRET = OLD;
+  });
+});
+
+describe("pixel sprite data (hand-drawn art guard)", () => {
+  it("every sprite is a rectangular grid with a colour for each character", () => {
+    for (const [name, def] of Object.entries(SPRITES) as [string, {
+      rows: string[];
+      map: Record<string, string>;
+    }][]) {
+      const width = def.rows[0]!.length;
+      expect(width, `${name} width`).toBeGreaterThan(0);
+      expect(def.rows.length, `${name} height`).toBeGreaterThan(0);
+      def.rows.forEach((row, y) => {
+        expect(row.length, `${name} row ${y} width`).toBe(width);
+        for (const ch of row) {
+          if (ch === "." || ch === " ") continue;
+          expect(def.map[ch], `${name} row ${y} colour for "${ch}"`).toBeTruthy();
+          expect(def.map[ch]).toMatch(/^#[0-9a-f]{6}$/i);
+        }
+      });
+    }
+    // The hero pick must keep its pointed head + collar so it never reads
+    // as a plain "T" again (round-12 art fix).
+    expect(SPRITES.pick.rows[1]!.startsWith("..XXXX")).toBe(true);
+    expect(SPRITES.pick.map.W).toBe(C.woodDark);
   });
 });
