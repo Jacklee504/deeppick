@@ -44,6 +44,7 @@ describe("Expedition", () => {
     expect(won.torch).toBe(FULL_TORCH);
     const lost = playExpedition(gambit, deck, { type: "guess", guess: common.name });
     expect(lost.trail[0]).toMatchObject({ outcome: "lost", points: 0 });
+    expect(lost.trail[0]?.torchesSpent).toBe(1);
     expect(lost.torch).toBe(FULL_TORCH - 1);
   });
 
@@ -60,6 +61,7 @@ describe("Expedition", () => {
     const relit = topFind(grotto);
     expect(relit.torch).toBe(FULL_TORCH);
     expect(relit.trail.at(-1)).toMatchObject({ room: "grotto", relit: 1 });
+    expect(relit.trail[0]?.torchesSpent).toBe(1);
   });
 
   it("only permits early extraction at camp and doubles the Vault loot on a full route", () => {
@@ -95,6 +97,7 @@ describe("Expedition", () => {
     expect(firstLoss.torch).toBe(3);
     expect(secondLoss.torch).toBe(1);
     expect(collapse.torch).toBe(0);
+    expect(collapse.trail.at(-1)?.torchesSpent).toBe(5);
     expect(expeditionHaul(collapse)).toBe(300);
     expect(collapse.phase).toEqual({ kind: "finish", end: "dark" });
     expect(beginExpedition("another").torch).toBe(FULL_TORCH);

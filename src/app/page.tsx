@@ -101,21 +101,25 @@ async function DailyEntry() {
 }
 
 export default function Landing() {
-
   return (
     <div>
       <section className={expeditionStyles.cover} aria-labelledby="home-expedition">
         <ExpeditionScene className={expeditionStyles.coverScene} room="mouth" hero />
         <div className={expeditionStyles.coverText}>
-          <p className={expeditionStyles.coverMode}>Deep Pick Expedition</p>
-          <h1 id="home-expedition">How deep can you go?</h1>
-          <p>Six rooms. Five torches. Find rare answers, choose your route, and get out with your loot.</p>
+          <p className={expeditionStyles.coverMode}>Deep Pick</p>
+          <h1 id="home-expedition">Expedition</h1>
+          <p>Pick an answer other players might overlook. The rarer it is, the more loot you carry into the next room.</p>
           <Link className={`btn primary ${expeditionStyles.primary}`} href="/rarity/expedition">Start expedition <span aria-hidden="true">↓</span></Link>
         </div>
+        <dl className={expeditionStyles.briefing}>
+          <div><dt>5 torches</dt><dd>Wrong answers burn your light.</dd></div>
+          <div><dt>Room 3 · Camp</dt><dd>Take the lift to bank your haul.</dd></div>
+          <div><dt>Room 6 · Vault</dt><dd>Dig all the way down for double loot.</dd></div>
+        </dl>
       </section>
 
       <section className={expeditionStyles.sideModes} aria-labelledby="home-more">
-        <h2 id="home-more">More ways to play</h2>
+        <h2 id="home-more">More ways to dig</h2>
         <Suspense fallback={<DailyLink />}><DailyEntry /></Suspense>
         <Link className={expeditionStyles.mode} href="/rarity/hunt">
           <PixelSprite sprite={SPRITES.relicCompass} size={31} />

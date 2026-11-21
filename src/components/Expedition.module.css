@@ -1,7 +1,7 @@
 .shell {
-  --exp-panel: #111b2c;
-  --exp-divider: #37495c;
-  --exp-gold: #ffdc93;
+  --exp-panel: var(--surface);
+  --exp-divider: var(--line);
+  --exp-gold: var(--gold);
   --exp-torch: #ffbf72;
   --exp-caution: #ffc7ac;
   display: grid;
@@ -34,6 +34,7 @@
 .haul strong { color: var(--exp-gold); font-variant-numeric: tabular-nums; font-size: 1.12rem; }
 .haul small { font-size: 0.75rem; }
 .torch { gap: 7px; }
+.torch strong { color: var(--exp-gold); font-variant-numeric: tabular-nums; }
 .torch[data-low="true"] { color: var(--exp-caution); }
 .flames { display: flex; align-items: flex-end; gap: 4px; }
 
@@ -61,18 +62,18 @@
 .trail li {
   display: grid;
   place-items: center;
-  height: 23px;
+  min-height: 26px;
   background: #182439;
   border: 1px solid #344456;
   border-radius: 4px;
   color: #8ca2bb;
   text-align: center;
-  line-height: 1;
+  font-size: 0.74rem;
+  font-weight: 700;
 }
 
 .trail li[data-status="current"] { border-color: var(--room-light); color: var(--room-light); background: #203045; }
 .trail li[data-status="cleared"] { color: #79c9b1; background: #143130; }
-.trailMark { font-size: 0.83rem; }
 
 .sceneFrame {
   position: relative;
@@ -162,6 +163,19 @@
 }
 
 .forks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.extraction {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 11px 13px;
+  border: 1px solid #8f7445;
+  background: #282332;
+  border-radius: 6px;
+}
+.extraction p { color: #e5d6be; margin: 0; max-width: 34ch; font-size: 0.82rem; }
+.extraction button { min-height: 44px; }
 
 .route {
   display: flex;
@@ -180,25 +194,41 @@
 .routeText strong { color: var(--passage-light); display: flex; justify-content: space-between; gap: 7px; }
 .routeText small { color: #ced9e6; font-size: 0.76rem; }
 .routeText > span { color: #aebfd2; font-size: 0.82rem; font-weight: 500; }
+.route .routeStats {
+  display: grid;
+  gap: 3px;
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid #37495c;
+  font-size: 0.75rem;
+}
+.routeStats b { color: var(--exp-gold); }
+.routeStats [data-danger="true"] { color: var(--exp-caution); }
 
 .finish { text-align: center; }
 .finish h2 { margin-top: 8px; }
 .finish :global(.game-actions) { justify-content: center; }
 .finishScore { font-size: clamp(1.7rem, 7vw, 2.7rem); font-weight: 850; color: var(--exp-gold); line-height: 1.12; }
 .finishScore small { font-size: 0.88rem; font-weight: 600; color: #eed1a3; }
+.log { padding: 12px; background: #0c1523; border: 1px solid var(--exp-divider); border-radius: 8px; }
+.log h2 { margin: 0 0 4px; font: 800 1rem system-ui, sans-serif; color: var(--exp-gold); }
 .history { margin: 0; padding: 0; list-style: none; }
 
 .history li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-columns: 1.45rem minmax(0, 1fr) auto;
   gap: 10px;
   padding: 8px 4px;
-  border-bottom: 1px solid var(--exp-divider);
+  border-top: 1px solid var(--exp-divider);
   font-size: 0.81rem;
   color: #b5c6d8;
   overflow-wrap: anywhere;
 }
 
+.logDepth { color: #a3b9d0; font-variant-numeric: tabular-nums; }
+.history li div { display: grid; gap: 2px; }
+.history strong { color: #e5eef8; }
+.history small { color: #cfba9b; }
 .history b { color: var(--exp-gold); white-space: nowrap; }
 .rulebook { padding-block: 9px; font-size: 0.83rem; color: #bed0e4; }
 .rulebook summary { cursor: pointer; font-weight: 740; }
@@ -208,19 +238,30 @@
 .cover {
   position: relative;
   overflow: hidden;
-  background: #0e1b2d;
-  border: 1px solid #496579;
+  background: var(--surface-solid);
+  border: 1px solid var(--line-strong);
   border-radius: 9px;
   margin: 0 0 16px;
-  box-shadow: 0 5px 0 #070d18;
+  box-shadow: var(--shadow-raised);
 }
 
 .coverScene { height: clamp(138px, 33vw, 226px); }
 .coverText { position: relative; padding: clamp(15px, 4vw, 28px); }
-.coverText h1 { color: #ffde9d; margin: 0; font-size: clamp(1.65rem, 6vw, 2.65rem); }
+.coverText h1 { color: var(--gold); margin: 0; font-size: clamp(1.65rem, 5vw, 2.65rem); }
 .coverText p { color: #d3e0ed; margin: 10px 0 16px; max-width: 40ch; font-size: clamp(0.95rem, 2.2vw, 1.12rem); }
-.coverText .coverMode { color: #9ddac7; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.105em; font-weight: 800; margin: 0 0 9px; }
+.coverText .coverMode { color: var(--mineral); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.105em; font-weight: 800; margin: 0 0 9px; }
 .coverText :global(.btn) { display: inline-flex; align-items: center; gap: 12px; }
+.briefing {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  border-top: 1px solid #496579;
+  margin: 0;
+  background: #496579;
+}
+.briefing div { background: #142235; padding: 10px clamp(8px, 2vw, 16px); }
+.briefing dt { color: var(--gold); font-size: 0.78rem; font-weight: 800; }
+.briefing dd { color: #bdccd9; margin: 3px 0 0; font-size: 0.76rem; line-height: 1.4; }
 
 .sideModes { display: grid; gap: 8px; margin-top: 18px; }
 .sideModes h2 { font-size: 0.78rem; margin: 0 0 2px; color: #bacbdf; }
@@ -244,8 +285,10 @@
 .mode > span:last-child { color: #e2c795; }
 
 @media (min-width: 560px) {
-  .coverScene { height: clamp(200px, 34vw, 244px); }
-  .coverText { border-top: 1px solid #496579; }
+  .cover { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); }
+  .coverScene { grid-column: 2; grid-row: 1; height: 100%; min-height: 228px; object-position: 56% center; }
+  .coverText { grid-column: 1; grid-row: 1; align-self: center; }
+  .briefing { grid-column: 1 / -1; }
 }
 
 @media (max-width: 455px) {

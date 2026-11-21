@@ -15,7 +15,8 @@ import {
 } from "@/lib/expedition";
 import styles from "./Expedition.module.css";
 
-const lastDepth = EXPEDITION_DEPTHS.length - 1;
+const trailLabels = ["Mouth", "Fork", "Camp", "Fork", "Ruins", "Vault"];
+const outcomes = { packed: "Packed", deeper: "Risk paid off", lost: "Risk lost", passed: "Passed", dark: "Torch went out" } as const;
 
 function readBest() {
   try {
@@ -28,16 +29,18 @@ function readBest() {
 
 function ExpeditionHud({ run }: { run: ExpeditionRun }) {
   const depth = expeditionDepth(run.room);
+  const end = run.phase.kind === "finish" ? run.phase.end : null;
   return (
     <div className={styles.hud}>
       <div className={styles.resources}>
         <div className={styles.torch} data-low={run.torch <= 2}>
           <span>Torches</span>
+          <strong aria-hidden="true">{run.torch}/{FULL_TORCH}</strong>
           <div className={styles.flames} role="img" aria-label={`${run.torch} of ${FULL_TORCH} torches left`}>
             {Array.from({ length: FULL_TORCH }, (_, index) => <i key={index} data-lit={index < run.torch} />)}
           </div>
         </div>
-        <div className={styles.haul}><span>Haul</span><strong>{expeditionHaul(run)}<small> pts</small></strong></div>
+        <div className={styles.haul}><span>{end === "dark" ? "Lost haul" : end ? "Banked" : "Haul at risk"}</span><strong>{expeditionHaul(run)}<small> pts</small></strong></div>
       </div>
       <ol className={styles.trail} aria-label="Expedition route">
         {EXPEDITION_DEPTHS.map((rooms, index) => {
@@ -46,7 +49,7 @@ function ExpeditionHud({ run }: { run: ExpeditionRun }) {
           const shortName = active ? EXPEDITION_ROOMS[run.room].title : step ? EXPEDITION_ROOMS[step.room].title : `Room ${index + 1}`;
           return (
             <li key={rooms[0]} aria-current={active ? "step" : undefined} data-status={active ? "current" : step ? "cleared" : "ahead"}>
-              <span className={styles.trailMark} aria-hidden="true">{step?.points ? "◆" : index === lastDepth ? "✦" : index > depth && rooms.length > 1 ? "↗" : "•"}</span>
+              <span aria-hidden="true">{trailLabels[index]}</span>
               <span className="sr-only">{shortName}{step ? `, ${step.points} points` : ""}</span>
             </li>
           );
@@ -160,16 +163,33 @@ export default function Expedition({ initialSeed, initialTarget }: { initialSeed
         ) : phase.kind === "route" && routeOptions ? (
           <>
             <p className={styles.eyebrow}>Choose a passage</p>
-            <h2 tabIndex={-1} ref={heading}>{run.room === "camp" ? "Take your haul or press on?" : "The cave forks"}</h2>
+            <h2 tabIndex={-1} ref={heading}>{run.room === "camp" ? "Bank your haul or risk the lower cave?" : "The cave forks"}</h2>
+            {run.room === "camp" && (
+              <div className={styles.extraction}>
+                <p>The lift is your last early exit. Push on to reach the double-value Vault.</p>
+                <button className="secondary" onClick={() => act({ type: "extract" })}>Bank {total} pts and exit</button>
+              </div>
+            )}
             <div className={styles.forks}>
-              {routeOptions.map((id: RoomId) => (
-                <button key={id} className={styles.route} style={{ "--passage-light": EXPEDITION_ROOMS[id].color } as CSSProperties} onClick={() => act({ type: "enter", room: id })}>
-                  <ExpeditionScene className={styles.routeArt} room={id} torch={run.torch} />
-                  <span className={styles.routeText}><strong>{EXPEDITION_ROOMS[id].title} <span aria-hidden="true">↘</span></strong><small>{deck[id].category}</small><span>{EXPEDITION_ROOMS[id].rule}</span></span>
-                </button>
-              ))}
+              {routeOptions.map((id: RoomId) => {
+                const option = EXPEDITION_ROOMS[id];
+                const maxPacked = Math.max(...deck[id].answers.map((answer) => expeditionValue(id, answer)));
+                return (
+                  <button key={id} className={styles.route} style={{ "--passage-light": option.color } as CSSProperties} onClick={() => act({ type: "enter", room: id })}>
+                    <ExpeditionScene className={styles.routeArt} room={id} torch={run.torch} />
+                    <span className={styles.routeText}>
+                      <strong>{option.title} <span aria-hidden="true">↘</span></strong>
+                      <small>{deck[id].category}</small>
+                      <span>{option.rule}</span>
+                      <span className={styles.routeStats}>
+                        <b>Pack up to {maxPacked} pts</b>
+                        <span data-danger={run.torch <= option.penalty}>{run.torch <= option.penalty ? "A miss ends the run" : `${option.penalty} ${option.penalty === 1 ? "torch" : "torches"} per miss`}</span>
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
-            {run.room === "camp" && <button className="secondary" onClick={() => act({ type: "extract" })}>Take the lift out with {total} pts</button>}
           </>
         ) : phase.kind === "reveal" && lastStep ? (
           <div className={styles.reward} data-outcome={lastStep.outcome}>
@@ -216,9 +236,25 @@ export default function Expedition({ initialSeed, initialTarget }: { initialSeed
         )}
       </section>
       {status ? (
-        <ol className={styles.history} aria-label="Rooms visited">
-          {run.trail.map((step) => <li key={step.room}><strong>{EXPEDITION_ROOMS[step.room].title}</strong><span>{step.find?.name ?? (step.outcome === "dark" ? "Torch out" : "No find")}</span><b>{step.points} pts</b></li>)}
-        </ol>
+        <section className={styles.log} aria-labelledby="expedition-log">
+          <h2 id="expedition-log">Expedition log</h2>
+          <ol className={styles.history}>
+            {run.trail.map((step, index) => (
+              <li key={step.room}>
+                <span className={styles.logDepth} aria-hidden="true">{index + 1}</span>
+                <div>
+                  <strong>{EXPEDITION_ROOMS[step.room].title}</strong>
+                  <span>{outcomes[step.outcome]}{step.find ? ` · ${step.find.name}` : ""}</span>
+                  {(step.torchesSpent > 0 || !!step.relit) && <small>{[
+                    step.torchesSpent ? `${step.torchesSpent} ${step.torchesSpent === 1 ? "torch" : "torches"} used` : "",
+                    step.relit ? `${step.relit} relit` : "",
+                  ].filter(Boolean).join(" · ")}</small>}
+                </div>
+                <b>{step.points} pts</b>
+              </li>
+            ))}
+          </ol>
+        </section>
       ) : (
         <details className={styles.rulebook}>
           <summary>Expedition rules</summary>

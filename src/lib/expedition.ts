@@ -35,6 +35,7 @@ export type ExpeditionStep = {
   outcome: "packed" | "deeper" | "lost" | "passed" | "dark";
   find?: DigFind;
   points: number;
+  torchesSpent: number;
   relit?: number;
 };
 
@@ -123,10 +124,12 @@ function settle(run: ExpeditionRun, outcome: ExpeditionStep["outcome"], torch: n
   const packed = outcome === "packed" || outcome === "deeper";
   const points = packed && find ? expeditionValue(run.room, find, outcome === "deeper") : 0;
   const relit = packed ? Math.min(FULL_TORCH - torch, EXPEDITION_ROOMS[run.room].relight) : 0;
-  const step: ExpeditionStep = { room: run.room, outcome, points, find, relit };
+  const remaining = Math.max(0, torch);
+  const torchesSpent = run.rejected.length * EXPEDITION_ROOMS[run.room].penalty + run.torch - remaining;
+  const step: ExpeditionStep = { room: run.room, outcome, points, find, relit, torchesSpent };
   return {
     ...run,
-    torch: Math.max(0, torch) + relit,
+    torch: remaining + relit,
     trail: [...run.trail, step],
     phase: torch > 0 ? { kind: "reveal" } : { kind: "finish", end: "dark" },
   };
