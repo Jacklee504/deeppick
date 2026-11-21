@@ -8,6 +8,7 @@ import { getClock } from "@/domain/clock";
 import { withClient, tx } from "../db/client";
 import { recordEvent } from "./analytics";
 import type { RecapDTO } from "./attempts";
+import { dayTitle, MISS_EMOJI, tierInfo } from "@/lib/theme";
 
 export type SharePayload = {
   token: string;
@@ -17,21 +18,27 @@ export type SharePayload = {
   mode: RecapDTO["mode"];
   total: number;
   maxTotal: number;
-  marks: { ordinal: number; outcomeLabel: string }[];
+  /** Outcome per round, plus the tier of a found answer. A tier name is a
+   *  difficulty label, never an answer, so it is safe to share. */
+  marks: ShareMark[];
   comparison?: null | {
     enabled: true;
     viewerCompleted: boolean;
     rounds?: {
       ordinal: number;
       ownerOutcomeLabel: string;
+      ownerTierLabel?: string;
       ownerAnswer?: string;
       viewerOutcomeLabel?: string;
+      viewerTierLabel?: string;
       viewerAnswer?: string;
     }[];
   };
   revoked?: boolean;
   themeTag?: string | null;
 };
+
+export type ShareMark = { ordinal: number; outcomeLabel: string; tierLabel?: string };
 
 const OUTCOME_LABELS: Record<string, string> = {
   correct: "Found",
@@ -40,20 +47,56 @@ const OUTCOME_LABELS: Record<string, string> = {
   unrecognised: "Answer not recognised",
 };
 
+/** One square per round, by depth: ⬜ Common … 🟨 Top find, ⬛ no find. */
+export function markSquares(marks: ShareMark[]): string {
+  return marks.map((m) => tierInfo(m.tierLabel)?.emoji ?? MISS_EMOJI).join("");
+}
+
+/** Plain words for the same five marks (screen readers, plain-text feeds). */
+export function markWords(marks: ShareMark[]): string {
+  return marks.map((m) => m.tierLabel ?? (m.outcomeLabel === "Found" ? "Found" : "No find")).join(" · ");
+}
+
+/** Absolute public base for links in share text: APP_URL in production,
+ *  else the request's own origin, else the local dev server. */
+export function publicBase(origin?: string): string {
+  const env = process.env.APP_URL?.replace(/\/+$/, "");
+  return env || origin?.replace(/\/+$/, "") || "http://localhost:3030";
+}
+
+/**
+ * The text people paste into a group chat. Spoiler-free by construction:
+ * game, number, total, rank title, one square + one tier word per round,
+ * an optional theme name (E52) and the link. No prompts, no answers.
+ */
 export function spoilerFreeText(p: {
   gameSlug: string;
   displayNumber: number;
   date: string;
   total: number;
   maxTotal: number;
-  marks: { ordinal: number; outcomeLabel: string }[];
+  marks: ShareMark[];
   themeTag?: string | null;
+  mode?: string;
+  streak?: number;
+  /** Full share link; defaults to the game's page. */
+  url?: string;
 }): string {
-  const marks = p.marks.map((m) => `Round ${m.ordinal}: ${m.outcomeLabel}`).join("\n");
-  // E52: a short theme name is safe for sharing (it cannot reveal an answer).
-  const theme = p.themeTag ? `Theme: ${p.themeTag}\n` : "";
   const displayName = p.gameSlug === "rarity" ? "Deep Pick Rarity" : p.gameSlug;
-  return `${displayName} #${p.displayNumber} — ${p.date}\n${theme}Total: ${p.total}/${p.maxTotal}\n${marks}\nNo answers are revealed. Play it at https://${process.env.APP_URL?.replace(/^https?:\/\//, "") ?? "localhost:3030"}/${p.gameSlug}`;
+  const archive = p.mode === "archive" ? " (archive)" : "";
+  const lines = [
+    `${displayName} #${p.displayNumber}${archive} · ${p.total}/${p.maxTotal}`,
+    markSquares(p.marks),
+    markWords(p.marks),
+  ];
+  const extra = [dayTitle(p.total), p.streak && p.streak > 1 ? `🔥 ${p.streak}-day streak` : null]
+    .filter(Boolean)
+    .join(" · ");
+  lines.push(extra);
+  // E52: a short theme name is safe for sharing (it cannot reveal an answer).
+  if (p.themeTag) lines.push(`Theme: ${p.themeTag}`);
+  lines.push(p.url ?? `${publicBase()}/${p.gameSlug}`);
+  return lines.join("\n");
 }
 
 export async function createShare(
@@ -136,51 +179,50 @@ export async function getShare(token: string, viewerGuestId?: string): Promise<S
     const row = r.rows[0];
     if (!row || row.revoked_at || row.state !== "completed") return null;
 
-    const rounds = await c.query<{ ordinal: number; outcome: string | null }>(
-      "SELECT ordinal, outcome FROM attempt_rounds WHERE attempt_id = $1 ORDER BY ordinal",
-      [row.attempt_id],
-    );
-    const marks = rounds.rows.map((rr) => ({
-      ordinal: rr.ordinal,
-      outcomeLabel: OUTCOME_LABELS[rr.outcome ?? "pass"] ?? "Miss",
-    }));
+    // Tier labels come from the stored outcome payload (written at resolve
+    // time); free text and canonical answers are never selected here.
+    const roundMarks = async (attemptId: string) =>
+      (
+        await c.query<{ ordinal: number; outcome: string | null; tier_label: string | null }>(
+          `SELECT ordinal, outcome, outcome_payload->'acceptedAnswer'->>'tierLabel' AS tier_label
+           FROM attempt_rounds WHERE attempt_id = $1 ORDER BY ordinal`,
+          [attemptId],
+        )
+      ).rows.map((rr) => ({
+        ordinal: rr.ordinal,
+        outcomeLabel: OUTCOME_LABELS[rr.outcome ?? "pass"] ?? "Miss",
+        ...(rr.outcome === "correct" && rr.tier_label ? { tierLabel: rr.tier_label } : {}),
+      }));
+    const marks: ShareMark[] = await roundMarks(row.attempt_id);
 
     let comparison: SharePayload["comparison"] = null;
     if (row.comparison) {
-      let viewerCompleted = false;
+      // The viewer's own run of the same puzzle: their ranked daily if they
+      // have one, else their earliest completed archive run. One attempt
+      // only, so Plus practice replays never mix rounds from several runs.
+      let viewerAttemptId: string | null = null;
       if (viewerGuestId) {
-        const v = await c.query(
-          `SELECT 1 FROM attempts WHERE guest_id = $1 AND puzzle_id = $2 AND state = 'completed' LIMIT 1`,
+        const v = await c.query<{ id: string }>(
+          `SELECT id FROM attempts WHERE guest_id = $1 AND puzzle_id = $2 AND state = 'completed'
+           ORDER BY (mode = 'daily') DESC, completed_at ASC NULLS LAST LIMIT 1`,
           [viewerGuestId, row.puzzle_id],
         );
-        viewerCompleted = (v.rowCount ?? 0) > 0;
+        viewerAttemptId = v.rows[0]?.id ?? null;
       }
-      if (viewerCompleted) {
-        // Reveal only the displayed guess or canonical answer and outcome needed.
-        const detail = await c.query<{ ordinal: number; outcome: string | null; submitted_value: string | null }>(
-          `SELECT ar.ordinal, ar.outcome, ar.submitted_value
-           FROM attempt_rounds ar WHERE ar.attempt_id = $1 ORDER BY ar.ordinal`,
-          [row.attempt_id],
-        );
-        const viewerRounds = await c.query<{ ordinal: number; outcome: string | null; submitted_value: string | null }>(
-          `SELECT ar.ordinal, ar.outcome, ar.submitted_value
-           FROM attempt_rounds ar
-           JOIN attempts a ON a.id = ar.attempt_id
-           WHERE a.guest_id = $1 AND a.puzzle_id = $2 AND a.state = 'completed'
-           ORDER BY ar.ordinal`,
-          [viewerGuestId, row.puzzle_id],
-        );
+      if (viewerAttemptId) {
+        // Outcome and tier per round only: never free text or answers.
+        const viewerMarks = await roundMarks(viewerAttemptId);
         comparison = {
           enabled: true,
-          viewerCompleted,
-          rounds: detail.rows.map((dr) => {
-            const vr = viewerRounds.rows.find((x) => x.ordinal === dr.ordinal);
+          viewerCompleted: true,
+          rounds: marks.map((m) => {
+            const vr = viewerMarks.find((x) => x.ordinal === m.ordinal);
             return {
-              ordinal: dr.ordinal,
-              ownerOutcomeLabel: OUTCOME_LABELS[dr.outcome ?? "pass"] ?? "Miss",
-              ownerAnswer: dr.outcome === "correct" ? undefined : undefined, // never leak free text
-              viewerOutcomeLabel: vr ? (OUTCOME_LABELS[vr.outcome ?? "pass"] ?? "Miss") : undefined,
-              viewerAnswer: vr?.outcome === "correct" ? undefined : undefined,
+              ordinal: m.ordinal,
+              ownerOutcomeLabel: m.outcomeLabel,
+              ownerTierLabel: m.tierLabel,
+              viewerOutcomeLabel: vr?.outcomeLabel,
+              viewerTierLabel: vr?.tierLabel,
             };
           }),
         };

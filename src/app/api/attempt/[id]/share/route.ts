@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readGuest, guardMutation } from "@/server/api-helpers";
-import { createShare, spoilerFreeText, type SharePayload } from "@/server/services/share";
+import { createShare, getShare, publicBase, spoilerFreeText } from "@/server/services/share";
+import { computeStreaks } from "@/server/services/attempts";
 
 /** Create the spoiler-free share link for an owned completed attempt. */
 export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
@@ -15,19 +16,26 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   if (!created.ok) {
     return NextResponse.json({ ok: false, code: created.code, message: created.message }, { status: created.status });
   }
-  const { getShare } = await import("@/server/services/share");
   const payload = await getShare(created.token, guestCtx.guest.id);
-  const sharePayload = payload as SharePayload | null;
-  const text = sharePayload
+  const url = `${publicBase(req.nextUrl.origin)}/result/${created.token}`;
+  // A ranked daily share carries the owner's streak (a number, not a spoiler).
+  const streak =
+    payload && payload.mode === "daily"
+      ? (await computeStreaks(guestCtx.guest.id, payload.gameSlug)).current
+      : undefined;
+  const text = payload
     ? spoilerFreeText({
-        gameSlug: sharePayload.gameSlug,
-        displayNumber: sharePayload.displayNumber,
-        date: sharePayload.date,
-        total: sharePayload.total,
-        maxTotal: sharePayload.maxTotal,
-        marks: sharePayload.marks,
-        themeTag: sharePayload.themeTag,
+        gameSlug: payload.gameSlug,
+        displayNumber: payload.displayNumber,
+        date: payload.date,
+        total: payload.total,
+        maxTotal: payload.maxTotal,
+        marks: payload.marks,
+        themeTag: payload.themeTag,
+        mode: payload.mode,
+        streak,
+        url,
       })
     : "";
-  return NextResponse.json({ ok: true, token: created.token, url: `/result/${created.token}`, text });
+  return NextResponse.json({ ok: true, token: created.token, url, text });
 }

@@ -10,7 +10,8 @@ import os from "node:os";
 import path from "node:path";
 import { getPool, stopDb } from "@/server/db/client";
 import { runMigrations } from "@/server/db/migrate";
-import { importFile } from "../scripts/import";
+import { importFile, type ContentFile } from "../scripts/import";
+import { publishStagedPuzzles } from "../scripts/release";
 import { setClock, resetClock } from "@/domain/clock";
 import { ensureGuest } from "@/server/services/guests";import {
   startOrResume,
@@ -575,5 +576,40 @@ describe("importer: live import promotes a same-date staged fixture", () => {
     expect(row.rows[0]!.status).toBe("published");
     expect(row.rows[0]!.display_number).not.toBeNull();
     expect(row.rows[0]!.fixture).toBe(false);
+  });
+});
+
+describe("production daily release", () => {
+  it("stages imports and publishes only matching revisions, atomically and once", async () => {
+    const source = JSON.parse(fs.readFileSync(path.resolve("content/rarity/demo-live.json"), "utf8")) as ContentFile;
+    const dates = ["2090-11-11", "2090-11-12"];
+    const puzzles = dates.map((utcDate) => ({ ...source.puzzles[0]!, utcDate, displayNumber: 99 }));
+    const filePath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "dk-release-")), "approved.json");
+    const previousDeployment = process.env.DK_DEPLOYMENT;
+    try {
+      process.env.DK_DEPLOYMENT = "production";
+      fs.writeFileSync(filePath, JSON.stringify({ _meta: { name: "Editorial sample", live: true, approvedBy: "Release reviewer" }, puzzles }));
+      await importFile(pool, filePath);
+    } finally {
+      if (previousDeployment === undefined) delete process.env.DK_DEPLOYMENT;
+      else process.env.DK_DEPLOYMENT = previousDeployment;
+    }
+    const read = async () => (await pool.query<{ status: string; display_number: number | null; fixture: boolean }>(
+      "SELECT status, display_number, fixture FROM puzzles WHERE game_slug = 'rarity' AND utc_date = ANY($1::date[]) ORDER BY utc_date",
+      [dates],
+    )).rows;
+    const staged = await read();
+    expect(staged).toEqual(dates.map(() => ({ status: "scheduled", display_number: null, fixture: true })));
+
+    const second = puzzles[1]!;
+    const revised = { ...second, prompts: second.prompts.map((prompt) => ({ ...prompt, scope: `${prompt.scope} Edited.` })) };
+    await expect(publishStagedPuzzles([puzzles[0]!, revised])).rejects.toThrow(/differs from the reviewed file/);
+    expect(await read()).toEqual(staged);
+
+    const results = await Promise.all([publishStagedPuzzles(puzzles), publishStagedPuzzles(puzzles)]);
+    expect(results.flat()).toHaveLength(2);
+    const published = await read();
+    expect(published.map((row) => [row.status, row.fixture])).toEqual(dates.map(() => ["published", false]));
+    expect(published[1]!.display_number).toBe(published[0]!.display_number! + 1);
   });
 });

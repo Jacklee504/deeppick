@@ -1,21 +1,23 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { getShare } from "@/server/services/share";
+import { getShare, markSquares } from "@/server/services/share";
 import { guestIdFromCookie } from "@/server/services/guests-server";
-import { spoilerFreeText } from "@/server/services/share";
+import { dayTitle, tierInfo } from "@/lib/theme";
+import { HeroArt, TierArt } from "@/components/PixelArt";
 
 export const dynamic = "force-dynamic";
 
 /** Spoiler-free metadata: title and description contain only the game, puzzle
- *  number and date — never prompts, answers or solution facts. Not indexed:
+ *  number and date – never prompts, answers or solution facts. Not indexed:
  *  possession of the link is the access grant. */
 export async function generateMetadata({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const share = await getShare(token, undefined);
   if (!share) return { title: "Shared result", robots: { index: false, follow: false } };
+  const name = share.gameSlug === "rarity" ? "Rarity" : share.gameSlug;
   return {
-    title: `${share.gameSlug} #${share.displayNumber} — result`,
-    description: `A spoiler-free ${share.gameSlug} result (${share.date}). No answers are revealed.`,
+    title: `${name} #${share.displayNumber}: ${share.total}/${share.maxTotal}`,
+    description: `${markSquares(share.marks)} A spoiler-free Deep Pick result (${share.date}). No answers are revealed. Can you dig deeper?`,
     robots: { index: false, follow: false },
   };
 }
@@ -29,52 +31,71 @@ export default async function ResultPage({ params }: { params: Promise<{ token: 
   const share = await getShare(token, viewerId ?? undefined);
   if (!share) {
     return (
-      <div className="card" role="status">
+      <div className="card" role="status" style={{ textAlign: "center" }}>
+        <HeroArt size={58} tone="dim" className="hero-art-card" />
         <h1>Result unavailable</h1>
-        <p className="muted">This result link is not available.</p>
-        <p><Link href="/">Deep Pick</Link></p>
+        <p className="muted">This result link isn&rsquo;t available any more.</p>
+        <p><Link className="btn primary" href="/rarity">Play today&rsquo;s Rarity</Link></p>
       </div>
     );
   }
-  const text = spoilerFreeText({
-    gameSlug: share.gameSlug,
-    displayNumber: share.displayNumber,
-    date: share.date,
-    total: share.total,
-    maxTotal: share.maxTotal,
-    marks: share.marks,
-    themeTag: share.themeTag,
-  });
+  const name = share.gameSlug === "rarity" ? "Rarity" : share.gameSlug;
+  const label = (outcome: string, tier?: string) => tier ?? (outcome === "Found" ? "Found" : outcome);
   return (
-    <div className="card">
-      <h1>{share.gameSlug} #{share.displayNumber}</h1>
-      <p className="muted small">
-        {share.date} · {share.mode === "archive" ? "Archive run" : "Daily run"}
-      </p>
-      <p className="muted">No answers are revealed on this page.</p>
-      <h2>{share.total} / {share.maxTotal}</h2>
-      <pre className="small" style={{ whiteSpace: "pre-wrap" }}>{text}</pre>
+    <div>
+      <section className="card result-card screen-in" aria-labelledby="result-title">
+        <p className="recap-kicker">
+          {share.date} · {share.mode === "archive" ? "Archive run (unranked)" : "Daily run"}
+          {share.themeTag ? ` · ${share.themeTag}` : ""}
+        </p>
+        <h1 id="result-title" style={{ marginBottom: 4 }}>Deep Pick {name} #{share.displayNumber}</h1>
+        <div className="haul" role="img" aria-label={`Five rounds: ${share.marks.map((m) => label(m.outcomeLabel, m.tierLabel)).join(", ")}`}>
+          {share.marks.map((m, i) => {
+            const t = tierInfo(m.tierLabel);
+            return (
+              <span
+                key={m.ordinal}
+                className={`haul-slot${t ? " found" : ""}`}
+                style={{ "--tier": t?.color ?? "#475569", "--i": i } as React.CSSProperties}
+              >
+                <TierArt tier={m.tierLabel} miss={!t} size={t ? 30 : 26} />
+              </span>
+            );
+          })}
+        </div>
+        <div className="total-hero grad-text">{share.total}</div>
+        <div className="total-sub">out of {share.maxTotal}</div>
+        <p className="day-title">{dayTitle(share.total)}</p>
+        <p className="muted small" style={{ marginTop: 14 }}>
+          No answers on this page. Same five prompts for everyone today: can you dig deeper?
+        </p>
+        <p style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center", margin: "16px 0 4px" }}>
+          <Link className="btn primary" href={`/${share.gameSlug}`}>Play today&rsquo;s {name}</Link>
+          <Link className="btn" href="/rarity/how-to-play">How it works</Link>
+        </p>
+      </section>
       {share.comparison?.enabled && !share.comparison.viewerCompleted && (
-        <p className="muted small">Finish this puzzle yourself to see the round-by-round comparison.</p>
+        <p className="card muted small">
+          Finish this puzzle yourself to unlock a round-by-round comparison.
+        </p>
       )}
       {share.comparison?.viewerCompleted && share.comparison.rounds && (
-        <div>
-          <h2>Comparison</h2>
+        <section className="card">
+          <h2 style={{ marginTop: 0 }}>Round by round</h2>
           <table>
-            <thead><tr><th scope="col">Round</th><th scope="col">Their run</th><th scope="col">Yours</th></tr></thead>
+            <thead><tr><th scope="col">Round</th><th scope="col">Their dig</th><th scope="col">Yours</th></tr></thead>
             <tbody>
               {share.comparison.rounds.map((r) => (
                 <tr key={r.ordinal}>
                   <td>{r.ordinal}</td>
-                  <td>{r.ownerOutcomeLabel}</td>
-                  <td>{r.viewerOutcomeLabel ?? "—"}</td>
+                  <td>{label(r.ownerOutcomeLabel, r.ownerTierLabel)}</td>
+                  <td>{r.viewerOutcomeLabel ? label(r.viewerOutcomeLabel, r.viewerTierLabel) : "–"}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </section>
       )}
-      <p><Link className="btn" href={`/${share.gameSlug}`}>Play {share.gameSlug}</Link></p>
     </div>
   );
 }
