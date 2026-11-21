@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#070a12",
+  themeColor: "#0a1220",
   colorScheme: "dark",
 };
 
@@ -39,10 +39,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={pixelFont.variable}>
       <body>
         <div className="aurora" aria-hidden="true" />
-        <div className="starfield" aria-hidden="true">
-          <span className="stars-a" />
-          <span className="stars-b" />
-        </div>
         <a href="#main" className="skip-link">Skip to content</a>
         <header className="site-header">
           <nav aria-label="Main">
@@ -51,9 +47,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <span className="brand-text">Deep Pick</span>
             </a>
             <a href="/rarity/expedition">Expedition</a>
-            <a href="/rarity">Daily</a>
+            <a href="/rarity">Daily Dig</a>
             <a href="/rarity/collection">Collection</a>
-            <a href="/rarity/archive">Archive</a>
+            <a href="/rarity/archive">Past Digs</a>
             <a href="/plus">Plus</a>
           </nav>
         </header>

@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Terms & rules" };
 export default function TermsPage() {
   return (
     <div>
-      <div className="hero" style={{ paddingBottom: 0 }}>
+      <div className="hero">
         <span className="puzzle-chip">
           <strong>Terms &amp; rules</strong>
           <span aria-hidden="true">·</span>

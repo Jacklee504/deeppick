@@ -25,7 +25,7 @@ test("practice works without the daily, saves a best, and offers a fresh set", a
   await answer.fill("Year of the Ram");
   await page.getByRole("button", { name: "Lock answer" }).click();
   await page.getByRole("button", { name: "View practice results" }).click();
-  await expect(page.getByRole("heading", { name: "Practice complete" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Training Dig Complete" })).toBeFocused();
   await expect(page.locator(".practice-total")).toHaveText("200 / 300");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
@@ -33,7 +33,7 @@ test("practice works without the daily, saves a best, and offers a fresh set", a
   await expect(page.getByRole("heading", { name: /Great Lakes/ })).toBeVisible();
   await page.reload();
   await expect(page.getByText(/Your best.*200\/300/)).toBeVisible();
-  await page.getByLabel("Choose a set").selectOption({ label: "Game Day" });
+  await page.getByLabel("Choose a set").selectOption({ label: "Bat Cave" });
   await page.getByRole("button", { name: "Start practice" }).click();
   await expect(page.getByRole("heading", { name: /defensive positions in baseball/ })).toBeVisible();
 });

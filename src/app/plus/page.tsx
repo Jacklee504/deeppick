@@ -32,7 +32,7 @@ export default async function PlusPage() {
   const member = gid ? await hasPlus(gid) : false;
   return (
     <div>
-      <div className="hero" style={{ paddingBottom: 0 }}>
+      <div className="hero">
         <span className="puzzle-chip">
           <strong>Deep Pick</strong>
           <span aria-hidden="true">·</span>
@@ -47,7 +47,7 @@ export default async function PlusPage() {
         </p>
       </div>
 
-      <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
+      <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))" }}>
         <section className="card" aria-labelledby="free-tier">
           <h2 id="free-tier" style={{ marginTop: 0 }}>Free</h2>
           <p className="muted small" style={{ marginTop: -6 }}>Free — everything you need to play daily</p>
@@ -61,7 +61,7 @@ export default async function PlusPage() {
           </a>
         </section>
 
-        <section className="card" aria-labelledby="plus-tier" style={{ borderColor: "hsl(var(--accent-h) 90% 60% / 0.7)" }}>
+        <section className="card" aria-labelledby="plus-tier" style={{ borderColor: "var(--gold)" }}>
           <h2 id="plus-tier" style={{ marginTop: 0 }}>
             Deep Pick+
             <span className="badge tier" style={{ marginLeft: 8, verticalAlign: "middle" }}>best value</span>

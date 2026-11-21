@@ -1,5 +1,7 @@
 "use client";
 
+import ExpeditionScene from "@/components/ExpeditionScene";
+
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { DepthGauge, DigScene, PixelSprite, SPRITES, TierArt, TierBadge, revealTiming, type SpriteDef } from "@/components/PixelArt";
@@ -264,9 +266,10 @@ export default function RelicHunt({ initialSite, targetScore }: { initialSite?: 
     return (
       <div className="hunt-screen screen-in">
         <header className="hunt-intro">
+          <ExpeditionScene room="ruins" className="cave-masthead-art" />
           <div>
             <h1 ref={headingRef} tabIndex={-1}>Relic Hunt</h1>
-            <p>Bank a correct answer or risk its points on a rarer one. Play at your own pace.</p>
+            <p>Explore the ruins at your own pace. Bank each find or dig deeper for a rarer answer and risk the points you’ve earned.</p>
             <p className="small">Find a Deep cut or Top find in every prompt at a site to claim its relic. Every correct answer goes in your field journal.</p>
           </div>
           <PixelSprite sprite={SPRITES.relicCompass} size={108} className="hunt-hero-art" />

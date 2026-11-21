@@ -113,7 +113,7 @@ export const DUEL_CONTENT_PACKS: PracticePack[] = [
 export const EXTRA_PRACTICE_PACKS: PracticePack[] = [
   {
     id: "curiosity-cabinet",
-    title: "Curiosity Cabinet",
+    title: "Crystal Hollow",
     prompts: [
       {
         category: "Geography",
@@ -164,7 +164,7 @@ export const EXTRA_PRACTICE_PACKS: PracticePack[] = [
   },
   {
     id: "game-day",
-    title: "Game Day",
+    title: "Bat Cave",
     prompts: [
       {
         category: "Baseball",
@@ -216,7 +216,7 @@ export const EXTRA_PRACTICE_PACKS: PracticePack[] = [
   },
   {
     id: "border-crossing",
-    title: "Border Crossing",
+    title: "Smuggler’s Passage",
     prompts: [
       {
         category: "Geography",
@@ -268,7 +268,7 @@ export const EXTRA_PRACTICE_PACKS: PracticePack[] = [
   },
   {
     id: "pop-time-capsule",
-    title: "Pop Time Capsule",
+    title: "Echo Chamber",
     prompts: [
       {
         category: "Music",
@@ -316,7 +316,7 @@ export const EXTRA_PRACTICE_PACKS: PracticePack[] = [
   },
   {
     id: "natural-wonders",
-    title: "Natural Wonders",
+    title: "Fossil Vault",
     prompts: [
       {
         category: "Nature",

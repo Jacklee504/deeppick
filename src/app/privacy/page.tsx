@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Privacy" };
 export default function Privacy() {
   return (
     <div>
-      <div className="hero" style={{ paddingBottom: 0 }}>
+      <div className="hero">
         <span className="puzzle-chip">
           <strong>Deep Pick</strong>
           <span aria-hidden="true">·</span>

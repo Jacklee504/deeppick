@@ -21,23 +21,23 @@ export default async function ArchiveIndex() {
   const entries = await listArchiveIndex("rarity", gid ?? undefined);
   return (
     <div>
-      <div className="hero" style={{ paddingBottom: 0 }}>
+      <header className="hero">
         <span className="puzzle-chip">
           <strong>Archive</strong>
           <span aria-hidden="true">·</span>
           <span>{entries.length} released {entries.length === 1 ? "date" : "dates"}</span>
         </span>
-        <h1 className="grad-text">Rarity archive</h1>
+        <h1 className="grad-text">Past Digs</h1>
         <p className="muted" style={{ maxWidth: "36em" }}>
-          Released dates before today. Every past date is an unranked puzzle — Free plays each once, Deep Pick+ replays without limit.
+          Revisit a past Daily Dig without affecting your rank or streak. Play each date once for free, or replay any date with Deep Pick+.
         </p>
-      </div>
+      </header>
       {entries.length === 0 && (
         <div className="card">
           <p style={{ margin: 0 }}>No archive dates yet. <Link href="/rarity">Play today&rsquo;s Rarity</Link>.</p>
         </div>
       )}
-      <div style={{ marginTop: 14 }}>
+      <div className="archive-list">
         {entries.map((e) => {
           const s = statusFor(e.guestState);
           return (

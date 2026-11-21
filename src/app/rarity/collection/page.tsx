@@ -15,17 +15,17 @@ export default async function CollectionPage() {
   const items = gid ? await listCollection(gid) : [];
   return (
     <div>
-      <h1>Your collection</h1>
-      <p className="muted">
-        Deep cuts and Top finds you unlocked in completed runs. Private to this browser.
-      </p>
+      <header className="hero collection-hero">
+        <PixelSprite sprite={SPRITES.chest} size={48} className="collection-icon" />
+        <p className="puzzle-chip">{items.length} {items.length === 1 ? "find" : "finds"} logged</p>
+        <h1>Your Find Chest</h1>
+        <p className="muted">Deep cuts and Top finds from completed runs. Private to this browser.</p>
+      </header>
       {items.length === 0 ? (
-        <div className="card" style={{ textAlign: "center" }}>
-          <div className="mascot-row" aria-hidden="true">
-            <PixelSprite sprite={SPRITES.chest} size={44} className="mascot" />
-          </div>
+        <div className="card collection-empty">
+          <h2>Chest locked</h2>
           <p>
-            The chest is locked. Answers scored <strong>Deep cut</strong> or{" "}
+            Answers scored <strong>Deep cut</strong> or{" "}
             <strong>Top find</strong> in completed runs unlock it, one find at a time.
           </p>
           <p><Link className="btn primary" href="/rarity">Play today&rsquo;s Rarity</Link></p>

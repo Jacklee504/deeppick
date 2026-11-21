@@ -1,7 +1,6 @@
 .shell {
   --duel-one: #82e5cc;
   --duel-two: #d9baff;
-  --duel-panel: #161b2b;
   display: grid;
   align-items: start;
   gap: 14px;
@@ -10,19 +9,20 @@
 .shell > :global(.btn) { justify-self: start; }
 
 .cover, .stage, .rules {
-  background: var(--duel-panel);
-  border: 1px solid #42495d;
-  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
   padding: clamp(15px, 4vw, 28px);
-  box-shadow: 0 3px 0 #080b13;
+  box-shadow: var(--shadow-raised);
 }
 
 .cover {
   text-align: center;
   padding-block: clamp(26px, 6vw, 44px);
-  background: radial-gradient(ellipse at 50% 24%, #2d254c, transparent 66%), var(--duel-panel);
+  background: radial-gradient(ellipse at 50% 24%, #2d254c, transparent 66%), var(--surface);
 }
 
+.cover h1 { color: var(--gold); }
 .cover h1, .final h1 { font-size: clamp(1.65rem, 5vw, 2.35rem); }
 .cover p { margin: 14px auto 21px; }
 
@@ -36,7 +36,7 @@
 
 .coverArt span {
   font-family: var(--font-pixel), monospace;
-  color: #ffdc91;
+  color: var(--gold);
   font-size: 0.8rem;
 }
 
@@ -88,7 +88,7 @@
 
 .eyebrow {
   margin: 0 0 9px;
-  color: var(--player-color, #ffdc91);
+  color: var(--player-color, var(--gold));
   font-size: 0.79rem;
   letter-spacing: .055em;
   font-weight: 800;
@@ -98,7 +98,7 @@
 .claim {
   overflow-wrap: anywhere;
   padding: 10px 12px;
-  border: 1px solid #42495d;
+  border: 1px solid var(--line-strong);
   border-radius: 8px;
   background: #101523;
   margin: 0 0 14px;
@@ -116,9 +116,9 @@
   text-align: left;
 }
 
-.wager > strong { grid-row: span 2; align-self: center; color: #ffdc91; font-size: 1.2rem; }
+.wager > strong { grid-row: span 2; align-self: center; color: var(--gold); font-size: 1.2rem; }
 .wager > small { color: #b3acc4; font-weight: 450; }
-.wager[aria-pressed="true"] { background: #3b2b20; border-color: #ffdc91; }
+.wager[aria-pressed="true"] { background: #3b2b20; border-color: var(--gold); }
 .wager[aria-pressed="true"] > small { color: #ffdeb0; }
 .handoff, .final { text-align: center; padding-block: 18px 22px; }
 
@@ -144,7 +144,7 @@
 
 .rules .scoreHistory { padding: 0; list-style: none; }
 .scoreHistory li, .scoreLabels { display: grid; grid-template-columns: 1fr 3.5rem 3.5rem; gap: 8px; padding: 7px 0; text-align: right; }
-.scoreHistory li { border-top: 1px solid #42495d; }
+.scoreHistory li { border-top: 1px solid var(--line-strong); }
 .scoreHistory li span:first-child { text-align: left; }
 .scoreHistory li span:nth-child(2), .scoreLabels span:first-child { color: var(--duel-one); }
 .scoreHistory li span:nth-child(3), .scoreLabels span:last-child { color: var(--duel-two); }

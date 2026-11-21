@@ -1,5 +1,7 @@
 "use client";
 
+import ExpeditionScene from "@/components/ExpeditionScene";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { categoryHue, dayTitle, tierInfo } from "@/lib/theme";
 import Countdown from "@/components/Countdown";
@@ -583,8 +585,8 @@ export default function RarityGame({
   if (view === "unavailable") {
     return (
       <div className="card screen-in" role="status">
-        <HeroArt size={62} tone="dim" className="hero-art-card" />
-        <h1>Today&rsquo;s puzzle isn&rsquo;t ready yet</h1>
+        <ExpeditionScene room="mouth" className="cave-masthead-art" />
+        <h1>Today&rsquo;s dig isn&rsquo;t ready yet</h1>
         <p>Try three untimed questions, or pick a previous puzzle from the archive.</p>
         <div className="game-actions">
           <a className="btn primary" href="/rarity/hunt">Try Relic Hunt</a>
@@ -605,7 +607,7 @@ export default function RarityGame({
     const streak = status!.streaks.current;
     return (
       <div className="hero screen-in">
-        <HeroArt size={76} tone={status?.plus ? "gold" : "cyan"} />
+        <ExpeditionScene room="stair" className="cave-masthead-art" />
         <span className="puzzle-chip">
           {p ? (
             <>
@@ -619,10 +621,10 @@ export default function RarityGame({
           )}
         </span>
         <h1 className="grad-text">
-          {archiveMode ? "Rarity archive run" : "Rarity"}
+          {archiveMode ? "Archive Dig" : "Daily Dig"}
         </h1>
         <p style={{ fontSize: "1.1rem", maxWidth: "34em" }}>
-          Five prompts. One correct answer each. <strong>The deeper you dig, the more it scores</strong>: up to 500 points.
+          Five prompts, one correct answer per dig. <strong>Rarer answers are buried deeper and score more.</strong> Find up to 500 points of loot.
         </p>
 
         {firstRun ? (

@@ -1,5 +1,7 @@
 "use client";
 
+import ExpeditionScene from "@/components/ExpeditionScene";
+
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { DepthGauge, DigScene, PixelSprite, SPRITES, TierArt, TierBadge, revealTiming } from "@/components/PixelArt";
@@ -98,6 +100,7 @@ export default function PracticeDig() {
   if (phase === "ready") {
     return (
       <div className="card practice-intro screen-in">
+        <ExpeditionScene room="camp" className="cave-masthead-art" />
         <div className="practice-lantern" aria-hidden="true"><PixelSprite sprite={SPRITES.lantern} size={104} /></div>
         <div>
           <h1>Practice dig</h1>
@@ -120,7 +123,7 @@ export default function PracticeDig() {
   if (phase === "results") {
     return (
       <section className="card recap-hero screen-in" aria-labelledby="practice-results">
-        <h1 id="practice-results" tabIndex={-1} ref={headingRef}>Practice complete</h1>
+        <h1 id="practice-results" tabIndex={-1} ref={headingRef}>Training Dig Complete</h1>
         <p className="muted">{pack.title}</p>
         <div className="haul" aria-hidden="true">
           {finds.map((find, i) => {

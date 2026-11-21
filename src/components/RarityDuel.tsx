@@ -1,5 +1,7 @@
 "use client";
 
+import ExpeditionScene from "@/components/ExpeditionScene";
+
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { PixelSprite, SPRITES, TierArt, TierBadge } from "@/components/PixelArt";
@@ -116,13 +118,14 @@ export default function RarityDuel() {
   if (!match) return (
     <div className={styles.shell}>
       <header className={styles.cover}>
+        <ExpeditionScene room="bridge" className="cave-masthead-art" />
         <div className={styles.coverArt} aria-hidden="true">
           <PixelSprite sprite={SPRITES.pick} size={64} />
           <span>VS</span>
           <PixelSprite sprite={SPRITES.pick} size={64} />
         </div>
         <h1>Rarity Duel</h1>
-        <p>Two players, one device. Take turns finding the rarest answer.</p>
+        <p>Two diggers share one device. Take turns on the same prompt and see who can dig up the rarer answer.</p>
         <button className="primary" onClick={start}>Start a two-player duel</button>
       </header>
       <section className={styles.rules} aria-labelledby="duel-rules">

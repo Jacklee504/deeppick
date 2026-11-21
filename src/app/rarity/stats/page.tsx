@@ -57,7 +57,7 @@ export default async function StatsPage() {
   const maxTier = Math.max(1, ...tierOrder.map((t) => s.tiers[t] ?? 0));
   return (
     <div>
-      <div className="hero" style={{ paddingBottom: 0 }}>
+      <div className="hero">
         <span className="puzzle-chip">
           <strong>Rarity</strong>
           <span aria-hidden="true">·</span>
