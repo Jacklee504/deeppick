@@ -163,9 +163,20 @@ describe("pixel sprite data (hand-drawn art guard)", () => {
         }
       });
     }
-    // The hero pick must keep its pointed head + collar so it never reads
-    // as a plain "T" again (round-12 art fix).
-    expect(SPRITES.pick.rows[1]!.startsWith("..XXXX")).toBe(true);
-    expect(SPRITES.pick.map.W).toBe(C.woodDark);
+    // The hero pick must keep its inked arc head with drooping hooks, its
+    // face and its collar so it never reads as a plain "T" again.
+    const pick = SPRITES.pick.rows;
+    expect(pick[0]).toMatch(/^[. ]*K+[. ]*$/); // inked outline with transparent padding
+    expect(pick.slice(5, 8).every((r) => r.startsWith("K") && r.endsWith("K"))).toBe(true); // hooks
+    expect(pick.join("").split("E").length - 1).toBe(4); // two 2px eyes
+    expect(pick.some((r) => r.includes("BBBB"))).toBe(true); // collar binding
+    expect(SPRITES.pick.map.h).toBe(C.woodDark);
+    // Every gem tier shares one cut, so all tier art must stay in sync.
+    expect(SPRITES.gem.rows.length).toBe(10);
+    // Animation frame pairs must be the same size or the swap jitters.
+    for (const [a, b] of [["flame", "flame2"], ["spark", "spark2"], ["rock", "rockCracked"]] as const) {
+      expect(SPRITES[a].rows.length).toBe(SPRITES[b].rows.length);
+      expect(SPRITES[a].rows[0]!.length).toBe(SPRITES[b].rows[0]!.length);
+    }
   });
 });

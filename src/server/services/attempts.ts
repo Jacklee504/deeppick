@@ -84,7 +84,7 @@ export type RecapDTO = {
 export type AttemptStateDTO =
   | { phase: "armed"; attemptId: string; ordinal: number; mode: Mode; score: number;
       prompt: { ordinal: number; category: string; text: string; scope: string; media: Record<string, unknown> | null };
-      deadlineAt: string; serverNow: string;
+      openedAt: string; deadlineAt: string; serverNow: string;
       unrecognizedRemaining: number; suggestionsRemaining: number;
       suggestion?: { label: string; token: string } }
   | { phase: "resolved"; attemptId: string; ordinal: number; mode: Mode; score: number;
@@ -324,6 +324,7 @@ async function armOrReadCurrent(
       scope: rev.revision.scopeNote,
       media: rev.revision.media,
     },
+    openedAt: round.opened_at!.toISOString(),
     deadlineAt: round.deadline_at!.toISOString(),
     serverNow: now.toISOString(),
     unrecognizedRemaining: Math.max(0, config.maxUnrecognizedPerRound - round.unrecognized_count),
@@ -555,6 +556,7 @@ async function armedStateAfterReject(
       scope: rev.revision.scopeNote,
       media: rev.revision.media,
     },
+    openedAt: round.opened_at!.toISOString(),
     deadlineAt: round.deadline_at!.toISOString(),
     serverNow: now.toISOString(),
     unrecognizedRemaining: Math.max(0, config.maxUnrecognizedPerRound - round.unrecognized_count),

@@ -63,9 +63,12 @@ export default function HowToPlay() {
       </section>
 
       <p className="muted small">
-        Playing as a guest: progress is tied to your browser, no sign-up needed. Back to{" "}
-        <a href="/rarity">today&rsquo;s Rarity</a>.
+        Playing as a guest: progress is tied to your browser, no sign-up needed.
       </p>
+      <div className="game-actions">
+        <a className="btn primary" href="/rarity/practice">Try an untimed practice dig</a>
+        <a className="btn" href="/rarity">Today&rsquo;s Rarity</a>
+      </div>
     </div>
   );
 }
