@@ -1,9 +1,22 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { categoryHue, TIER_ACCENTS } from "@/lib/theme";
+import { categoryHue, dayTitle, tierInfo } from "@/lib/theme";
 import Countdown from "@/components/Countdown";
-import { HeroArt, PixelSprite, SPRITES, RevealFx, tierSprite } from "@/components/PixelArt";
+import {
+  DepthGauge,
+  DigScene,
+  Flame,
+  HeroArt,
+  LoadingCard,
+  PixelSprite,
+  SPRITES,
+  TierArt,
+  TierBadge,
+  TierLadder,
+  RevealFx,
+  revealTiming,
+} from "@/components/PixelArt";
 
 /* Minimal typed mirror of the server DTOs (public fields only). */
 type Armed = {
@@ -13,6 +26,7 @@ type Armed = {
   mode: string;
   score: number;
   prompt: { ordinal: number; category: string; text: string; scope: string };
+  openedAt?: string;
   deadlineAt: string;
   serverNow: string;
   unrecognizedRemaining: number;
@@ -74,8 +88,15 @@ const OUTCOME_BADGE: Record<string, { text: string; cls: string }> = {
   unrecognised: { text: "Answer not recognised", cls: "miss" },
 };
 
+/** Headline for an empty dig, by outcome. */
+const MISS_TITLE: Record<string, string> = {
+  pass: "You passed",
+  timeout: "Time’s up",
+  unrecognised: "Not recognised",
+};
+
 /** E49: one shared network-failure message for any failed fetch. Requests
- *  abort after 15 s so a hung connection can never freeze the UI — the
+ *  abort after 15 s so a hung connection can never freeze the UI: the
  *  player gets the standard retry message and can try again. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Json = any;
@@ -97,7 +118,7 @@ async function postJson(url: string, body?: unknown): Promise<Json | null> {
   }
 }
 
-/** E49 retry: one silent retry for network failures only — every attempt
+/** E49 retry: one silent retry for network failures only. Every attempt
  *  mutation is idempotent via its requestId, so replaying it is safe. A
  *  flaky mobile connection shouldn't cost a round. */
 async function postJsonRetry(url: string, body: unknown): Promise<Json | null> {
@@ -109,7 +130,6 @@ async function postJsonRetry(url: string, body: unknown): Promise<Json | null> {
   return first;
 }
 
-
 /** Short-lived per-round draft key (optional local convenience only). */
 function draftKey(attemptId: string, ordinal: number): string {
   return `dk_draft:${attemptId}:${ordinal}`;
@@ -120,12 +140,18 @@ function newRequestId(): string {
     ? crypto.randomUUID()
     : Math.random().toString(36).slice(2);
 }
-function fmtLocal(iso: string): string {
-  return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** Animated count-up for the score display. */
-function useCountUp(value: number): number {
+function fmtDate(iso: string): string {
+  const d = new Date(`${iso}T12:00:00Z`);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString([], { day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+/** Animated count-up. `delayMs` holds the old value until the dig lands. */
+function useCountUp(value: number, delayMs = 0, dur = 450): number {
   const [shown, setShown] = useState(value);
   const prev = useRef(value);
   useEffect(() => {
@@ -133,24 +159,26 @@ function useCountUp(value: number): number {
     const to = value;
     prev.current = value;
     if (from === to) return;
-    const reduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
+    if (prefersReducedMotion()) {
       setShown(to);
       return;
     }
-    const start = performance.now();
-    const dur = 450;
     let raf = 0;
-    const step = (t: number) => {
-      const k = Math.min(1, (t - start) / dur);
-      setShown(Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))));
-      if (k < 1) raf = requestAnimationFrame(step);
+    const timer = setTimeout(() => {
+      const start = performance.now();
+      const step = (t: number) => {
+        const k = Math.min(1, (t - start) / dur);
+        setShown(Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))));
+        if (k < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    }, delayMs);
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(raf);
+      setShown(to);
     };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [value]);
+  }, [value, delayMs, dur]);
   return shown;
 }
 
@@ -166,7 +194,7 @@ function TimerRing({ msLeft, totalMs }: { msLeft: number; totalMs: number }) {
       <svg width="56" height="56" viewBox="0 0 56 56">
         <circle cx="28" cy="28" r={r} fill="none" stroke="rgba(255,255,255,0.09)" strokeWidth="5" />
         <circle
-          cx="28" cy="28" r={r} fill="none" stroke={color} strokeWidth={urgent ? 7 : 5} strokeLinecap="round"
+          cx="28" cy="28" r={r} fill="none" stroke={color} strokeWidth={urgent ? 7 : 5} strokeLinecap="butt"
           strokeDasharray={c} strokeDashoffset={c * (1 - frac)}
           style={{ transition: "stroke-dashoffset 0.1s linear, stroke 0.4s ease" }}
         />
@@ -176,15 +204,19 @@ function TimerRing({ msLeft, totalMs }: { msLeft: number; totalMs: number }) {
   );
 }
 
+/** Five progress cells: past rounds take their find's tier colour. */
 function Dots({ ordinal, roundsDone }: { ordinal: number; roundsDone: Map<number, string> }) {
   return (
     <div className="dots" aria-hidden="true">
       {Array.from({ length: 5 }, (_, i) => {
         const n = i + 1;
+        const done = roundsDone.get(n);
+        const t = done && done !== "miss" ? tierInfo(done) : undefined;
         return (
           <span
             key={n}
-            className={`dot ${n < ordinal ? (roundsDone.has(n) ? "done" : "miss") : n === ordinal ? "current" : ""}`}
+            className={`dot ${t ? "done" : done ? "miss" : n < ordinal ? "past" : n === ordinal ? "current" : ""}`}
+            style={t ? { background: t.color } : undefined}
           />
         );
       })}
@@ -209,6 +241,7 @@ export default function RarityGame({
     nextReset: string;
     attempt: { id: string; phase: string } | null;
     yesterdayContinue: { attemptId: string; date: string } | null;
+    archive: { utcDate: string; guestState: string }[];
     plus?: boolean;
   } | null>(null);
   const [state, setState] = useState<State | null>(null);
@@ -217,18 +250,44 @@ export default function RarityGame({
   const [pending, setPending] = useState(false);
   const [input, setInput] = useState("");
   const [msLeft, setMsLeft] = useState(0);
+  /* The reveal resolved live in this session plays the dig; a reveal
+   * restored by a reload just shows its find. */
+  const [liveOrdinal, setLiveOrdinal] = useState<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
+  const revealHeadingRef = useRef<HTMLHeadingElement>(null);
   const resolveSent = useRef(false);
   const doneOutcomes = useRef<Map<number, string>>(new Map());
+  const lastHue = useRef(225);
   /* Latest state and applier for the wake-from-sleep resync listener. */
   const stateRef = useRef<State | null>(null);
   const applyStateRef = useRef<(s: State) => void>(() => {});
-  /* Animated score — hoisted above the branch returns so hook order stays stable. */
-  const scoreShown = useCountUp(state && "score" in state ? state.score : 0);
+  const timeoutAction = useRef<() => void>(() => {});
+  const timedOutRound = useRef<string | null>(null);
+  const armedDeadline = state?.phase === "armed" ? state.deadlineAt : null;
+  const serverNow = state?.phase === "armed" ? state.serverNow : null;
+  const armedRound = state?.phase === "armed" ? `${state.attemptId}:${state.ordinal}` : null;
+
+  /* Animated score: hoisted above the branch returns so hook order stays
+   * stable. A live reveal holds the count until the rock breaks. */
+  const liveReveal = state?.phase === "resolved" && liveOrdinal === state.ordinal && !prefersReducedMotion();
+  const revealT = state?.phase === "resolved"
+    ? revealTiming(state.reveal.acceptedAnswer?.tierLabel, state.reveal.outcome === "correct")
+    : null;
+  const scoreShown = useCountUp(
+    state && "score" in state ? state.score : 0,
+    liveReveal && revealT ? revealT.text : 0,
+    600,
+  );
   useEffect(() => {
     stateRef.current = state;
   }, [state]);
+
+  useEffect(() => {
+    if (state?.phase === "resolved" && !window.matchMedia("(pointer: coarse)").matches) {
+      revealHeadingRef.current?.focus({ preventScroll: true });
+    }
+  }, [state?.phase]);
 
   useEffect(() => {
     (async () => {
@@ -243,20 +302,13 @@ export default function RarityGame({
         setView("unavailable");
         return;
       }
-      setStatus({ puzzle: data.puzzle, streaks: data.streaks, nextReset: data.nextReset, attempt: data.attempt, yesterdayContinue: data.yesterdayContinue ?? null, plus: data.plus === true });
-      // Archive pages never hijack today's ranked attempt — that attempt
+      setStatus({ puzzle: data.puzzle, streaks: data.streaks, nextReset: data.nextReset, attempt: data.attempt, yesterdayContinue: data.yesterdayContinue ?? null, archive: data.archive ?? [], plus: data.plus === true });
+      // Archive pages never hijack today's ranked attempt: that attempt
       // belongs to the daily screen; the archive shows its own ready card.
       if (!archiveMode && data.attempt && data.attempt.phase !== "expired") {
         const s = await postJson(`/api/attempt/${data.attempt.id}/state`);
         if (s && s.ok) {
-          const st = s.state as State;
-          if (st.phase === "armed") {
-            // Reload mid-round: restore any locally saved draft.
-            let saved = "";
-            try { saved = window.localStorage.getItem(draftKey(st.attemptId, st.ordinal)) ?? ""; } catch { /* storage unavailable */ }
-            setInput(saved);
-          }
-          setState(st);
+          applyStateRef.current(s.state as State);
           setView("playing");
           return;
         }
@@ -268,7 +320,7 @@ export default function RarityGame({
   /* Daily rollover on the ready screen: a tab left open across 00:00 UTC
    * should show the new daily by itself. Timers freeze in background tabs,
    * so the focus/visibility listener catches that case too. Never fires
-   * mid-attempt — the finish window (E26) owns that boundary. */
+   * mid-attempt: the finish window (E26) owns that boundary. */
   useEffect(() => {
     if (archiveMode) return; // an archive page doesn't change at 00:00 UTC
     if (view !== "ready" && view !== "unavailable") return;
@@ -288,20 +340,26 @@ export default function RarityGame({
     };
   }, [view, status, archiveMode]);
 
-  const applyState = (next: State) => {
+  const applyState = (next: State, animateFind = false) => {
     setState(next);
     stateRef.current = next;
     if (next.phase === "resolved") {
       const o = next.reveal.outcome;
-      doneOutcomes.current.set(next.ordinal, o);
-      if (o === "correct") setNoticeGood(true);
+      doneOutcomes.current.set(next.ordinal, o === "correct" ? (next.reveal.acceptedAnswer?.tierLabel ?? "Common") : "miss");
+      // A stale "not recognised" warning must not linger under the reveal.
+      setNotice("");
+      setNoticeGood(false);
       setInput("");
-      // Light haptic punctuation: a tick for a find, a flourish for a Top find.
-      if (o === "correct" && typeof navigator !== "undefined" && "vibrate" in navigator) {
+      // Haptic punctuation timed to the strike: a tick for a find, a
+      // flourish for the deep ones.
+      if (animateFind && o === "correct" && typeof navigator !== "undefined" && "vibrate" in navigator) {
         const tier = next.reveal.acceptedAnswer?.tierLabel;
-        try {
-          navigator.vibrate?.(tier === "Top find" ? [24, 40, 24, 40, 36] : tier === "Deep cut" ? [20, 30, 20] : 16);
-        } catch { /* haptics unavailable */ }
+        const t = revealTiming(tier, true);
+        setTimeout(() => {
+          try {
+            navigator.vibrate?.(tier === "Top find" ? [24, 40, 24, 40, 36] : tier === "Deep cut" ? [20, 30, 20] : 16);
+          } catch { /* haptics unavailable */ }
+        }, prefersReducedMotion() ? 0 : t.impact);
       }
       try { window.localStorage.removeItem(draftKey(next.attemptId, next.ordinal)); } catch { /* storage unavailable */ }
     }
@@ -315,7 +373,7 @@ export default function RarityGame({
     }
     if (next.phase === "armed") {
       // Draft restore (handoff-optional): typed text survives a reload and is
-      // never required for scoring — the server holds the authoritative state.
+      // never required for scoring; the server holds the authoritative state.
       let saved = "";
       try { saved = window.localStorage.getItem(draftKey(next.attemptId, next.ordinal)) ?? ""; } catch { /* storage unavailable */ }
       setInput(saved);
@@ -344,6 +402,10 @@ export default function RarityGame({
       if (data?.code === "unavailable") setView("unavailable");
       return;
     }
+    if (replay && stateRef.current?.attemptId !== data.state.attemptId) {
+      doneOutcomes.current.clear();
+      setLiveOrdinal(null);
+    }
     applyState(data.state as State);
     setView("playing");
   }, [date, archiveMode]);
@@ -369,18 +431,19 @@ export default function RarityGame({
       const data = await sendResolve(action, value, candidateToken);
       if (!data) return;
       if (data.ok) {
-        applyState(data.state);
+        if (data.state?.phase === "resolved") setLiveOrdinal(data.state.ordinal);
+        applyState(data.state, true);
         return;
       }
       // A near-match suggestion always requires an explicit Confirm or Edit
       // within the round deadline (answers doc commitment 1; E50: no global
-      // Enter shortcut — the focused control decides).
+      // Enter shortcut, the focused control decides).
       if (data.code === "suggestion" && data.state?.suggestion) {
         setNotice("");
         setNoticeGood(false);
         setState(data.state);
         // Desktop: put Enter on Confirm. Touch: keep the input focused so the
-        // keyboard stays open and "Edit" is one tap away — the Confirm button
+        // keyboard stays open and "Edit" is one tap away; the Confirm button
         // is still right there to tap.
         if (typeof window !== "undefined" && !window.matchMedia("(pointer: coarse)").matches) {
           setTimeout(() => confirmRef.current?.focus(), 0);
@@ -393,6 +456,12 @@ export default function RarityGame({
     },
     [state, sendResolve],
   );
+
+  timeoutAction.current = () => {
+    if (pending || resolveSent.current || !armedRound || timedOutRound.current === armedRound) return;
+    timedOutRound.current = armedRound;
+    void resolve("submit");
+  };
 
   const advance = useCallback(async () => {
     if (!state || state.phase !== "resolved") return;
@@ -417,39 +486,37 @@ export default function RarityGame({
     }
   }, [state]);
 
-  /* Local timer display; the server deadline is authoritative. */
+  /* Anchor once per server response. Pending requests must not rewind the clock. */
   useEffect(() => {
-    if (state?.phase !== "armed") return;
-    const skew = Date.now() - new Date(state.serverNow).getTime();
+    if (!armedDeadline || !serverNow) return;
+    const duration = Date.parse(armedDeadline) - Date.parse(serverNow);
+    const received = performance.now();
     const tick = () => {
-      const left = new Date(state.deadlineAt).getTime() - (Date.now() - skew);
+      const left = duration - (performance.now() - received);
       setMsLeft(left);
-      if (left <= -300 && !resolveSent.current && !pending) {
-        // Never auto-submit typed text; let the server finalise the expiry.
-        void resolve("submit");
-      }
+      if (left <= -300) timeoutAction.current();
     };
     tick();
     const id = setInterval(tick, 100);
     return () => clearInterval(id);
-  }, [state?.phase, state?.phase === "armed" ? state.deadlineAt : "", resolve, pending]);
+  }, [armedDeadline, serverNow]);
 
   /* Wake-from-sleep resync: phones freeze timers and tab switching loses
    * clock sync, so when the tab becomes visible again while a round is
    * armed, re-read authoritative state. The server may have finalised a
-   * timeout while we were away — the player lands straight on the reveal
+   * timeout while we were away: the player lands straight on the reveal
    * instead of staring at a stale ring. Typed input is never clobbered. */
   useEffect(() => {
     if (view !== "playing") return;
     const sync = () => {
       if (document.visibilityState !== "visible") return;
       const st = stateRef.current;
-      if (!st || st.phase !== "armed") return;
+      if (!st || st.phase !== "armed" || resolveSent.current) return;
       void (async () => {
         const d = await postJson(`/api/attempt/${st.attemptId}/state`);
-        if (d && d.ok) {
+        if (d?.ok && stateRef.current === st && !resolveSent.current) {
           const next = d.state as State;
-          if (next.phase === "armed") {
+          if (next.phase === "armed" && next.ordinal === st.ordinal) {
             // Refresh clock/deadline only; keep the local draft and suggestion.
             setState({ ...next, suggestion: st.suggestion });
           } else {
@@ -471,6 +538,9 @@ export default function RarityGame({
   useEffect(() => {
     if (view !== "ready") return;
     const h = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      // Enter on a focused link or button does that control's job instead.
+      if (target && target.closest("a, button, summary, input")) return;
       if (e.key === "Enter" && !pending && !e.isComposing) {
         e.preventDefault();
         void start();
@@ -483,6 +553,8 @@ export default function RarityGame({
   useEffect(() => {
     if (state?.phase !== "resolved") return;
     const h = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("a, button, summary")) return;
       if (e.key === "Enter" && !pending && !e.isComposing) {
         e.preventDefault();
         void advance();
@@ -492,17 +564,17 @@ export default function RarityGame({
     return () => window.removeEventListener("keydown", h);
   }, [state?.phase, advance, pending]);
 
-  if (view === "loading") return <div className="skeleton" aria-label="Loading" />;
+  if (view === "loading") return <LoadingCard label="Loading today's puzzle…" />;
 
   if (view === "error") {
     return (
-      <div className="card" role="status">
+      <div className="card screen-in" role="status">
         <HeroArt size={62} tone="dim" className="hero-art-card" />
         <h1>Couldn&rsquo;t connect</h1>
-        <p>The server didn&rsquo;t answer. Your progress is safe — retry when you&rsquo;re back online.</p>
+        <p>The server didn&rsquo;t answer. Your progress is safe on the server, so nothing is lost. Retry when you&rsquo;re back online.</p>
         <p style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           <button className="primary" onClick={() => window.location.reload()}>Retry</button>
-          <a className="btn" href="/rarity/archive">Browse the archive</a>
+          <a className="btn" href="/rarity/practice">Try practice</a>
         </p>
       </div>
     );
@@ -510,26 +582,30 @@ export default function RarityGame({
 
   if (view === "unavailable") {
     return (
-      <div className="card" role="status">
+      <div className="card screen-in" role="status">
         <HeroArt size={62} tone="dim" className="hero-art-card" />
-        <h1>Today&rsquo;s puzzle isn&rsquo;t available yet</h1>
-        <p>Check back soon, or browse the archive.</p>
-        <p style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <h1>Today&rsquo;s puzzle isn&rsquo;t ready yet</h1>
+        <p>Try three untimed questions, or pick a previous puzzle from the archive.</p>
+        <div className="game-actions">
+          <a className="btn primary" href="/rarity/hunt">Try Relic Hunt</a>
+          <a className="btn" href="/rarity/practice">Try practice</a>
           <a className="btn" href="/rarity/archive">Browse the archive</a>
-          <a className="btn" href="/">Back to home</a>
-        </p>
+        </div>
       </div>
     );
   }
 
   if (view === "ready") {
     // Archive pages describe the archived date (server-supplied), never
-    // today's puzzle — the two can differ, and today may not even exist yet.
+    // today's puzzle: the two can differ, and today may not even exist yet.
     const p = archiveMode ? meta : status!.puzzle;
     const chipDate = archiveMode ? date : status!.puzzle?.date;
+    // First visit on this browser: no streak history and nothing started.
+    const firstRun = !archiveMode && !status!.attempt && status!.streaks.best === 0;
+    const streak = status!.streaks.current;
     return (
-      <div className="hero">
-        <HeroArt size={76} />
+      <div className="hero screen-in">
+        <HeroArt size={76} tone={status?.plus ? "gold" : "cyan"} />
         <span className="puzzle-chip">
           {p ? (
             <>
@@ -546,20 +622,38 @@ export default function RarityGame({
           {archiveMode ? "Rarity archive run" : "Rarity"}
         </h1>
         <p style={{ fontSize: "1.1rem", maxWidth: "34em" }}>
-          Answer five questions. <strong>Rarer correct answers score more</strong> — up to 500 points a day.
+          Five prompts. One correct answer each. <strong>The deeper you dig, the more it scores</strong>: up to 500 points.
         </p>
-        <div className="feature-row">
-          <span className="feature-pill">⏱ 25s per round</span>
-          <span className="feature-pill">✍️ Type it</span>
-          <span className="feature-pill">🔒 No spoilers</span>
-          <span className="feature-pill">✨ Rare finds</span>
-        </div>
-        <p className="muted small">
-          A less obvious answer is worth more. Not sure? Pass. Every answer gets revealed.{" "}
-          <a href="/rarity/how-to-play">How to play</a>
-        </p>
-        <p style={{ margin: "18px 0" }}>
-          <button className="primary" onClick={() => void start()} disabled={pending} style={{ fontSize: "clamp(0.78rem, 4.2vw, 0.95rem)", padding: "14px 24px", maxWidth: "100%" }}>
+
+        {firstRun ? (
+          <section className="card onboard" aria-labelledby="onboard-title">
+            <h2 id="onboard-title">How it works</h2>
+            <ol className="onboard-steps">
+              <li><span className="n" aria-hidden="true">1</span><span>Read the prompt. You have <strong>25 seconds</strong> to type <strong>one</strong> correct answer.</span></li>
+              <li><span className="n" aria-hidden="true">2</span><span>Any correct answer scores. A less obvious one is buried deeper and <strong>scores more</strong>.</span></li>
+              <li><span className="n" aria-hidden="true">3</span><span>Not sure? <strong>Pass</strong>. Every round reveals a great answer either way.</span></li>
+            </ol>
+            <TierLadder compact />
+          </section>
+        ) : (
+          <div className="feature-row">
+            <span className="feature-pill">
+              <PixelSprite sprite={SPRITES.clock} size={13} /> 25s per round
+            </span>
+            <span className="feature-pill">
+              <PixelSprite sprite={SPRITES.pencil} size={13} /> Type it
+            </span>
+            <span className="feature-pill">
+              <PixelSprite sprite={SPRITES.lock} size={13} /> No spoilers
+            </span>
+            <span className="feature-pill">
+              <PixelSprite sprite={SPRITES.gem} size={13} /> Rare finds
+            </span>
+          </div>
+        )}
+
+        <div className="game-actions">
+          <button className="primary" onClick={() => void start()} disabled={pending} style={{ fontSize: "clamp(0.78rem, 4.2vw, 0.95rem)", padding: "16px 26px", maxWidth: "100%" }}>
             {pending
               ? "Loading…"
               : archiveMode
@@ -568,7 +662,8 @@ export default function RarityGame({
                   ? status!.attempt.phase === "completed" ? "View today’s result" : "Continue"
                   : "Start today’s game"}
           </button>
-        </p>
+          {!archiveMode && <a className="btn" href="/rarity/practice">Try practice</a>}
+        </div>
         <p className="announce" aria-live="polite">{notice}</p>
         {!archiveMode && status!.yesterdayContinue && (
           <p style={{ margin: "0 0 12px" }}>
@@ -580,7 +675,7 @@ export default function RarityGame({
                 const s = await postJson(`/api/attempt/${status!.yesterdayContinue!.attemptId}/state`);
                 setPending(false);
                 if (s && s.ok) {
-                  setState(s.state as State);
+                  applyState(s.state as State);
                   setView("playing");
                 } else {
                   setNotice(s?.message ?? "Couldn't connect. Try again.");
@@ -589,50 +684,51 @@ export default function RarityGame({
               }}
               disabled={pending}
             >
-              Continue yesterday&rsquo;s puzzle (still open for {new Date().getUTCMinutes() < 30 ? "a few more minutes" : "moments"})
+              Finish yesterday&rsquo;s puzzle (it closes at 00:30 UTC)
             </button>
           </p>
         )}
-        <div className="streaks">
-          {!archiveMode && status!.streaks.current > 0 && (
-            <span className="streak-pill">
-              <PixelSprite sprite={SPRITES.flame} size={13} className="streak-sprite" />
-              {status!.streaks.current}-day streak
-            </span>
-          )}
-          {!archiveMode && status!.streaks.best > 0 && (
-            <span className="streak-pill">
-              <PixelSprite sprite={SPRITES.trophy} size={13} className="streak-sprite" />
-              Best: {status!.streaks.best}
-            </span>
-          )}
-        </div>
+        {!archiveMode && (streak > 0 || status!.streaks.best > 0) && (
+          <div className="streaks">
+            {streak > 0 && (
+              <span className="streak-pill">
+                <Flame size={13} className="streak-sprite" />
+                {streak}-day streak: keep it alive
+              </span>
+            )}
+            {status!.streaks.best > 0 && (
+              <span className="streak-pill">
+                <PixelSprite sprite={SPRITES.trophy} size={13} className="streak-sprite" />
+                Best: {status!.streaks.best}
+              </span>
+            )}
+          </div>
+        )}
         {archiveMode ? (
           <p className="muted small">
-            Unranked practice — this run never affects your streak or today’s score.{" "}
+            Unranked practice: this run never affects your streak or today&rsquo;s score.{" "}
             <a href="/rarity/archive">All archive dates</a>
           </p>
         ) : (
           <p className="muted small">
-            Next daily in <Countdown toIso={status!.nextReset} compact /> — resets 00:00 UTC.
+            New puzzle in <Countdown toIso={status!.nextReset} compact />, at 00:00 UTC.{" "}
+            <a href="/rarity/how-to-play">How to play</a>
           </p>
         )}
       </div>
     );
   }
 
-  if (!state) return <div className="skeleton" aria-label="Loading" />;
+  if (!state) return <LoadingCard label="Loading today's puzzle…" />;
 
   if (state.phase === "expired") {
     return (
-      <div className="card" role="status">
-        <div className="mascot-row" aria-hidden="true">
-          <PixelSprite sprite={SPRITES.missDust} size={40} className="mascot" />
-        </div>
+      <div className="card screen-in" role="status">
+        <HeroArt size={58} tone="dim" className="hero-art-card" />
         <h1>Time expired</h1>
-        <p>This ranked attempt closed before it was finished. It is saved as incomplete.</p>
+        <p>This ranked run closed before it was finished, so it&rsquo;s saved as incomplete. You can still play the date unranked.</p>
         <p style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <a className="btn" href={`/rarity/archive/${state.date}`}>Play it unranked in the archive</a>
+          <a className="btn primary" href={`/rarity/archive/${state.date}`}>Play it unranked</a>
           <a className="btn" href="/rarity">Today&rsquo;s Rarity</a>
         </p>
       </div>
@@ -641,101 +737,125 @@ export default function RarityGame({
 
   if (state.phase === "armed" || state.phase === "resolved") {
     const armed = state.phase === "armed";
-    const hue = armed ? categoryHue(state.prompt.category) : categoryHue("");
+    // The reveal keeps the round's category colour (the reveal DTO has no
+    // category; an empty-string hue used to tint it red).
+    if (armed) lastHue.current = categoryHue(state.prompt.category);
+    const hue = lastHue.current;
     const r = armed ? null : state.reveal;
-    const badge = r ? OUTCOME_BADGE[r.outcome] : null;
+    const found = r?.outcome === "correct";
     const tier = r?.acceptedAnswer?.tierLabel;
-    const tierStyle = tier ? TIER_ACCENTS[tier] : undefined;
+    const info = tierInfo(tier);
     const isTop = tier === "Top find";
-    const shake = r && r.outcome === "correct"
+    const instant = !liveReveal;
+    const timing = revealTiming(tier, found);
+    const shake = !instant && found
       ? isTop ? "shake-hard" : tier === "Deep cut" ? "shake-soft" : ""
       : "";
-    const ts = r && r.outcome === "correct" ? tierSprite(tier) : null;
     const totalMs = armed
-      ? Math.round(new Date(state.deadlineAt).getTime() - new Date(state.serverNow).getTime())
+      ? Date.parse(state.deadlineAt) - Date.parse(state.openedAt ?? state.serverNow)
       : 0;
     const tab = armed ? undefined : -1; // hidden dock controls leave the tab order
+    const triesUsed = armed ? 3 - state.unrecognizedRemaining : 0;
     return (
-      <div className={`card${shake ? ` ${shake}` : ""}`} style={{ ["--accent-h" as string]: hue }}>
+      <div
+        className={`card${shake ? ` ${shake}` : ""}`}
+        style={{
+          ["--accent-h" as string]: hue,
+          ["--t-impact" as string]: instant ? "0ms" : `${timing.impact}ms`,
+          ["--t-text" as string]: instant ? "0ms" : `${timing.text}ms`,
+        }}
+      >
         <div className="round-head">
           <div className="round-meta">
             <span className="badge cat">Round {state.ordinal} of 5</span>
             {armed ? (
               <span className="badge tier">{state.prompt.category}</span>
+            ) : found && tier ? (
+              <TierBadge tier={tier} />
             ) : (
-              <span className={`badge ${badge!.cls}`}>{badge!.text}</span>
+              <span className={`badge ${OUTCOME_BADGE[r!.outcome]!.cls}`}>{OUTCOME_BADGE[r!.outcome]!.text}</span>
             )}
           </div>
-          <div className="round-score" key={`score-${state.score}`}>
+          <div className="round-score" key={`score-${state.score}`} aria-label={`Score: ${state.score} points`}>
             <PixelSprite sprite={SPRITES.pick} size={16} className="score-sprite" />
-            {scoreShown}<span className="muted" style={{ fontWeight: 400 }}> pts</span>
+            <span aria-hidden="true">{scoreShown}</span><span className="pts" aria-hidden="true">pts</span>
           </div>
         </div>
         <Dots ordinal={state.ordinal} roundsDone={doneOutcomes.current} />
         {/* Chase meter: progress toward the 500-point day (decorative). */}
         <div className="score-meter" aria-hidden="true">
-          <span style={{ width: `${Math.min(100, state.score / 5)}%` }} />
+          <span style={{ transform: `scaleX(${Math.min(1, scoreShown / 500)})` }} />
         </div>
         {armed && (
           <div className="timerwrap">
             <TimerRing msLeft={msLeft} totalMs={totalMs} />
-            <span className="muted small">
-              {state.unrecognizedRemaining} unrecognised {state.unrecognizedRemaining === 1 ? "entry" : "entries"} left before your next entry is final
-            </span>
+            {triesUsed > 0 ? (
+              <span className="tries" aria-label={`${state.unrecognizedRemaining} unrecognised ${state.unrecognizedRemaining === 1 ? "entry" : "entries"} left before your next entry is final`}>
+                {Array.from({ length: 3 }, (_, i) => (
+                  <i key={i} className={i < triesUsed ? "used" : ""} aria-hidden="true" />
+                ))}
+                <span aria-hidden="true">
+                  {state.unrecognizedRemaining > 0
+                    ? `${state.unrecognizedRemaining} more ${state.unrecognizedRemaining === 1 ? "try" : "tries"}`
+                    : "Next entry is final"}
+                </span>
+              </span>
+            ) : (
+              <span className="muted small">One answer. Rarer scores more.</span>
+            )}
           </div>
         )}
         {armed ? (
           <div className="prompt-block" key={`round-${state.ordinal}`}>
-            <h2>{state.prompt.text}</h2>
-            <p className="muted small">{state.prompt.scope}</p>
+            <h1 id="round-prompt">{state.prompt.text}</h1>
+            <p className="muted small" id="round-scope">{state.prompt.scope}</p>
           </div>
         ) : (
           <>
             <div
-              className={`reveal-card${isTop ? " topfind" : ""}`}
+              className={`reveal-card${found ? " tiered" : " miss-card"}${isTop ? " topfind" : ""}${(info?.depth ?? 0) >= 4 ? " d4" : ""}`}
               key={`reveal-${state.ordinal}`}
-              style={tierStyle ? { ["--accent-h" as string]: categoryHue("") } : undefined}
+              style={{ "--tier": info?.color ?? "#475569", "--tier-light": info?.light ?? "#e2e8f0" } as React.CSSProperties}
             >
-              <RevealFx tier={tier} correct={r!.outcome === "correct"} seed={`${state.attemptId}:${state.ordinal}`} />
+              <DigScene tier={tier} correct={found} seed={`${state.attemptId}:${state.ordinal}`} instant={instant} />
               {r!.acceptedAnswer ? (
-                <>
+                <div className="reveal-text">
                   <div className="reveal-head">
-                    {ts && (
-                      <PixelSprite
-                        sprite={SPRITES[ts.sprite]}
-                        size={ts.size}
-                        palette={ts.palette}
-                        className={`reveal-sprite${isTop ? " bob" : ""}`}
-                      />
-                    )}
-                    <span className="reveal-name">{r!.acceptedAnswer.canonical}</span>
+                    <h1 className="reveal-name" tabIndex={-1} ref={revealHeadingRef}>{r!.acceptedAnswer.canonical}</h1>
                     {r!.points > 0 && <span className="points-fly">+{r!.points}</span>}
                   </div>
-                  <p style={{ margin: "2px 0 8px" }}>
-                    <span className="badge tier" style={tierStyle ? { background: tierStyle, border: "none" } : undefined}>
-                      {r!.acceptedAnswer.tierLabel}
-                    </span>
+                  <div className="reveal-tags">
+                    <TierBadge tier={r!.acceptedAnswer.tierLabel} />
                     {(tier === "Deep cut" || tier === "Top find") && (
                       <span className="collect-chip">
                         <PixelSprite sprite={SPRITES.chest} size={12} /> Collected
                       </span>
                     )}
-                  </p>
-                  {r!.acceptedAnswer.explanation && <p className="muted small" style={{ margin: 0 }}>{r!.acceptedAnswer.explanation}</p>}
-                </>
-              ) : (
-                <>
-                  <p style={{ fontWeight: 700, margin: "0 0 6px" }}>No accepted answer locked</p>
-                  {r!.exampleOnMiss && (
-                    <p style={{ margin: 0 }}>
-                      A valid answer was <strong>{r!.exampleOnMiss}</strong>
+                  </div>
+                  <DepthGauge tier={tier} />
+                  {info && (
+                    <p className="depth-label">
+                      Depth {info.depth} of 5: {info.layer}
                     </p>
                   )}
-                  {r!.unrecognizedMessage && <p className="muted small" style={{ marginBottom: 0 }}>{r!.unrecognizedMessage}</p>}
-                </>
+                  {r!.acceptedAnswer.explanation && (
+                    <p className="muted small reveal-fact">{r!.acceptedAnswer.explanation}</p>
+                  )}
+                </div>
+              ) : (
+                <div className="reveal-text">
+                  <h1 className="reveal-name" tabIndex={-1} ref={revealHeadingRef}>{MISS_TITLE[r!.outcome] ?? "No find"}</h1>
+                  <p className="muted small">No accepted answer locked.</p>
+                  {r!.exampleOnMiss && (
+                    <p>
+                      You could have dug up <strong>{r!.exampleOnMiss}</strong>.
+                    </p>
+                  )}
+                  {r!.unrecognizedMessage && <p className="muted small">{r!.unrecognizedMessage}</p>}
+                </div>
               )}
             </div>
-            <p className="announce" aria-live="polite">{r!.unrecognizedMessage ?? notice}</p>
+            <p className="announce" aria-live="polite">{notice || r!.unrecognizedMessage}</p>
             <button className="primary" disabled={pending} onClick={advance} style={{ width: "100%", fontSize: "1rem" }}>
               {state.isLast ? "View results →" : "Next →"}
             </button>
@@ -744,11 +864,16 @@ export default function RarityGame({
 
         {/* Persistent answer dock: stays mounted for the whole attempt so the
          * mobile keyboard never closes between rounds; only visually hidden
-         * while the reveal is up (clip-path, not display:none — focus must
-         * survive). Focusable controls inside leave the tab order when hidden. */}
+         * while the reveal is up (clip-path, not display:none, so focus
+         * survives). Focusable controls inside leave the tab order when hidden. */}
         <div className={`answer-dock${armed ? "" : " dock-hidden"}`}>
           <label htmlFor="answer" className="small muted">
-            <PixelSprite sprite={SPRITES.pick} size={14} className={`dock-mascot${armed && input.trim() ? " typing" : ""}`} /> Your answer
+            <PixelSprite
+              sprite={SPRITES.pick}
+              size={14}
+              className={`dock-mascot${armed && pending ? " winding" : armed && input.trim() ? " typing" : ""}`}
+            />{" "}
+            Your answer
           </label>
           <input
             id="answer"
@@ -762,9 +887,11 @@ export default function RarityGame({
             maxLength={140}
             placeholder="Type your answer"
             value={input}
+            tabIndex={tab}
+            aria-describedby={armed ? "round-prompt round-scope" : undefined}
             onChange={(e) => {
               setInput(e.target.value);
-              // Optional local draft — convenience only, never required for scoring.
+              // Optional local draft: convenience only, never required for scoring.
               if (state.phase === "armed") {
                 try { window.localStorage.setItem(draftKey(state.attemptId, state.ordinal), e.target.value); } catch { /* storage unavailable */ }
               }
@@ -776,7 +903,7 @@ export default function RarityGame({
                 e.preventDefault();
                 // Only submits while a round is armed (the dock is hidden but
                 // still focused during a reveal). Empty lock is never an
-                // intentional skip — Pass exists for that.
+                // intentional skip: Pass exists for that.
                 if (armed && input.trim()) void resolve("submit", input);
               }
             }}
@@ -786,6 +913,9 @@ export default function RarityGame({
             <kbd>Enter</kbd> locks · Pass to skip
           </p>
           <p className={`announce${noticeGood ? " good" : ""}`} aria-live="assertive">{notice}</p>
+          {armed && notice && msLeft <= 0 && (
+            <button className="secondary" type="button" disabled={pending} onClick={() => resolve("submit")}>Check round result</button>
+          )}
           {armed && state.suggestion && (
             <div className="suggest-box">
               <p style={{ margin: "0 0 8px" }}>
@@ -810,7 +940,9 @@ export default function RarityGame({
             </div>
           )}
           <div style={{ display: "flex", gap: 12, marginTop: 14 }}>
-            <button className="primary" disabled={pending || !input.trim()} onClick={() => resolve("submit", input)} tabIndex={tab}>Lock answer</button>
+            <button className="primary" disabled={pending || !input.trim()} onClick={() => resolve("submit", input)} tabIndex={tab} style={{ flex: 1 }}>
+              {pending && armed ? "Digging…" : "Lock answer"}
+            </button>
             <button className="secondary" disabled={pending} onClick={() => resolve("pass")} tabIndex={tab}>Pass</button>
           </div>
         </div>
@@ -819,11 +951,12 @@ export default function RarityGame({
   }
 
   /* Completed: recap */
-  const recap = state.recap;
   return (
     <Recap
-      recap={recap}
+      recap={state.recap}
       attemptId={state.attemptId}
+      nextArchiveDate={status?.archive.find((entry) => entry.utcDate !== state.recap.date && ["none", "expired"].includes(entry.guestState))?.utcDate}
+      plus={status?.plus === true}
       practiceAgain={archiveMode && status?.plus === true}
       onPracticeAgain={() => void start(true)}
       pending={pending}
@@ -834,12 +967,16 @@ export default function RarityGame({
 function Recap({
   recap,
   attemptId,
+  nextArchiveDate,
+  plus,
   practiceAgain,
   onPracticeAgain,
   pending,
 }: {
   recap: Recap;
   attemptId: string;
+  nextArchiveDate?: string;
+  plus: boolean;
   practiceAgain?: boolean;
   onPracticeAgain?: () => void;
   pending?: boolean;
@@ -848,106 +985,185 @@ function Recap({
   const [shareText, setShareText] = useState<string | null>(null);
   const [comparison, setComparison] = useState(false);
   const [shareMsg, setShareMsg] = useState("");
+  const [sharing, setSharing] = useState(false);
   const [reportFor, setReportFor] = useState<number | null>(null);
-  const total = useCountUp(recap.total);
-  /* Medal art scales with the result; a big day gets the full celebration. */
-  const medal =
-    recap.total >= 400 ? SPRITES.crown
-    : recap.total >= 300 ? SPRITES.trophy
-    : recap.total >= 150 ? SPRITES.gem
-    : SPRITES.dust;
-  const medalSize = recap.total >= 400 ? 40 : recap.total >= 300 ? 36 : recap.total >= 150 ? 30 : 26;
-  const celebrate = recap.total >= 300 || (recap.rounds.length === 5 && recap.rounds.every((r) => r.outcome === "correct"));
-  /* Perfect run: all five rounds found a valid answer — a run-based moment,
-   * deliberately distinct from multi-day streak milestones (E55). */
-  const perfect = recap.rounds.length === 5 && recap.rounds.every((r) => r.outcome === "correct");
+  const [chest, setChest] = useState<number | null>(null);
+  const recapHeadingRef = useRef<HTMLHeadingElement>(null);
+  // The total counts up after the haul has landed.
+  const total = useCountUp(recap.total, 0, 1100);
+  const daily = recap.mode !== "archive";
+  const allFound = recap.rounds.length === 5 && recap.rounds.every((r) => r.outcome === "correct");
+  const perfect = recap.total === 500;
+  const celebrate = recap.total >= 300 || allFound;
+  const milestone = daily && [3, 7, 14, 30, 50, 100, 365].includes(recap.currentStreak);
+
+  useEffect(() => {
+    recapHeadingRef.current?.focus({ preventScroll: true });
+  }, [attemptId]);
+
+  useEffect(() => {
+    // Collection size for the come-back panel (private to this guest).
+    void postJson("/api/collection").then((d) => {
+      if (d && d.ok && Array.isArray(d.items)) setChest(d.items.length);
+    });
+  }, []);
 
   const createShare = async () => {
-    const res = await fetch(`/api/attempt/${attemptId}/share`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ comparison }),
-    });
-    const data = await res.json();
-    if (data.ok) {
-      setShareUrl(data.url);
-      setShareText(data.text);
-      setShareMsg("Share link created.");
-      const nav = navigator as Navigator & { share?: (d: { text: string }) => Promise<void> };
-      if (nav.share) {
-        await nav.share({ text: data.text }).catch(() => {});
-      }
-    } else {
-      setShareMsg(data.message ?? "Could not create the link.");
+    setSharing(true);
+    const data = await postJson(`/api/attempt/${attemptId}/share`, { comparison });
+    setSharing(false);
+    if (!data || !data.ok) {
+      setShareMsg(data?.message ?? "Couldn't create the link. Try again.");
+      return;
     }
+    setShareUrl(data.url);
+    setShareText(data.text);
+    const nav = navigator as Navigator & { share?: (d: { text: string }) => Promise<void> };
+    if (typeof nav.share === "function") {
+      setShareMsg("Share link created.");
+      // A dismissed share sheet is not an error; the copy button stays.
+      await nav.share({ text: data.text }).catch(() => {});
+      return;
+    }
+    const copied = await navigator.clipboard?.writeText(data.text).then(() => true, () => false);
+    setShareMsg(copied ? "Share link created. Result copied, paste it anywhere." : "Share link created.");
   };
   const copyShare = async () => {
     if (!shareText) return;
-    await navigator.clipboard.writeText(shareText).then(
-      () => setShareMsg("Copied result."),
-      () => setShareMsg("Copy failed — select the text manually."),
-    );
+    const ok = await navigator.clipboard?.writeText(shareText).then(() => true, () => false);
+    setShareMsg(ok ? "Copied result." : "Copy failed. Select the text below instead.");
   };
 
   return (
-    <div>
-      <div className={`card${celebrate ? " celebrate" : ""}`}>
-        {celebrate && <RevealFx tier="Top find" correct seed={`recap:${recap.date}:${recap.displayNumber}`} />}
-        <p className="muted small" style={{ marginBottom: 4 }}>
-          Rarity #{recap.displayNumber} · {recap.date} · {recap.mode === "archive" ? "Archive (unranked)" : "Daily"}
-        </p>
-        <div className="total-medal-row" aria-hidden="true">
-          <PixelSprite sprite={medal} size={medalSize} className="total-medal bob" />
+    <div className="screen-in">
+      <div className={`card recap-hero${celebrate ? " celebrate" : ""}`}>
+        {/* Big day: a gold shower once the haul has landed. */}
+        {celebrate && <RevealFx tier="Top find" correct seed={`recap:${recap.date}:${recap.displayNumber}`} delayMs={950} />}
+        <h1 className="recap-kicker" tabIndex={-1} ref={recapHeadingRef}>
+          Rarity #{recap.displayNumber} · {fmtDate(recap.date)} · {daily ? "Daily" : "Archive (unranked)"}
+        </h1>
+        <div
+          className="haul"
+          role="img"
+          aria-label={`Your haul: ${recap.rounds.map((r) => (r.outcome === "correct" ? (r.tierLabel ?? "Found") : "no find")).join(", ")}`}
+        >
+          {recap.rounds.map((r, i) => {
+            const t = r.outcome === "correct" ? tierInfo(r.tierLabel) : undefined;
+            return (
+              <span
+                key={r.ordinal}
+                className={`haul-slot${t ? " found" : ""}`}
+                style={{ "--tier": t?.color ?? "#475569", "--i": i } as React.CSSProperties}
+              >
+                <span className="haul-n" aria-hidden="true">{r.ordinal}</span>
+                <TierArt tier={r.tierLabel} miss={!t} size={t ? 30 : 26} />
+              </span>
+            );
+          })}
         </div>
         <div className="total-hero grad-text">{total}</div>
         <div className="total-sub">out of 500</div>
-        {perfect && (
-          <p className="perfect-badge">
-            <PixelSprite sprite={SPRITES.crown} size={14} /> Perfect run!
+        <p className="day-title">{dayTitle(recap.total)}</p>
+        {allFound && (
+          <p className="perfect-badge" style={{ marginLeft: 8 }}>
+            <PixelSprite sprite={perfect ? SPRITES.crown : SPRITES.spark} size={14} />
+            {perfect ? "Perfect run!" : "All five answers accepted"}
           </p>
         )}
         {recap.rarest && (
-          <p style={{ marginTop: 14 }}>
-            Your rarest find:{" "}
-            <PixelSprite sprite={SPRITES.crown} size={16} className="streak-sprite" />{" "}
-            <strong>{recap.rarest.canonical}</strong>{" "}
-            <span className="badge tier">{recap.rarest.tierLabel}</span>
+          <p className="rarest-line">
+            <span>Your rarest find:</span>
+            <strong>{recap.rarest.canonical}</strong>
+            <TierBadge tier={recap.rarest.tierLabel} withArt />
           </p>
         )}
-        <div className="streaks">
-          <span className="streak-pill">
-            <PixelSprite sprite={SPRITES.flame} size={13} className="streak-sprite" />
-            Current streak {recap.currentStreak}
-          </span>
-          <span className="streak-pill">
-            <PixelSprite sprite={SPRITES.trophy} size={13} className="streak-sprite" />
-            Best {recap.bestStreak}
-          </span>
-          <span className="streak-pill">
-            <PixelSprite sprite={SPRITES.spark} size={13} className="streak-sprite" />
-            Next daily <Countdown toIso={recap.nextReset} compact />
-          </span>
-        </div>
         {recap.correction && (
           <p className="muted small" role="note" style={{ marginTop: 10 }}>
             <strong>Correction{recap.correction.date ? ` (${recap.correction.date})` : ""}:</strong>{" "}
             {recap.correction.note}
           </p>
         )}
+
+        {daily ? (
+          <>
+            {milestone && (
+              <p className="perfect-badge" style={{ marginTop: 12 }}>
+                <Flame size={12} /> {recap.currentStreak}-day streak!
+              </p>
+            )}
+            <div className="comeback" aria-label="Come back tomorrow">
+              <div className="cb-cell">
+                <PixelSprite sprite={SPRITES.clock} size={18} />
+                <span className="cb-big"><Countdown toIso={recap.nextReset} /></span>
+                <span className="cb-label">next puzzle</span>
+              </div>
+              <div className={`cb-cell${recap.currentStreak > 1 ? " hot" : ""}`}>
+                <Flame size={16} />
+                <span className="cb-big"><span className="streak-up">{recap.currentStreak}</span></span>
+                <span className="cb-label">day streak</span>
+                {recap.bestStreak > recap.currentStreak && <span className="cb-label">best {recap.bestStreak}</span>}
+              </div>
+              <a className="cb-cell" href="/rarity/collection" style={{ textDecoration: "none", color: "inherit" }}>
+                <PixelSprite sprite={chest ? SPRITES.chestOpen : SPRITES.chest} size={20} />
+                <span className="cb-big">{chest ?? "–"}</span>
+                <span className="cb-label">{chest === 1 ? "find" : "finds"} in your chest</span>
+              </a>
+            </div>
+          </>
+        ) : (
+          <p className="muted small" style={{ marginTop: 14 }}>
+            Unranked practice: it never touches your streak or today&rsquo;s score.
+          </p>
+        )}
         {practiceAgain && (
           <p style={{ marginTop: 14 }}>
             <button className="primary" onClick={onPracticeAgain} disabled={pending}>
               <PixelSprite sprite={SPRITES.spark} size={13} className="streak-sprite" /> Practice again
-            </button>{" "}
-            <span className="muted small">Unranked — it never touches your streak.</span>
+            </button>
           </p>
         )}
-        {recap.mode === "archive" && !practiceAgain && (
-          <p className="muted small" style={{ marginTop: 14 }}>
-            Each archive date is a single unranked replay on Free.{" "}
-            <a href="/plus">Deep Pick+ members practice unlimited.</a>
+        {!daily && !practiceAgain && (
+          <p className="plus-nudge">
+            <PixelSprite sprite={SPRITES.lock} size={14} />
+            <span>Free plays each archive date once. <a href="/plus">Deep Pick+ replays any date, any time.</a></span>
           </p>
         )}
+        <div className="game-actions">
+          {nextArchiveDate && <a className="btn" href={`/rarity/archive/${nextArchiveDate}`}>Play another puzzle</a>}
+          <a className="btn" href="/rarity/hunt">Relic Hunt</a>
+          <a className="btn" href="/rarity/duel">Two-player duel</a>
+          <a className="btn" href="/rarity/practice">Practice dig</a>
+        </div>
+      </div>
+
+      <section className="card" aria-labelledby="share-title">
+        <h2 id="share-title" style={{ marginTop: 0 }}>Share your dig</h2>
+        <p className="muted small">Your score and five tier squares. Never the prompts or your answers.</p>
+        <label className="small" style={{ display: "flex", gap: 10, alignItems: "center" }}>
+          <input
+            type="checkbox"
+            checked={comparison}
+            onChange={(e) => setComparison(e.target.checked)}
+          />
+          Let friends compare round by round after they finish this puzzle
+        </label>
+        <div className="share-actions">
+          <button className="primary" onClick={createShare} disabled={sharing}>
+            {sharing ? "Creating link…" : "Share result"}
+          </button>
+          {shareText && <button className="secondary" onClick={copyShare}>Copy result</button>}
+        </div>
+        <p className="announce good" aria-live="polite">{shareMsg}</p>
+        {shareText && <pre className="share-preview" aria-label="Share text">{shareText}</pre>}
+        {shareUrl && (
+          <p className="small muted" style={{ marginBottom: 0 }}>
+            Your link: <a href={shareUrl}>{shareUrl.replace(/^https?:\/\//, "")}</a>
+          </p>
+        )}
+      </section>
+
+      <section className="card" aria-labelledby="rounds-title">
+        <h2 id="rounds-title" style={{ marginTop: 0 }}>Round by round</h2>
         <div className="marks">
           {recap.rounds.map((r) => (
             <div
@@ -957,13 +1173,16 @@ function Recap({
             >
               <span className="mark-num">{r.ordinal}</span>
               <span className="mark-meta">
-                <span className={`badge ${OUTCOME_BADGE[r.outcome]?.cls ?? "miss"}`}>
-                  {OUTCOME_BADGE[r.outcome]?.text ?? r.outcome}
-                </span>
+                {r.outcome === "correct" && r.tierLabel ? (
+                  <TierBadge tier={r.tierLabel} />
+                ) : (
+                  <span className={`badge ${OUTCOME_BADGE[r.outcome]?.cls ?? "miss"}`}>
+                    {OUTCOME_BADGE[r.outcome]?.text ?? r.outcome}
+                  </span>
+                )}
                 <span className="muted small">{r.category}</span>
-                {r.tierLabel && <span className="badge tier">{r.tierLabel}</span>}
               </span>
-              <strong className="mark-points">{r.points > 0 ? `+${r.points}` : "0"}</strong>
+              <span className="mark-points">{r.points > 0 ? `+${r.points}` : "0"}</span>
             </div>
           ))}
         </div>
@@ -974,8 +1193,8 @@ function Recap({
               <p><strong>{r.ordinal}. {r.prompt}</strong> <span className="muted small">({r.category})</span></p>
               <p className="small">
                 {r.outcome === "correct"
-                  ? <>You: <strong>{r.acceptedCanonical}</strong> · {r.tierLabel}{r.explanation ? <> — {r.explanation}</> : null}</>
-                  : <>Outcome: {OUTCOME_BADGE[r.outcome]?.text ?? r.outcome}. A common answer: <strong>{r.commonExample}</strong></>}
+                  ? <>You: <strong>{r.acceptedCanonical}</strong> · {r.tierLabel}{r.explanation ? <>. {r.explanation}</> : null}</>
+                  : <>{OUTCOME_BADGE[r.outcome]?.text ?? r.outcome}. A common answer: <strong>{r.commonExample}</strong></>}
               </p>
               {r.aggregate?.playerAnswerPercent !== undefined && (
                 <p className="small" style={{ margin: "4px 0 0" }}>
@@ -1005,30 +1224,21 @@ function Recap({
             </ul>
           </details>
         </details>
-      </div>
-      <div className="card">
-        <h2 style={{ marginTop: 0 }}>Share result</h2>
-        <p className="muted small">Spoiler-free: your total and round outcomes — never answers.</p>
-        <label className="small" style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <input
-            type="checkbox"
-            checked={comparison}
-            onChange={(e) => setComparison(e.target.checked)}
-          />
-          Allow comparison (viewer must finish the same puzzle)
-        </label>
-        <div style={{ display: "flex", gap: 12, margin: "14px 0", flexWrap: "wrap" }}>
-          <button className="primary" onClick={createShare}>Share result</button>
-          {shareText && <button className="secondary" onClick={copyShare}>Copy result</button>}
-        </div>
-        <p className="announce" aria-live="polite">{shareMsg}</p>
-        {shareUrl && (
-          <p className="small">
-            Link: <a href={shareUrl}>{shareUrl}</a>
-          </p>
+        {daily && (
+          plus ? (
+            <p className="plus-nudge">
+              <PixelSprite sprite={SPRITES.trophy} size={14} />
+              <span>Deep Pick+: <a href="/rarity/stats">see how today moved your stats</a>.</span>
+            </p>
+          ) : (
+            <p className="plus-nudge">
+              <PixelSprite sprite={SPRITES.lock} size={14} />
+              <span>Want more? <a href="/plus">Deep Pick+</a> adds unlimited archive practice and a stats dashboard. The daily stays free.</span>
+            </p>
+          )
         )}
-      </div>
-      <p className="muted small" style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
+      </section>
+      <p className="muted small recap-links">
         <a href="/rarity/how-to-play">How to play</a>
         <a href="/rarity/collection">Collection</a>
         <a href="/rarity/archive">Archive</a>
@@ -1043,28 +1253,27 @@ function ReportForm({ revisionId }: { revisionId: string }) {
   const [reason, setReason] = useState("");
   const [url, setUrl] = useState("");
   const [msg, setMsg] = useState("");
+  const [sent, setSent] = useState(false);
   return (
     <form
       className="card plain"
       style={{ margin: "10px 0 0" }}
       onSubmit={async (e) => {
         e.preventDefault();
-        const res = await fetch("/api/report", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ revisionId, proposedAnswer: answer, reason, supportingUrl: url || undefined, gameSlug: "rarity" }),
+        const data = await postJson("/api/report", {
+          revisionId, proposedAnswer: answer, reason, supportingUrl: url || undefined, gameSlug: "rarity",
         });
-        const data = await res.json();
-        setMsg(data.ok ? "Thanks — sent for editorial review." : (data.message ?? "Could not send."));
+        if (data?.ok) setSent(true);
+        setMsg(data?.ok ? "Thanks, sent for editorial review." : (data?.message ?? "Couldn't send. Try again."));
       }}
     >
-      <label className="small muted">Proposed answer</label>
-      <input type="text" value={answer} onChange={(e) => setAnswer(e.target.value)} required />
-      <label className="small muted">Reason / correction</label>
-      <input type="text" value={reason} onChange={(e) => setReason(e.target.value)} required />
-      <label className="small muted">Supporting URL (optional)</label>
-      <input type="text" value={url} onChange={(e) => setUrl(e.target.value)} />
-      <button className="primary" type="submit" style={{ marginTop: 10 }}>Send report</button>
+      <label className="small muted" htmlFor={`rep-a-${revisionId}`}>Proposed answer</label>
+      <input id={`rep-a-${revisionId}`} type="text" value={answer} onChange={(e) => setAnswer(e.target.value)} required maxLength={120} />
+      <label className="small muted" htmlFor={`rep-r-${revisionId}`}>Why it should count (or what to correct)</label>
+      <input id={`rep-r-${revisionId}`} type="text" value={reason} onChange={(e) => setReason(e.target.value)} required maxLength={500} />
+      <label className="small muted" htmlFor={`rep-u-${revisionId}`}>Supporting link (optional)</label>
+      <input id={`rep-u-${revisionId}`} type="text" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} maxLength={500} />
+      <button className="primary" type="submit" style={{ marginTop: 10 }} disabled={sent}>{sent ? "Sent" : "Send report"}</button>
       <p className="announce" aria-live="polite">{msg}</p>
     </form>
   );
