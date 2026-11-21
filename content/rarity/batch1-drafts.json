@@ -645,8 +645,8 @@
               "sources": [
                 {
                   "title": "Decathlon",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Decathlon"
+                  "publisher": "World Athletics",
+                  "url": "https://worldathletics.org/disciplines/combinedevents/decathlon"
                 }
               ]
             },
@@ -658,8 +658,8 @@
               "sources": [
                 {
                   "title": "Decathlon",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Decathlon"
+                  "publisher": "World Athletics",
+                  "url": "https://worldathletics.org/disciplines/combinedevents/decathlon"
                 }
               ]
             },
@@ -671,8 +671,8 @@
               "sources": [
                 {
                   "title": "Decathlon",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Decathlon"
+                  "publisher": "World Athletics",
+                  "url": "https://worldathletics.org/disciplines/combinedevents/decathlon"
                 }
               ]
             },
@@ -684,8 +684,8 @@
               "sources": [
                 {
                   "title": "Decathlon",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Decathlon"
+                  "publisher": "World Athletics",
+                  "url": "https://worldathletics.org/disciplines/combinedevents/decathlon"
                 }
               ]
             },
@@ -697,8 +697,8 @@
               "sources": [
                 {
                   "title": "Decathlon",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Decathlon"
+                  "publisher": "World Athletics",
+                  "url": "https://worldathletics.org/disciplines/combinedevents/decathlon"
                 }
               ]
             },
@@ -710,8 +710,8 @@
               "sources": [
                 {
                   "title": "Decathlon",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Decathlon"
+                  "publisher": "World Athletics",
+                  "url": "https://worldathletics.org/disciplines/combinedevents/decathlon"
                 }
               ]
             },
@@ -723,8 +723,53 @@
               "sources": [
                 {
                   "title": "Decathlon",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Decathlon"
+                  "publisher": "World Athletics",
+                  "url": "https://worldathletics.org/disciplines/combinedevents/decathlon"
+                }
+              ]
+            },
+            {
+              "entityKey": "decathlon-long-jump",
+              "canonical": "Long jump",
+              "tier": "uncommon",
+              "aliases": [
+                "broad jump"
+              ],
+              "explanation": "The first field event of day one.",
+              "sources": [
+                {
+                  "title": "Decathlon",
+                  "publisher": "World Athletics",
+                  "url": "https://worldathletics.org/disciplines/combinedevents/decathlon"
+                }
+              ]
+            },
+            {
+              "entityKey": "decathlon-high-jump",
+              "canonical": "High jump",
+              "tier": "uncommon",
+              "explanation": "The day-one event where athletes clear a horizontal bar.",
+              "sources": [
+                {
+                  "title": "Decathlon",
+                  "publisher": "World Athletics",
+                  "url": "https://worldathletics.org/disciplines/combinedevents/decathlon"
+                }
+              ]
+            },
+            {
+              "entityKey": "decathlon-javelin",
+              "canonical": "Javelin throw",
+              "tier": "rare",
+              "aliases": [
+                "javelin"
+              ],
+              "explanation": "The final field event, just before the 1500 metres.",
+              "sources": [
+                {
+                  "title": "Decathlon",
+                  "publisher": "World Athletics",
+                  "url": "https://worldathletics.org/disciplines/combinedevents/decathlon"
                 }
               ]
             }
@@ -1061,7 +1106,7 @@
           "promptKey": "b1-zodiac-constellations",
           "category": "Science",
           "prompt": "Name a constellation of the zodiac.",
-          "scope": "The IAU's 88 constellations recognised as zodiacal (the Sun's path). The non-traditional 13th, Ophiuchus, counts.",
+          "scope": "Use the 13 modern constellations the Sun passes through during the year.",
           "answers": [
             {
               "entityKey": "leo-constellation",
@@ -1070,9 +1115,9 @@
               "explanation": "The lion, the sun's sign in August.",
               "sources": [
                 {
-                  "title": "Leo (constellation)",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Leo_(constellation)"
+                  "title": "Passing of the Sun through the zodiac constellations",
+                  "publisher": "Royal Observatory of Belgium",
+                  "url": "https://robinfo.oma.be/en/astro-info/sun/passing-of-the-sun-through-the-zodiac-signs-in-2026/"
                 }
               ]
             },
@@ -1083,9 +1128,9 @@
               "explanation": "The twins, Castor and Pollux.",
               "sources": [
                 {
-                  "title": "Gemini (constellation)",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Gemini_(constellation)"
+                  "title": "Passing of the Sun through the zodiac constellations",
+                  "publisher": "Royal Observatory of Belgium",
+                  "url": "https://robinfo.oma.be/en/astro-info/sun/passing-of-the-sun-through-the-zodiac-signs-in-2026/"
                 }
               ]
             },
@@ -1099,9 +1144,9 @@
               "explanation": "The IAU name; astrologers say Scorpio.",
               "sources": [
                 {
-                  "title": "Scorpius",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Scorpius"
+                  "title": "Passing of the Sun through the zodiac constellations",
+                  "publisher": "Royal Observatory of Belgium",
+                  "url": "https://robinfo.oma.be/en/astro-info/sun/passing-of-the-sun-through-the-zodiac-signs-in-2026/"
                 }
               ]
             },
@@ -1115,9 +1160,9 @@
               "explanation": "The sea-goat's proper constellation name.",
               "sources": [
                 {
-                  "title": "Capricornus",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Capricornus"
+                  "title": "Passing of the Sun through the zodiac constellations",
+                  "publisher": "Royal Observatory of Belgium",
+                  "url": "https://robinfo.oma.be/en/astro-info/sun/passing-of-the-sun-through-the-zodiac-signs-in-2026/"
                 }
               ]
             },
@@ -1128,9 +1173,9 @@
               "explanation": "The scales — the only non-living zodiac figure.",
               "sources": [
                 {
-                  "title": "Libra (constellation)",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Libra_(constellation)"
+                  "title": "Passing of the Sun through the zodiac constellations",
+                  "publisher": "Royal Observatory of Belgium",
+                  "url": "https://robinfo.oma.be/en/astro-info/sun/passing-of-the-sun-through-the-zodiac-signs-in-2026/"
                 }
               ]
             },
@@ -1144,9 +1189,100 @@
               "explanation": "The serpent bearer — the 'forgotten' 13th zodiac constellation.",
               "sources": [
                 {
-                  "title": "Ophiuchus",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Ophiuchus"
+                  "title": "Passing of the Sun through the zodiac constellations",
+                  "publisher": "Royal Observatory of Belgium",
+                  "url": "https://robinfo.oma.be/en/astro-info/sun/passing-of-the-sun-through-the-zodiac-signs-in-2026/"
+                }
+              ]
+            },
+            {
+              "entityKey": "aries",
+              "canonical": "Aries",
+              "tier": "common",
+              "explanation": "Aries lies between Pisces and Taurus on the Sun's path.",
+              "sources": [
+                {
+                  "title": "Passing of the Sun through the zodiac constellations",
+                  "publisher": "Royal Observatory of Belgium",
+                  "url": "https://robinfo.oma.be/en/astro-info/sun/passing-of-the-sun-through-the-zodiac-signs-in-2026/"
+                }
+              ]
+            },
+            {
+              "entityKey": "taurus",
+              "canonical": "Taurus",
+              "tier": "common",
+              "explanation": "The celestial bull contains the bright star Aldebaran.",
+              "sources": [
+                {
+                  "title": "Passing of the Sun through the zodiac constellations",
+                  "publisher": "Royal Observatory of Belgium",
+                  "url": "https://robinfo.oma.be/en/astro-info/sun/passing-of-the-sun-through-the-zodiac-signs-in-2026/"
+                }
+              ]
+            },
+            {
+              "entityKey": "cancer-constellation",
+              "canonical": "Cancer",
+              "tier": "uncommon",
+              "explanation": "The crab lies between Gemini and Leo.",
+              "sources": [
+                {
+                  "title": "Passing of the Sun through the zodiac constellations",
+                  "publisher": "Royal Observatory of Belgium",
+                  "url": "https://robinfo.oma.be/en/astro-info/sun/passing-of-the-sun-through-the-zodiac-signs-in-2026/"
+                }
+              ]
+            },
+            {
+              "entityKey": "virgo",
+              "canonical": "Virgo",
+              "tier": "uncommon",
+              "explanation": "The Sun spends more time in Virgo than in any other zodiac constellation.",
+              "sources": [
+                {
+                  "title": "Passing of the Sun through the zodiac constellations",
+                  "publisher": "Royal Observatory of Belgium",
+                  "url": "https://robinfo.oma.be/en/astro-info/sun/passing-of-the-sun-through-the-zodiac-signs-in-2026/"
+                }
+              ]
+            },
+            {
+              "entityKey": "sagittarius",
+              "canonical": "Sagittarius",
+              "tier": "uncommon",
+              "explanation": "Sagittarius lies just beyond Ophiuchus on the Sun's path.",
+              "sources": [
+                {
+                  "title": "Passing of the Sun through the zodiac constellations",
+                  "publisher": "Royal Observatory of Belgium",
+                  "url": "https://robinfo.oma.be/en/astro-info/sun/passing-of-the-sun-through-the-zodiac-signs-in-2026/"
+                }
+              ]
+            },
+            {
+              "entityKey": "aquarius",
+              "canonical": "Aquarius",
+              "tier": "uncommon",
+              "explanation": "Aquarius lies between Capricornus and Pisces.",
+              "sources": [
+                {
+                  "title": "Passing of the Sun through the zodiac constellations",
+                  "publisher": "Royal Observatory of Belgium",
+                  "url": "https://robinfo.oma.be/en/astro-info/sun/passing-of-the-sun-through-the-zodiac-signs-in-2026/"
+                }
+              ]
+            },
+            {
+              "entityKey": "pisces",
+              "canonical": "Pisces",
+              "tier": "uncommon",
+              "explanation": "Pisces lies between Aquarius and Aries.",
+              "sources": [
+                {
+                  "title": "Passing of the Sun through the zodiac constellations",
+                  "publisher": "Royal Observatory of Belgium",
+                  "url": "https://robinfo.oma.be/en/astro-info/sun/passing-of-the-sun-through-the-zodiac-signs-in-2026/"
                 }
               ]
             }
@@ -1689,8 +1825,8 @@
         {
           "promptKey": "b1-us-capitals",
           "category": "History",
-          "prompt": "Name a city that has served as the capital of the United States.",
-          "scope": "Cities that hosted the seat of the US federal government under the Constitution, 1789–1800, plus Washington, D.C.",
+          "prompt": "Name a city where the early United States Congress met.",
+          "scope": "Count the Continental and Confederation Congresses from 1774 to 1789, plus the U.S. Congress through the end of 1800.",
           "answers": [
             {
               "entityKey": "philadelphia-capital",
@@ -1699,9 +1835,9 @@
               "explanation": "The capital for most of the first decade.",
               "sources": [
                 {
-                  "title": "Capital of the United States",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Capital_of_the_United_States"
+                  "title": "Meeting Places for the Continental and Confederation Congresses",
+                  "publisher": "U.S. House of Representatives",
+                  "url": "https://history.house.gov/People/Continental-Congress/Meeting-Places/"
                 }
               ]
             },
@@ -1712,9 +1848,9 @@
               "explanation": "George Washington's first inauguration city, 1789–90.",
               "sources": [
                 {
-                  "title": "Federal Hall",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Federal_Hall"
+                  "title": "Meeting Places for the Continental and Confederation Congresses",
+                  "publisher": "U.S. House of Representatives",
+                  "url": "https://history.house.gov/People/Continental-Congress/Meeting-Places/"
                 }
               ]
             },
@@ -1725,9 +1861,9 @@
               "explanation": "The federal district since 1800.",
               "sources": [
                 {
-                  "title": "Washington, D.C.",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Washington,_D.C."
+                  "title": "About Congressional Meeting Places",
+                  "publisher": "U.S. Senate",
+                  "url": "https://www.senate.gov/about/historic-buildings-spaces/meeting-places.htm"
                 }
               ]
             },
@@ -1738,9 +1874,9 @@
               "explanation": "Hosted the Confederation Congress — and the Treaty of Paris ratification.",
               "sources": [
                 {
-                  "title": "Annapolis, Maryland",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Annapolis,_Maryland"
+                  "title": "Meeting Places for the Continental and Confederation Congresses",
+                  "publisher": "U.S. House of Representatives",
+                  "url": "https://history.house.gov/People/Continental-Congress/Meeting-Places/"
                 }
               ]
             },
@@ -1751,9 +1887,9 @@
               "explanation": "Briefly the seat of Congress in 1784.",
               "sources": [
                 {
-                  "title": "Trenton, New Jersey",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Trenton,_New_Jersey"
+                  "title": "Meeting Places for the Continental and Confederation Congresses",
+                  "publisher": "U.S. House of Representatives",
+                  "url": "https://history.house.gov/People/Continental-Congress/Meeting-Places/"
                 }
               ]
             },
@@ -1761,12 +1897,59 @@
               "entityKey": "lancaster-capital",
               "canonical": "Lancaster",
               "tier": "top_find",
-              "explanation": "The Pennsylvania city that was capital for one day, 27 September 1777.",
+              "explanation": "The Second Continental Congress met here for one day in September 1777.",
               "sources": [
                 {
-                  "title": "Lancaster, Pennsylvania",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Lancaster,_Pennsylvania"
+                  "title": "Meeting Places for the Continental and Confederation Congresses",
+                  "publisher": "U.S. House of Representatives",
+                  "url": "https://history.house.gov/People/Continental-Congress/Meeting-Places/"
+                }
+              ]
+            },
+            {
+              "entityKey": "baltimore-capital",
+              "canonical": "Baltimore",
+              "tier": "rare",
+              "explanation": "Congress moved here from Philadelphia as British troops approached in 1776.",
+              "sources": [
+                {
+                  "title": "Meeting Places for the Continental and Confederation Congresses",
+                  "publisher": "U.S. House of Representatives",
+                  "url": "https://history.house.gov/People/Continental-Congress/Meeting-Places/"
+                }
+              ]
+            },
+            {
+              "entityKey": "york-pa-capital",
+              "canonical": "York",
+              "tier": "deep_cut",
+              "aliases": [
+                "York Pennsylvania",
+                "York PA"
+              ],
+              "explanation": "Congress spent about nine months in this Pennsylvania city in 1777 and 1778.",
+              "sources": [
+                {
+                  "title": "Meeting Places for the Continental and Confederation Congresses",
+                  "publisher": "U.S. House of Representatives",
+                  "url": "https://history.house.gov/People/Continental-Congress/Meeting-Places/"
+                }
+              ]
+            },
+            {
+              "entityKey": "princeton-capital",
+              "canonical": "Princeton",
+              "tier": "deep_cut",
+              "aliases": [
+                "Princeton New Jersey",
+                "Princeton NJ"
+              ],
+              "explanation": "The Confederation Congress met in Nassau Hall in 1783.",
+              "sources": [
+                {
+                  "title": "Meeting Places for the Continental and Confederation Congresses",
+                  "publisher": "U.S. House of Representatives",
+                  "url": "https://history.house.gov/People/Continental-Congress/Meeting-Places/"
                 }
               ]
             }
@@ -1956,7 +2139,7 @@
           "promptKey": "b1-f1-champion-teams",
           "category": "Sport",
           "prompt": "Name a Formula 1 team that has won the constructors' championship.",
-          "scope": "Teams (chassis constructors) that have won the FIA Formula 1 World Constructors' Championship since 1958.",
+          "scope": "Use the chassis constructor without the engine name. Count seasons from 1958 through 2023.",
           "answers": [
             {
               "entityKey": "ferrari-f1",
@@ -1965,9 +2148,9 @@
               "explanation": "16 titles, the first in 1961.",
               "sources": [
                 {
-                  "title": "List of Formula One World Constructors' Champions",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/List_of_Formula_One_World_Constructors%27_Champions"
+                  "title": "Constructors World Championship 1958–2023",
+                  "publisher": "FIA",
+                  "url": "https://api.fia.com/sites/default/files/ausgp_2024_press_kit.pdf"
                 }
               ]
             },
@@ -1975,13 +2158,17 @@
               "entityKey": "mclaren-f1",
               "canonical": "McLaren",
               "tier": "uncommon",
-              "explanation": "9 constructors' titles through the decades.",
+              "explanation": "McLaren won its first constructors' title in 1974.",
               "sources": [
                 {
-                  "title": "List of Formula One World Constructors' Champions",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/List_of_Formula_One_World_Constructors%27_Champions"
+                  "title": "Constructors World Championship 1958–2023",
+                  "publisher": "FIA",
+                  "url": "https://api.fia.com/sites/default/files/ausgp_2024_press_kit.pdf"
                 }
+              ],
+              "aliases": [
+                "McLaren F1",
+                "McLaren Racing"
               ]
             },
             {
@@ -1991,9 +2178,9 @@
               "explanation": "Eight straight titles, 2014–2021.",
               "sources": [
                 {
-                  "title": "List of Formula One World Constructors' Champions",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/List_of_Formula_One_World_Constructors%27_Champions"
+                  "title": "Constructors World Championship 1958–2023",
+                  "publisher": "FIA",
+                  "url": "https://api.fia.com/sites/default/files/ausgp_2024_press_kit.pdf"
                 }
               ]
             },
@@ -2004,9 +2191,9 @@
               "explanation": "9 titles, last in 1997.",
               "sources": [
                 {
-                  "title": "List of Formula One World Constructors' Champions",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/List_of_Formula_One_World_Constructors%27_Champions"
+                  "title": "Constructors World Championship 1958–2023",
+                  "publisher": "FIA",
+                  "url": "https://api.fia.com/sites/default/files/ausgp_2024_press_kit.pdf"
                 }
               ]
             },
@@ -2017,9 +2204,9 @@
               "explanation": "7 titles in the 1960s–70s.",
               "sources": [
                 {
-                  "title": "List of Formula One World Constructors' Champions",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/List_of_Formula_One_World_Constructors%27_Champions"
+                  "title": "Constructors World Championship 1958–2023",
+                  "publisher": "FIA",
+                  "url": "https://api.fia.com/sites/default/files/ausgp_2024_press_kit.pdf"
                 }
               ]
             },
@@ -2030,9 +2217,149 @@
               "explanation": "The one-season wonder that won the 2009 championship.",
               "sources": [
                 {
-                  "title": "Brawn GP",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Brawn_GP"
+                  "title": "Constructors World Championship 1958–2023",
+                  "publisher": "FIA",
+                  "url": "https://api.fia.com/sites/default/files/ausgp_2024_press_kit.pdf"
+                }
+              ]
+            },
+            {
+              "entityKey": "red-bull-f1",
+              "canonical": "Red Bull Racing",
+              "tier": "common",
+              "aliases": [
+                "Red Bull",
+                "Oracle Red Bull Racing"
+              ],
+              "explanation": "Red Bull's first title run began in 2010.",
+              "sources": [
+                {
+                  "title": "Constructors World Championship 1958–2023",
+                  "publisher": "FIA",
+                  "url": "https://api.fia.com/sites/default/files/ausgp_2024_press_kit.pdf"
+                }
+              ]
+            },
+            {
+              "entityKey": "renault-f1",
+              "canonical": "Renault",
+              "tier": "uncommon",
+              "aliases": [
+                "Renault F1",
+                "Renault F1 Team"
+              ],
+              "explanation": "Renault won two consecutive constructors' titles in 2005 and 2006.",
+              "sources": [
+                {
+                  "title": "Constructors World Championship 1958–2023",
+                  "publisher": "FIA",
+                  "url": "https://api.fia.com/sites/default/files/ausgp_2024_press_kit.pdf"
+                }
+              ]
+            },
+            {
+              "entityKey": "benetton-f1",
+              "canonical": "Benetton",
+              "tier": "rare",
+              "aliases": [
+                "Benetton Formula"
+              ],
+              "explanation": "Benetton took the 1995 title with Renault power.",
+              "sources": [
+                {
+                  "title": "Constructors World Championship 1958–2023",
+                  "publisher": "FIA",
+                  "url": "https://api.fia.com/sites/default/files/ausgp_2024_press_kit.pdf"
+                }
+              ]
+            },
+            {
+              "entityKey": "tyrrell-f1",
+              "canonical": "Tyrrell",
+              "tier": "deep_cut",
+              "aliases": [
+                "Tyrrell Racing"
+              ],
+              "explanation": "Its 1971 title came in its first full season as a chassis constructor.",
+              "sources": [
+                {
+                  "title": "Constructors World Championship 1958–2023",
+                  "publisher": "FIA",
+                  "url": "https://api.fia.com/sites/default/files/ausgp_2024_press_kit.pdf"
+                }
+              ]
+            },
+            {
+              "entityKey": "brabham-f1",
+              "canonical": "Brabham",
+              "tier": "rare",
+              "explanation": "Brabham won back-to-back titles with Repco power in 1966 and 1967.",
+              "sources": [
+                {
+                  "title": "Constructors World Championship 1958–2023",
+                  "publisher": "FIA",
+                  "url": "https://api.fia.com/sites/default/files/ausgp_2024_press_kit.pdf"
+                }
+              ]
+            },
+            {
+              "entityKey": "matra-f1",
+              "canonical": "Matra",
+              "tier": "deep_cut",
+              "aliases": [
+                "Matra International"
+              ],
+              "explanation": "Matra's chassis won the 1969 title with Ford power.",
+              "sources": [
+                {
+                  "title": "Constructors World Championship 1958–2023",
+                  "publisher": "FIA",
+                  "url": "https://api.fia.com/sites/default/files/ausgp_2024_press_kit.pdf"
+                }
+              ]
+            },
+            {
+              "entityKey": "cooper-f1",
+              "canonical": "Cooper",
+              "tier": "deep_cut",
+              "aliases": [
+                "Cooper Car Company"
+              ],
+              "explanation": "Cooper won in 1959 and 1960 with rear-engined cars.",
+              "sources": [
+                {
+                  "title": "Constructors World Championship 1958–2023",
+                  "publisher": "FIA",
+                  "url": "https://api.fia.com/sites/default/files/ausgp_2024_press_kit.pdf"
+                }
+              ]
+            },
+            {
+              "entityKey": "brm-f1",
+              "canonical": "BRM",
+              "tier": "deep_cut",
+              "aliases": [
+                "British Racing Motors"
+              ],
+              "explanation": "British Racing Motors won the 1962 title.",
+              "sources": [
+                {
+                  "title": "Constructors World Championship 1958–2023",
+                  "publisher": "FIA",
+                  "url": "https://api.fia.com/sites/default/files/ausgp_2024_press_kit.pdf"
+                }
+              ]
+            },
+            {
+              "entityKey": "vanwall-f1",
+              "canonical": "Vanwall",
+              "tier": "top_find",
+              "explanation": "Vanwall won the very first constructors' title in 1958.",
+              "sources": [
+                {
+                  "title": "Constructors World Championship 1958–2023",
+                  "publisher": "FIA",
+                  "url": "https://api.fia.com/sites/default/files/ausgp_2024_press_kit.pdf"
                 }
               ]
             }
@@ -2041,87 +2368,134 @@
         {
           "promptKey": "b1-blood-types",
           "category": "Science",
-          "prompt": "Name a human blood type.",
-          "scope": "ABO types with or without Rh factor, or a named rare phenotype.",
+          "prompt": "Name one of the eight ABO/RhD blood types.",
+          "scope": "Write the ABO group followed by positive or negative, with the sign spelled out.",
           "answers": [
             {
               "entityKey": "o-positive",
               "canonical": "O positive",
               "tier": "common",
-              "explanation": "The most common type worldwide.",
+              "explanation": "O positive is the most common type among UK blood donors.",
               "sources": [
                 {
-                  "title": "Blood type",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Blood_type"
+                  "title": "What's your blood type?",
+                  "publisher": "NHS Blood and Transplant",
+                  "url": "https://www.nhsbt.nhs.uk/how-you-can-help/get-involved/download-digital-materials/whats-your-blood-type/"
                 }
+              ],
+              "aliases": [
+                "O pos"
               ]
             },
             {
               "entityKey": "a-positive",
               "canonical": "A positive",
               "tier": "uncommon",
-              "explanation": "Second most common.",
+              "explanation": "A positive has both the A antigen and the RhD antigen.",
               "sources": [
                 {
-                  "title": "Blood type",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Blood_type"
+                  "title": "What's your blood type?",
+                  "publisher": "NHS Blood and Transplant",
+                  "url": "https://www.nhsbt.nhs.uk/how-you-can-help/get-involved/download-digital-materials/whats-your-blood-type/"
                 }
+              ],
+              "aliases": [
+                "A pos"
               ]
             },
             {
               "entityKey": "b-positive",
               "canonical": "B positive",
               "tier": "uncommon",
-              "explanation": "About 9% of the US population.",
+              "explanation": "B positive has both the B antigen and the RhD antigen.",
               "sources": [
                 {
-                  "title": "Blood type",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Blood_type"
+                  "title": "What's your blood type?",
+                  "publisher": "NHS Blood and Transplant",
+                  "url": "https://www.nhsbt.nhs.uk/how-you-can-help/get-involved/download-digital-materials/whats-your-blood-type/"
                 }
+              ],
+              "aliases": [
+                "B pos"
               ]
             },
             {
               "entityKey": "o-negative",
               "canonical": "O negative",
               "tier": "rare",
-              "explanation": "The universal donor.",
+              "explanation": "O negative red cells can be used when the recipient's type is unknown.",
               "sources": [
                 {
-                  "title": "Blood type",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Blood_type"
+                  "title": "What's your blood type?",
+                  "publisher": "NHS Blood and Transplant",
+                  "url": "https://www.nhsbt.nhs.uk/how-you-can-help/get-involved/download-digital-materials/whats-your-blood-type/"
                 }
+              ],
+              "aliases": [
+                "O neg"
               ]
             },
             {
               "entityKey": "ab-negative",
               "canonical": "AB negative",
-              "tier": "deep_cut",
-              "explanation": "The universal plasma donor, under 1% of people.",
+              "tier": "top_find",
+              "explanation": "AB negative is the least common of the eight main types among UK blood donors.",
               "sources": [
                 {
-                  "title": "Blood type",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Blood_type"
+                  "title": "What's your blood type?",
+                  "publisher": "NHS Blood and Transplant",
+                  "url": "https://www.nhsbt.nhs.uk/how-you-can-help/get-involved/download-digital-materials/whats-your-blood-type/"
+                }
+              ],
+              "aliases": [
+                "AB neg"
+              ]
+            },
+            {
+              "entityKey": "a-negative",
+              "canonical": "A negative",
+              "tier": "uncommon",
+              "aliases": [
+                "A neg"
+              ],
+              "explanation": "Its red cells have the A antigen and lack RhD.",
+              "sources": [
+                {
+                  "title": "What's your blood type?",
+                  "publisher": "NHS Blood and Transplant",
+                  "url": "https://www.nhsbt.nhs.uk/how-you-can-help/get-involved/download-digital-materials/whats-your-blood-type/"
                 }
               ]
             },
             {
-              "entityKey": "bombay-phenotype",
-              "canonical": "Bombay phenotype",
-              "tier": "top_find",
+              "entityKey": "b-negative",
+              "canonical": "B negative",
+              "tier": "deep_cut",
               "aliases": [
-                "hh blood group"
+                "B neg"
               ],
-              "explanation": "The rare type first found in Bombay that disguises your ABO.",
+              "explanation": "Its red cells have the B antigen and lack RhD.",
               "sources": [
                 {
-                  "title": "hh blood group",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Hh_blood_group"
+                  "title": "What's your blood type?",
+                  "publisher": "NHS Blood and Transplant",
+                  "url": "https://www.nhsbt.nhs.uk/how-you-can-help/get-involved/download-digital-materials/whats-your-blood-type/"
+                }
+              ]
+            },
+            {
+              "entityKey": "ab-positive",
+              "canonical": "AB positive",
+              "tier": "rare",
+              "aliases": [
+                "AB pos"
+              ],
+              "explanation": "Its red cells have both ABO antigens and RhD.",
+              "sources": [
+                {
+                  "title": "What's your blood type?",
+                  "publisher": "NHS Blood and Transplant",
+                  "url": "https://www.nhsbt.nhs.uk/how-you-can-help/get-involved/download-digital-materials/whats-your-blood-type/"
                 }
               ]
             }
@@ -3785,7 +4159,7 @@
           "promptKey": "b1-20th-century-elements",
           "category": "Science",
           "prompt": "Name a chemical element first discovered in the 20th century.",
-          "scope": "Elements whose isolation or identification as an element is dated 1900 or later.",
+          "scope": "Use elements first identified from 1901 through 2000.",
           "answers": [
             {
               "entityKey": "plutonium",
@@ -3869,15 +4243,15 @@
               ]
             },
             {
-              "entityKey": "nihonium",
-              "canonical": "Nihonium",
+              "entityKey": "protactinium",
+              "canonical": "Protactinium",
               "tier": "top_find",
-              "explanation": "Element 113, first credited to Riken in 2004.",
+              "explanation": "The first isotope of element 91 was identified in 1913.",
               "sources": [
                 {
-                  "title": "Nihonium",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Nihonium"
+                  "title": "Protactinium",
+                  "publisher": "Royal Society of Chemistry",
+                  "url": "https://periodic-table.rsc.org/element/91/Protactinium"
                 }
               ]
             }
@@ -4160,7 +4534,7 @@
           "promptKey": "b1-clue-rooms",
           "category": "Everyday knowledge",
           "prompt": "Name a room on the Cluedo (Clue) game board.",
-          "scope": "The nine rooms of the standard Cluedo mansion.",
+          "scope": "Use the nine rooms on the classic mansion detective notepad.",
           "answers": [
             {
               "entityKey": "clue-kitchen",
@@ -4169,9 +4543,9 @@
               "explanation": "Corner room with a secret passage.",
               "sources": [
                 {
-                  "title": "Cluedo",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Cluedo"
+                  "title": "Classic Clue detective notepad",
+                  "publisher": "Hasbro",
+                  "url": "https://www.hasbro.com/common/assets/Image/Printables/DAD261421C4311DDBD0B0800200C9A66/2EDF5D9A1CB2427BA5EA7BFA32FA4975/DB85BA63915A4A17AB204A111CAC56BF.pdf"
                 }
               ]
             },
@@ -4182,9 +4556,9 @@
               "explanation": "Middle of the east side.",
               "sources": [
                 {
-                  "title": "Cluedo",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Cluedo"
+                  "title": "Classic Clue detective notepad",
+                  "publisher": "Hasbro",
+                  "url": "https://www.hasbro.com/common/assets/Image/Printables/DAD261421C4311DDBD0B0800200C9A66/2EDF5D9A1CB2427BA5EA7BFA32FA4975/DB85BA63915A4A17AB204A111CAC56BF.pdf"
                 }
               ]
             },
@@ -4195,9 +4569,9 @@
               "explanation": "The glasshouse with a corner passage.",
               "sources": [
                 {
-                  "title": "Cluedo",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Cluedo"
+                  "title": "Classic Clue detective notepad",
+                  "publisher": "Hasbro",
+                  "url": "https://www.hasbro.com/common/assets/Image/Printables/DAD261421C4311DDBD0B0800200C9A66/2EDF5D9A1CB2427BA5EA7BFA32FA4975/DB85BA63915A4A17AB204A111CAC56BF.pdf"
                 }
               ]
             },
@@ -4208,22 +4582,9 @@
               "explanation": "The largest room on the board.",
               "sources": [
                 {
-                  "title": "Cluedo",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Cluedo"
-                }
-              ]
-            },
-            {
-              "entityKey": "clue-cellar",
-              "canonical": "Cellar",
-              "tier": "deep_cut",
-              "explanation": "The centre space where the envelope waits.",
-              "sources": [
-                {
-                  "title": "Cluedo",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Cluedo"
+                  "title": "Classic Clue detective notepad",
+                  "publisher": "Hasbro",
+                  "url": "https://www.hasbro.com/common/assets/Image/Printables/DAD261421C4311DDBD0B0800200C9A66/2EDF5D9A1CB2427BA5EA7BFA32FA4975/DB85BA63915A4A17AB204A111CAC56BF.pdf"
                 }
               ]
             },
@@ -4234,12 +4595,72 @@
               "aliases": [
                 "clue hall room"
               ],
-              "explanation": "The room everyone forgets when guessing.",
+              "explanation": "Hall is one of the nine locations printed on the classic detective notepad.",
               "sources": [
                 {
-                  "title": "Cluedo",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Cluedo"
+                  "title": "Classic Clue detective notepad",
+                  "publisher": "Hasbro",
+                  "url": "https://www.hasbro.com/common/assets/Image/Printables/DAD261421C4311DDBD0B0800200C9A66/2EDF5D9A1CB2427BA5EA7BFA32FA4975/DB85BA63915A4A17AB204A111CAC56BF.pdf"
+                }
+              ]
+            },
+            {
+              "entityKey": "clue-lounge",
+              "canonical": "Lounge",
+              "tier": "uncommon",
+              "explanation": "One of the mansion's corner rooms.",
+              "sources": [
+                {
+                  "title": "Classic Clue detective notepad",
+                  "publisher": "Hasbro",
+                  "url": "https://www.hasbro.com/common/assets/Image/Printables/DAD261421C4311DDBD0B0800200C9A66/2EDF5D9A1CB2427BA5EA7BFA32FA4975/DB85BA63915A4A17AB204A111CAC56BF.pdf"
+                }
+              ]
+            },
+            {
+              "entityKey": "clue-dining-room",
+              "canonical": "Dining Room",
+              "tier": "uncommon",
+              "aliases": [
+                "Dining"
+              ],
+              "explanation": "The room between the kitchen and lounge on the classic board.",
+              "sources": [
+                {
+                  "title": "Classic Clue detective notepad",
+                  "publisher": "Hasbro",
+                  "url": "https://www.hasbro.com/common/assets/Image/Printables/DAD261421C4311DDBD0B0800200C9A66/2EDF5D9A1CB2427BA5EA7BFA32FA4975/DB85BA63915A4A17AB204A111CAC56BF.pdf"
+                }
+              ]
+            },
+            {
+              "entityKey": "clue-study",
+              "canonical": "Study",
+              "tier": "rare",
+              "explanation": "This corner room connects to the kitchen by a secret passage.",
+              "sources": [
+                {
+                  "title": "Classic Clue detective notepad",
+                  "publisher": "Hasbro",
+                  "url": "https://www.hasbro.com/common/assets/Image/Printables/DAD261421C4311DDBD0B0800200C9A66/2EDF5D9A1CB2427BA5EA7BFA32FA4975/DB85BA63915A4A17AB204A111CAC56BF.pdf"
+                }
+              ]
+            },
+            {
+              "entityKey": "clue-billiard-room",
+              "canonical": "Billiard Room",
+              "tier": "deep_cut",
+              "aliases": [
+                "Billiards Room",
+                "Billiard",
+                "Pool Room"
+              ],
+              "explanation": "The room with the pool table.",
+              "sources": [
+                {
+                  "title": "Classic Clue detective notepad",
+                  "publisher": "Hasbro",
+                  "url": "https://www.hasbro.com/common/assets/Image/Printables/DAD261421C4311DDBD0B0800200C9A66/2EDF5D9A1CB2427BA5EA7BFA32FA4975/DB85BA63915A4A17AB204A111CAC56BF.pdf"
                 }
               ]
             }
@@ -4348,7 +4769,7 @@
           "promptKey": "b1-found-shipwrecks",
           "category": "History",
           "prompt": "Name a famous shipwreck whose wreck has been located and explored.",
-          "scope": "Wrecks of notable ships physically found on the seabed. Ships never located (e.g. the Sydney) excluded.",
+          "scope": "Name the ship itself. Count notable wrecks that have been both located and surveyed on the seabed.",
           "answers": [
             {
               "entityKey": "titanic",
@@ -4412,6 +4833,24 @@
                   "title": "Endurance (1912 ship)",
                   "publisher": "Wikipedia",
                   "url": "https://en.wikipedia.org/wiki/Endurance_(1912_ship)"
+                }
+              ]
+            },
+            {
+              "entityKey": "hmas-sydney-ii",
+              "canonical": "HMAS Sydney (II)",
+              "tier": "deep_cut",
+              "aliases": [
+                "HMAS Sydney",
+                "Sydney II",
+                "HMAS Sydney II"
+              ],
+              "explanation": "The Australian cruiser was located off Western Australia in 2008.",
+              "sources": [
+                {
+                  "title": "The sinking of HMAS Sydney",
+                  "publisher": "National Archives of Australia",
+                  "url": "https://www.naa.gov.au/help-your-research/fact-sheets/sinking-hmas-sydney"
                 }
               ]
             }
@@ -5027,8 +5466,8 @@
         {
           "promptKey": "b1-best-picture-90s",
           "category": "Film",
-          "prompt": "Name a film that won the Best Picture Oscar in the 1990s.",
-          "scope": "Winners of the Academy Award for Best Picture for films of 1990–1999.",
+          "prompt": "Name a 1990s film that won the Best Picture Oscar.",
+          "scope": "Count films released from 1990 through 1999, even if the award ceremony was the following year.",
           "answers": [
             {
               "entityKey": "schindlers-list",
@@ -5037,9 +5476,9 @@
               "explanation": "1993's winner.",
               "sources": [
                 {
-                  "title": "Academy Award for Best Picture",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Academy_Award_for_Best_Picture"
+                  "title": "1994 Academy Awards",
+                  "publisher": "Academy of Motion Picture Arts and Sciences",
+                  "url": "https://www.oscars.org/oscars/ceremonies/1994"
                 }
               ]
             },
@@ -5050,9 +5489,9 @@
               "explanation": "1994's winner — a year of giants.",
               "sources": [
                 {
-                  "title": "Academy Award for Best Picture",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Academy_Award_for_Best_Picture"
+                  "title": "1995 Academy Awards",
+                  "publisher": "Academy of Motion Picture Arts and Sciences",
+                  "url": "https://www.oscars.org/oscars/ceremonies/1995"
                 }
               ]
             },
@@ -5063,9 +5502,9 @@
               "explanation": "1991's big-five sweep.",
               "sources": [
                 {
-                  "title": "Academy Award for Best Picture",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Academy_Award_for_Best_Picture"
+                  "title": "1992 Academy Awards",
+                  "publisher": "Academy of Motion Picture Arts and Sciences",
+                  "url": "https://www.oscars.org/oscars/ceremonies/1992"
                 }
               ]
             },
@@ -5076,9 +5515,9 @@
               "explanation": "1995's winner.",
               "sources": [
                 {
-                  "title": "Academy Award for Best Picture",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Academy_Award_for_Best_Picture"
+                  "title": "1996 Academy Awards",
+                  "publisher": "Academy of Motion Picture Arts and Sciences",
+                  "url": "https://www.oscars.org/oscars/ceremonies/1996"
                 }
               ]
             },
@@ -5089,9 +5528,9 @@
               "explanation": "1990's winner.",
               "sources": [
                 {
-                  "title": "Academy Award for Best Picture",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Academy_Award_for_Best_Picture"
+                  "title": "1991 Academy Awards",
+                  "publisher": "Academy of Motion Picture Arts and Sciences",
+                  "url": "https://www.oscars.org/oscars/ceremonies/1991"
                 }
               ]
             },
@@ -5106,9 +5545,9 @@
               "explanation": "1997's record-tying eleven Oscars.",
               "sources": [
                 {
-                  "title": "Academy Award for Best Picture",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Academy_Award_for_Best_Picture"
+                  "title": "1998 Academy Awards",
+                  "publisher": "Academy of Motion Picture Arts and Sciences",
+                  "url": "https://www.oscars.org/oscars/ceremonies/1998"
                 }
               ]
             },
@@ -5119,9 +5558,51 @@
               "explanation": "1998's upset winner.",
               "sources": [
                 {
-                  "title": "Academy Award for Best Picture",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Academy_Award_for_Best_Picture"
+                  "title": "1999 Academy Awards",
+                  "publisher": "Academy of Motion Picture Arts and Sciences",
+                  "url": "https://www.oscars.org/oscars/ceremonies/1999"
+                }
+              ]
+            },
+            {
+              "entityKey": "unforgiven-1992",
+              "canonical": "Unforgiven",
+              "tier": "rare",
+              "explanation": "Clint Eastwood's Western won Best Picture at the 1993 ceremony.",
+              "sources": [
+                {
+                  "title": "1993 Academy Awards",
+                  "publisher": "Academy of Motion Picture Arts and Sciences",
+                  "url": "https://www.oscars.org/oscars/ceremonies/1993"
+                }
+              ]
+            },
+            {
+              "entityKey": "the-english-patient",
+              "canonical": "The English Patient",
+              "tier": "rare",
+              "aliases": [
+                "English Patient"
+              ],
+              "explanation": "It won Best Picture and eight other Oscars at the 1997 ceremony.",
+              "sources": [
+                {
+                  "title": "1997 Academy Awards",
+                  "publisher": "Academy of Motion Picture Arts and Sciences",
+                  "url": "https://www.oscars.org/oscars/ceremonies/1997"
+                }
+              ]
+            },
+            {
+              "entityKey": "american-beauty-1999",
+              "canonical": "American Beauty",
+              "tier": "uncommon",
+              "explanation": "The 1999 film won Best Picture at the 2000 ceremony.",
+              "sources": [
+                {
+                  "title": "2000 Academy Awards",
+                  "publisher": "Academy of Motion Picture Arts and Sciences",
+                  "url": "https://www.oscars.org/oscars/ceremonies/2000"
                 }
               ]
             }
@@ -5136,7 +5617,7 @@
           "promptKey": "b1-wwc-finalists",
           "category": "Sport",
           "prompt": "Name a country that has played in a FIFA Women's World Cup final.",
-          "scope": "Nations whose team appeared in the final match of any FIFA Women's World Cup.",
+          "scope": "Count both teams from each FIFA Women's World Cup final from 1991 through 2023.",
           "answers": [
             {
               "entityKey": "usa-wwc",
@@ -5148,9 +5629,9 @@
               "explanation": "Five-time finalist, four-time winner.",
               "sources": [
                 {
-                  "title": "FIFA Women's World Cup",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/FIFA_Women%27s_World_Cup"
+                  "title": "All previous FIFA Women’s World Cup finals and highlights",
+                  "publisher": "FIFA",
+                  "url": "https://www.fifa.com/en/tournaments/womens/womensworldcup/articles/every-final-highlights"
                 }
               ]
             },
@@ -5161,9 +5642,9 @@
               "explanation": "Two-time champion, two finals.",
               "sources": [
                 {
-                  "title": "FIFA Women's World Cup",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/FIFA_Women%27s_World_Cup"
+                  "title": "All previous FIFA Women’s World Cup finals and highlights",
+                  "publisher": "FIFA",
+                  "url": "https://www.fifa.com/en/tournaments/womens/womensworldcup/articles/every-final-highlights"
                 }
               ]
             },
@@ -5174,9 +5655,9 @@
               "explanation": "2011 champion, 2015 runner-up.",
               "sources": [
                 {
-                  "title": "FIFA Women's World Cup",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/FIFA_Women%27s_World_Cup"
+                  "title": "All previous FIFA Women’s World Cup finals and highlights",
+                  "publisher": "FIFA",
+                  "url": "https://www.fifa.com/en/tournaments/womens/womensworldcup/articles/every-final-highlights"
                 }
               ]
             },
@@ -5187,9 +5668,9 @@
               "explanation": "1995 champion.",
               "sources": [
                 {
-                  "title": "FIFA Women's World Cup",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/FIFA_Women%27s_World_Cup"
+                  "title": "All previous FIFA Women’s World Cup finals and highlights",
+                  "publisher": "FIFA",
+                  "url": "https://www.fifa.com/en/tournaments/womens/womensworldcup/articles/every-final-highlights"
                 }
               ]
             },
@@ -5200,9 +5681,9 @@
               "explanation": "Runner-up in 1999.",
               "sources": [
                 {
-                  "title": "FIFA Women's World Cup",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/FIFA_Women%27s_World_Cup"
+                  "title": "All previous FIFA Women’s World Cup finals and highlights",
+                  "publisher": "FIFA",
+                  "url": "https://www.fifa.com/en/tournaments/womens/womensworldcup/articles/every-final-highlights"
                 }
               ]
             },
@@ -5213,9 +5694,9 @@
               "explanation": "Runner-up in 2019.",
               "sources": [
                 {
-                  "title": "FIFA Women's World Cup",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/FIFA_Women%27s_World_Cup"
+                  "title": "All previous FIFA Women’s World Cup finals and highlights",
+                  "publisher": "FIFA",
+                  "url": "https://www.fifa.com/en/tournaments/womens/womensworldcup/articles/every-final-highlights"
                 }
               ]
             },
@@ -5226,9 +5707,48 @@
               "explanation": "Runner-up in 2007 — a final people forget.",
               "sources": [
                 {
-                  "title": "FIFA Women's World Cup",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/FIFA_Women%27s_World_Cup"
+                  "title": "All previous FIFA Women’s World Cup finals and highlights",
+                  "publisher": "FIFA",
+                  "url": "https://www.fifa.com/en/tournaments/womens/womensworldcup/articles/every-final-highlights"
+                }
+              ]
+            },
+            {
+              "entityKey": "sweden-wwc",
+              "canonical": "Sweden",
+              "tier": "rare",
+              "explanation": "Sweden took Germany to extra time in the 2003 final.",
+              "sources": [
+                {
+                  "title": "All previous FIFA Women’s World Cup finals and highlights",
+                  "publisher": "FIFA",
+                  "url": "https://www.fifa.com/en/tournaments/womens/womensworldcup/articles/every-final-highlights"
+                }
+              ]
+            },
+            {
+              "entityKey": "england-wwc",
+              "canonical": "England",
+              "tier": "uncommon",
+              "explanation": "England reached its first final in 2023.",
+              "sources": [
+                {
+                  "title": "All previous FIFA Women’s World Cup finals and highlights",
+                  "publisher": "FIFA",
+                  "url": "https://www.fifa.com/en/tournaments/womens/womensworldcup/articles/every-final-highlights"
+                }
+              ]
+            },
+            {
+              "entityKey": "spain-wwc",
+              "canonical": "Spain",
+              "tier": "uncommon",
+              "explanation": "Spain won its first title in 2023.",
+              "sources": [
+                {
+                  "title": "All previous FIFA Women’s World Cup finals and highlights",
+                  "publisher": "FIFA",
+                  "url": "https://www.fifa.com/en/tournaments/womens/womensworldcup/articles/every-final-highlights"
                 }
               ]
             }
