@@ -1,0 +1,231 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import ExpeditionScene from "@/components/ExpeditionScene";
+import ExpeditionShare from "@/components/ExpeditionShare";
+import { PixelSprite, SPRITES, TierBadge } from "@/components/PixelArt";
+import { useExpeditionAudio } from "@/components/useExpeditionAudio";
+import { TIER_LABELS } from "@/domain/scoring";
+import { normalize } from "@/domain/text";
+import {
+  beginExpedition, buildExpedition, EXPEDITION_BEST_KEY, EXPEDITION_DEPTHS, EXPEDITION_ROOMS,
+  expeditionDepth, expeditionHaul, expeditionValue, FULL_TORCH, playExpedition, RISK_BONUS,
+  type ExpeditionAction, type ExpeditionRun, type RoomId,
+} from "@/lib/expedition";
+import styles from "./Expedition.module.css";
+
+const lastDepth = EXPEDITION_DEPTHS.length - 1;
+
+function readBest() {
+  try {
+    const value = Number(window.localStorage.getItem(EXPEDITION_BEST_KEY));
+    return Number.isSafeInteger(value) && value >= 0 ? value : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function ExpeditionHud({ run }: { run: ExpeditionRun }) {
+  const depth = expeditionDepth(run.room);
+  return (
+    <div className={styles.hud}>
+      <div className={styles.resources}>
+        <div className={styles.torch} data-low={run.torch <= 2}>
+          <span>Torches</span>
+          <div className={styles.flames} role="img" aria-label={`${run.torch} of ${FULL_TORCH} torches left`}>
+            {Array.from({ length: FULL_TORCH }, (_, index) => <i key={index} data-lit={index < run.torch} />)}
+          </div>
+        </div>
+        <div className={styles.haul}><span>Haul</span><strong>{expeditionHaul(run)}<small> pts</small></strong></div>
+      </div>
+      <ol className={styles.trail} aria-label="Expedition route">
+        {EXPEDITION_DEPTHS.map((rooms, index) => {
+          const step = run.trail[index];
+          const active = index === depth;
+          const shortName = active ? EXPEDITION_ROOMS[run.room].title : step ? EXPEDITION_ROOMS[step.room].title : `Room ${index + 1}`;
+          return (
+            <li key={rooms[0]} aria-current={active ? "step" : undefined} data-status={active ? "current" : step ? "cleared" : "ahead"}>
+              <span className={styles.trailMark} aria-hidden="true">{step?.points ? "◆" : index === lastDepth ? "✦" : index > depth && rooms.length > 1 ? "↗" : "•"}</span>
+              <span className="sr-only">{shortName}{step ? `, ${step.points} points` : ""}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+export default function Expedition({ initialSeed, initialTarget }: { initialSeed: string; initialTarget?: number }) {
+  const [run, setRun] = useState(() => beginExpedition(initialSeed));
+  const [best, setBest] = useState(0);
+  const [newBest, setNewBest] = useState(false);
+  const [guess, setGuess] = useState("");
+  const [showRejected, setShowRejected] = useState(false);
+  const { muted, toggleMute, play } = useExpeditionAudio();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const deck = useMemo(() => buildExpedition(run.seed), [run.seed]);
+  const room = EXPEDITION_ROOMS[run.room];
+  const depth = expeditionDepth(run.room);
+  const prompt = deck[run.room];
+  const phase = run.phase;
+  const routeOptions = EXPEDITION_DEPTHS[depth + 1];
+  const lastStep = run.trail.at(-1);
+  const total = expeditionHaul(run);
+  const target = run.seed === initialSeed ? initialTarget : undefined;
+
+  useEffect(() => { setBest(readBest()); }, []);
+  useEffect(() => {
+    if ((phase.kind === "answer" || phase.kind === "risk") && !window.matchMedia("(pointer: coarse)").matches) {
+      field.current?.focus({ preventScroll: true });
+    } else {
+      heading.current?.focus();
+    }
+  }, [phase.kind, run.room, run.seed]);
+
+  function act(action: ExpeditionAction) {
+    const next = playExpedition(run, deck, action);
+    if (next === run) return;
+    setRun(next);
+    if (next.phase.kind === "answer" && next.phase.rejected) {
+      setShowRejected(true);
+      field.current?.select();
+    } else {
+      setGuess("");
+      setShowRejected(false);
+    }
+    if (next.phase.kind === "finish") {
+      play(next.phase.end === "dark" ? "fail" : "clear");
+      if (next.phase.end !== "dark") {
+        const score = expeditionHaul(next);
+        const previous = Math.max(best, readBest());
+        setNewBest(score > previous);
+        setBest(Math.max(score, previous));
+        if (score > previous) {
+          try { window.localStorage.setItem(EXPEDITION_BEST_KEY, String(score)); } catch { /* Session best still works. */ }
+        }
+      }
+    } else if (next.torch < run.torch) {
+      play("danger");
+    } else if (next.phase.kind === "reveal" || next.phase.kind === "choice") {
+      const find = next.phase.kind === "choice" ? next.phase.held : next.trail.at(-1)?.find;
+      play(find?.tier === "top_find" || find?.tier === "deep_cut" || (next.phase.kind === "reveal" && next.trail.at(-1)?.outcome === "deeper") ? "rare" : "hit");
+    } else {
+      play("pick");
+    }
+  }
+
+  function restart() {
+    const seed = crypto.randomUUID().replaceAll("-", "").slice(0, 14);
+    setRun(beginExpedition(seed));
+    setNewBest(false);
+    setGuess("");
+    setShowRejected(false);
+    play("start");
+  }
+
+  const rejected = phase.kind === "answer" && showRejected ? phase.rejected : null;
+  const risk = phase.kind === "risk" ? phase.held : null;
+  const held = phase.kind === "choice" ? phase.held : null;
+  const status = phase.kind === "finish" ? phase.end : null;
+
+  return (
+    <div className={styles.shell} style={{ "--room-light": room.color } as CSSProperties}>
+      <header className={styles.header}>
+        <h1>Expedition</h1>
+        <button className={styles.sound} type="button" aria-label="Expedition sound" aria-pressed={!muted} onClick={toggleMute}>Sound {muted ? "off" : "on"}</button>
+      </header>
+      <ExpeditionHud run={run} />
+      {target && phase.kind !== "finish" && <p className={styles.target}>Shared expedition · Target <strong>{target} pts</strong></p>}
+      <div className={styles.sceneFrame} data-dim={run.torch <= 2}>
+        <ExpeditionScene className={styles.scene} room={run.room} torch={run.torch} />
+        <p className={styles.place}><span>Depth {depth + 1}/{EXPEDITION_DEPTHS.length}</span> <strong>{room.title}</strong></p>
+      </div>
+      <section className={styles.stage} aria-label="Current expedition room">
+        {status ? (
+          <div className={styles.finish}>
+            <PixelSprite sprite={status === "escaped" ? SPRITES.crown : status === "cashed-out" ? SPRITES.chestOpen : SPRITES.missDust} size={52} />
+            <h2 tabIndex={-1} ref={heading}>{status === "dark" ? "The cave went dark" : status === "escaped" ? "You escaped the Vault" : "You took the lift out"}</h2>
+            <p className={styles.finishScore}>{status === "dark" ? 0 : total}<small> pts brought home</small></p>
+            <p className="muted">{status === "dark" ? `${total} points left behind at ${room.title}.` : status === "cashed-out" ? "You kept your haul. Next time, see what’s beyond camp." : `Six rooms cleared${run.torch === 1 ? " with one torch left" : ""}.`}</p>
+            {target && <p className={styles.target}>{status !== "dark" && total >= target ? total === target ? "Challenge tied" : "Challenge beaten" : "Challenge target"} · {target} pts</p>}
+            {best > 0 && <p className={styles.hint}>{newBest ? "New expedition best" : `Best haul · ${best} pts`}</p>}
+            <div className="game-actions">
+              <button className={`primary ${styles.primary}`} onClick={restart}>{status === "dark" ? "Try a new route" : "Start another expedition"}</button>
+              <Link className="btn" href="/rarity">Daily Rarity</Link>
+            </div>
+            <ExpeditionShare seed={run.seed} score={status === "dark" ? 0 : total} depth={depth + 1} />
+          </div>
+        ) : phase.kind === "route" && routeOptions ? (
+          <>
+            <p className={styles.eyebrow}>Choose a passage</p>
+            <h2 tabIndex={-1} ref={heading}>{run.room === "camp" ? "Take your haul or press on?" : "The cave forks"}</h2>
+            <div className={styles.forks}>
+              {routeOptions.map((id: RoomId) => (
+                <button key={id} className={styles.route} style={{ "--passage-light": EXPEDITION_ROOMS[id].color } as CSSProperties} onClick={() => act({ type: "enter", room: id })}>
+                  <ExpeditionScene className={styles.routeArt} room={id} torch={run.torch} />
+                  <span className={styles.routeText}><strong>{EXPEDITION_ROOMS[id].title} <span aria-hidden="true">↘</span></strong><small>{deck[id].category}</small><span>{EXPEDITION_ROOMS[id].rule}</span></span>
+                </button>
+              ))}
+            </div>
+            {run.room === "camp" && <button className="secondary" onClick={() => act({ type: "extract" })}>Take the lift out with {total} pts</button>}
+          </>
+        ) : phase.kind === "reveal" && lastStep ? (
+          <div className={styles.reward} data-outcome={lastStep.outcome}>
+            <p className={styles.eyebrow}>{lastStep.outcome === "deeper" ? "Deeper find" : lastStep.outcome === "packed" ? "Find packed" : lastStep.outcome === "lost" ? "Risk lost" : "Room passed"}</p>
+            <h2 tabIndex={-1} ref={heading}>{lastStep.find?.name ?? (lastStep.outcome === "lost" ? "The find slipped away" : "An empty room")}</h2>
+            {lastStep.points > 0 && lastStep.find ? <p className={styles.scoreGain}><strong>+{lastStep.points} pts</strong> <TierBadge tier={TIER_LABELS[lastStep.find.tier]} /></p> : (
+              <p>You left the room without loot and used {lastStep.outcome === "lost" ? room.penalty : 1} {lastStep.outcome === "lost" && room.penalty === 2 ? "torches" : "torch"}.</p>
+            )}
+            {!!lastStep.relit && <p className={styles.hint}>+{lastStep.relit} torch relit</p>}
+            <div className="game-actions">
+              <button className={`primary ${styles.primary}`} onClick={() => act({ type: "continue" })}>{run.room === "vault" ? `Escape with ${total} pts` : "Go deeper"} <span aria-hidden="true">↓</span></button>
+              <a className={styles.source} href={prompt.source[1]} target="_blank" rel="noopener noreferrer">Source</a>
+            </div>
+          </div>
+        ) : held ? (
+          <div className={styles.reward}>
+            <p className={styles.eyebrow}>You found something</p>
+            <h2 tabIndex={-1} ref={heading}>{held.name}</h2>
+            <p className={styles.scoreGain}><strong>{expeditionValue(run.room, held)} pts</strong> <TierBadge tier={TIER_LABELS[held.tier]} /></p>
+            <p>Pack the find, or risk it on a rarer answer for an extra {RISK_BONUS * (run.room === "vault" ? 2 : 1)} points.</p>
+            <p className="muted small">A failed risk costs the find and {room.penalty} {room.penalty === 1 ? "torch" : "torches"}.</p>
+            <div className="game-actions">
+              <button className={`primary ${styles.primary}`} onClick={() => act({ type: "pack" })}>Pack {expeditionValue(run.room, held)} pts</button>
+              <button className={styles.risk} onClick={() => act({ type: "risk" })}>Risk the find</button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={(event) => { event.preventDefault(); act({ type: "guess", guess }); }}>
+            <p className={styles.eyebrow}>{prompt.category}{risk ? " · Risk attempt" : ""}</p>
+            <h2 id="expedition-question" tabIndex={-1} ref={heading}>{prompt.question}</h2>
+            <p id="expedition-room-rule" className="muted small">{risk ? `Beat ${risk.name} with a strictly rarer answer. You only get one guess.` : room.rule}</p>
+            <label className="sr-only" htmlFor="expedition-guess">{risk ? "Your rarer answer" : "Your answer"}</label>
+            <input id="expedition-guess" ref={field} type="text" value={guess} onChange={(event) => { setGuess(event.target.value); setShowRejected(false); }}
+              placeholder={risk ? "Try a rarer answer" : "Type one correct answer"} maxLength={120} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done"
+              aria-describedby="expedition-question expedition-room-rule" aria-invalid={Boolean(rejected)} />
+            {rejected && <p className={styles.warning} role="alert">{rejected === "repeat" ? "You already tried that. No torch lost." : `Answer not recognised. You lost ${room.penalty} ${room.penalty === 1 ? "torch" : "torches"}.`}</p>}
+            <div className="game-actions">
+              <button className={`primary ${styles.primary}`} disabled={!normalize(guess)}>{risk ? "Lock the risk" : "Check answer"}</button>
+              {risk ? <button className="secondary" type="button" onClick={() => act({ type: "back" })}>Back to choice</button> : (
+                <button className="secondary" type="button" onClick={() => act({ type: "pass" })}>Pass · 1 torch</button>
+              )}
+            </div>
+          </form>
+        )}
+      </section>
+      {status ? (
+        <ol className={styles.history} aria-label="Rooms visited">
+          {run.trail.map((step) => <li key={step.room}><strong>{EXPEDITION_ROOMS[step.room].title}</strong><span>{step.find?.name ?? (step.outcome === "dark" ? "Torch out" : "No find")}</span><b>{step.points} pts</b></li>)}
+        </ol>
+      ) : (
+        <details className={styles.rulebook}>
+          <summary>Expedition rules</summary>
+          <p>Wrong answers and passes burn torches. Pack a correct answer to keep its value, or try one rarer answer for more loot. Escape after the Vault to keep your haul. If every torch goes out, you leave all your loot behind.</p>
+        </details>
+      )}
+      <div className={styles.more}><Link href="/">Deep Pick home</Link><Link href="/rarity/hunt">Relic Hunt</Link></div>
+    </div>
+  );
+}
