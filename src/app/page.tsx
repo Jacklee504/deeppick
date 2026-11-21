@@ -1,107 +1,148 @@
 import Link from "next/link";
-import { getGame, getPublishedPuzzle } from "@/server/services/puzzles";
+import { cookies } from "next/headers";
+import { Suspense } from "react";
+import { getPublishedPuzzle } from "@/server/services/puzzles";
 import { getClock, dateEnd, utcDate } from "@/domain/clock";
 import { withClient } from "@/server/db/client";
-import Countdown from "@/components/Countdown";
-import { HeroArt } from "@/components/PixelArt";
+import { guestIdFromCookie } from "@/server/services/guests-server";
+import { computeStreaks } from "@/server/services/attempts";
+import Countdown, { LocalTime } from "@/components/Countdown";
+import ExpeditionScene from "@/components/ExpeditionScene";
+import { Flame, PixelSprite, TierLadder } from "@/components/PixelArt";
+import expeditionStyles from "@/components/Expedition.module.css";
+import { SPRITES } from "@/lib/pixel-sprites";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "Rarity — play today's daily",
-  description: "Five general-knowledge prompts, one correct answer each. The less obvious your answer, the more it scores.",
+  title: "The trivia expedition",
+  description: "Six rooms, five torches. Dig for rare trivia answers, choose your route and get out with your loot.",
 };
 
-export default async function Landing() {
-  const now = getClock()();
-  const rarity = await getGame("rarity");
-  const puzzle = await getPublishedPuzzle("rarity");
-  let attemptPhase: string | null = null;
-  const cookieStore = await import("next/headers").then((m) => m.cookies());
-  const token = cookieStore.get(process.env.GUEST_COOKIE_NAME ?? "deeppick_guest")?.value;
-  if (token && puzzle) {
-    attemptPhase = await withClient(async (c) => {
-      const hash = (await import("node:crypto")).createHash("sha256").update(token).digest("hex");
-      const g = await c.query<{ id: string }>("SELECT id FROM guests WHERE token_hash = $1", [hash]);
-      if (!g.rows[0]) return null;
-      const a = await c.query<{ state: string; mode: string }>(
-        `SELECT a.state, a.mode FROM attempts a
-         JOIN guests gg ON gg.id = a.guest_id
-         WHERE gg.token_hash = $1 AND a.puzzle_id = $2
-         ORDER BY (a.mode = 'daily') DESC, a.started_at DESC LIMIT 1`,
-        [hash, puzzle.id],
+function DailyLink({ unavailable = false }: { unavailable?: boolean }) {
+  return (
+    <Link className={expeditionStyles.mode} href={unavailable ? "/rarity/archive" : "/rarity"}>
+      <PixelSprite sprite={SPRITES.clock} size={29} />
+      <span>
+        <strong>{unavailable ? "Daily Rarity archive" : "Daily Rarity"}</strong>
+        <small>{unavailable ? "Today’s puzzle is unavailable. Browse past digs." : "Five timed prompts. A fresh puzzle each day."}</small>
+      </span>
+      <span aria-hidden="true">→</span>
+    </Link>
+  );
+}
+
+async function dailyPlayer(puzzleId: string) {
+  const gid = await guestIdFromCookie(await cookies());
+  if (!gid) return { current: 0, attemptPhase: null };
+  const [streak, attemptPhase] = await Promise.all([
+    computeStreaks(gid, "rarity"),
+    withClient(async (client) => {
+      const attempt = await client.query<{ state: string }>(
+        `SELECT state FROM attempts WHERE guest_id = $1 AND puzzle_id = $2
+         ORDER BY (mode = 'daily') DESC, started_at DESC LIMIT 1`,
+        [gid, puzzleId],
       );
-      return a.rows[0]?.state ?? null;
-    });
-  }
+      return attempt.rows[0]?.state ?? null;
+    }),
+  ]);
+  return { current: streak.current, attemptPhase };
+}
+
+async function DailyEntry() {
+  const now = getClock()();
+  const puzzle = await getPublishedPuzzle("rarity", utcDate(now)).catch(() => {
+    console.error("Could not load the Rarity daily");
+    return null;
+  });
+  if (!puzzle) return <DailyLink unavailable />;
+
+  const { current, attemptPhase } = await dailyPlayer(puzzle.id).catch(() => {
+    console.error("Could not load Rarity daily progress");
+    return { current: 0, attemptPhase: null };
+  });
+  const reset = dateEnd(utcDate(now)).toISOString();
   const done = attemptPhase === "completed";
 
   return (
-    <div>
-      <div className="hero">
-        <HeroArt size={78} />
-        <span className="puzzle-chip">
-          <strong>Daily games</strong>
-          <span aria-hidden="true">·</span>
-          <span>free, no sign-up</span>
-        </span>
-        <h1 className="grad-text" style={{ fontSize: "clamp(1.7rem, 8.5vw, 3.2rem)", whiteSpace: "nowrap" }}>Deep Pick</h1>
-        <p style={{ fontSize: "1.1rem", maxWidth: "34em" }}>
-          Everyone plays the same prompts each day. One correct answer each — and{" "}
-          <strong>the less obvious your answer, the more it scores</strong>.
-        </p>
-        <div className="feature-row">
-          <span className="feature-pill">🧠 5 prompts</span>
-          <span className="feature-pill">⏱ 25s per round</span>
-          <span className="feature-pill">🔒 No spoilers</span>
-          <span className="feature-pill">✨ Rare finds</span>
+    <section className="card daily-entry" aria-label="Daily Rarity">
+      <div className="round-head">
+        <div className="round-meta">
+          <span className="badge tier">Daily Rarity</span>
+          <span className="badge cat">Puzzle #{puzzle.displayNumber}</span>
         </div>
+        {current > 0 && (
+          <span className="streak-pill" aria-label={`${current}-day streak`}>
+            <Flame size={12} className="streak-sprite" /> {current}
+          </span>
+        )}
       </div>
-
-      {rarity?.launch_date || puzzle ? (
-        <section className="card" aria-label="Rarity">
-          <div className="round-head">
-            <div className="round-meta">
-              <span className="badge tier">Rarity</span>
-              {puzzle && <span className="badge cat">Puzzle #{puzzle.displayNumber}</span>}
-            </div>
-            <span className="muted small countdown">
-              Next in <Countdown toIso={dateEnd(utcDate(now)).toISOString()} />
-            </span>
-          </div>
-          <h2 style={{ marginTop: 10 }}>Today&rsquo;s five prompts are live</h2>
+      {done ? (
+        <>
+          <h2 style={{ marginTop: 12 }}>Today&rsquo;s dig is done</h2>
           <p className="muted small">
-            Five prompts, 25 seconds each. A less obvious answer scores more.
+            Streak safe. A new puzzle unlocks in <strong><Countdown toIso={reset} /></strong> (00:00 UTC, <LocalTime iso={reset} /> your time).
           </p>
-          <p className="muted small">
-            Resets at 00:00 UTC ({fmtLocal(dateEnd(utcDate(now)))} your time).
-          </p>
-          <p style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "16px 0 8px" }}>
-            <Link className="btn primary" href="/rarity" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>
-              {done ? "View today's result" : attemptPhase ? "Continue" : "Play today's Rarity"}
-            </Link>{" "}
-            <Link className="btn" href="/rarity/collection" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Collection</Link>{" "}
-            <Link className="btn" href="/rarity/archive" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Archive</Link>
-          </p>
-          {done && (
-            <p className="streak-pill" style={{ display: "inline-flex" }}>
-              ✓ Completed — streak safe. Come back after the next reset.
-            </p>
-          )}
-        </section>
+        </>
       ) : (
-        <section className="card" aria-label="Rarity">
-          <div className="round-meta">
-            <span className="badge tier">Rarity</span>
-          </div>
-          <h2 style={{ marginTop: 10 }}>Rarity</h2>
-          <p className="muted">Launching soon. Today&rsquo;s puzzle is not published yet.</p>
-        </section>
+        <>
+          <h2 style={{ marginTop: 12 }}>{attemptPhase ? "Your dig is in progress" : "Today’s Rarity is ready"}</h2>
+          <p className="muted small">
+            {current > 0 ? `Play today to make it a ${current + 1}-day streak.` : "About two minutes. 25 seconds a prompt."}{" "}
+            Resets in <Countdown toIso={reset} compact /> (00:00 UTC, <LocalTime iso={reset} /> your time).
+          </p>
+        </>
       )}
+      <div className="game-actions">
+        <Link className="btn primary" href="/rarity">{done ? "View today's result" : attemptPhase ? "Continue" : "Play today's Rarity"}</Link>
+        <Link className="btn" href="/rarity/archive">Archive</Link>
+      </div>
+    </section>
+  );
+}
+
+export default function Landing() {
+
+  return (
+    <div>
+      <section className={expeditionStyles.cover} aria-labelledby="home-expedition">
+        <ExpeditionScene className={expeditionStyles.coverScene} room="mouth" hero />
+        <div className={expeditionStyles.coverText}>
+          <p className={expeditionStyles.coverMode}>Deep Pick Expedition</p>
+          <h1 id="home-expedition">How deep can you go?</h1>
+          <p>Six rooms. Five torches. Find rare answers, choose your route, and get out with your loot.</p>
+          <Link className={`btn primary ${expeditionStyles.primary}`} href="/rarity/expedition">Start expedition <span aria-hidden="true">↓</span></Link>
+        </div>
+      </section>
+
+      <section className={expeditionStyles.sideModes} aria-labelledby="home-more">
+        <h2 id="home-more">More ways to play</h2>
+        <Suspense fallback={<DailyLink />}><DailyEntry /></Suspense>
+        <Link className={expeditionStyles.mode} href="/rarity/hunt">
+          <PixelSprite sprite={SPRITES.relicCompass} size={31} />
+          <span><strong>Relic Hunt</strong><small>Explore untimed sites and fill your relic cabinet.</small></span>
+          <span aria-hidden="true">→</span>
+        </Link>
+        <Link className={expeditionStyles.mode} href="/rarity/duel">
+          <PixelSprite sprite={SPRITES.relicCup} size={31} />
+          <span><strong>Rarity Duel</strong><small>Pass the device and go head-to-head with a friend.</small></span>
+          <span aria-hidden="true">→</span>
+        </Link>
+      </section>
+
+      <details className="card scoring-details">
+        <summary>The rarity ladder</summary>
+        <TierLadder />
+        <p className="muted small" style={{ marginBottom: 0 }}>
+          Daily Deep cuts and Top finds go in your <Link href="/rarity/collection">collection</Link>.
+        </p>
+      </details>
 
       {/* E10: only Deep Pick's state shows; an optional muted external link to
           Roughly Right appears when its live URL is configured. */}
       <p className="muted small" style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 22 }}>
         <a href="/rarity/how-to-play">How to play</a>
+        <a href="/rarity/practice">Practice dig</a>
+        <a href="/plus">Deep Pick+</a>
         <a href="/privacy">Privacy</a>
         <a href="/terms">Terms</a>
         {process.env.ROUGHLY_RIGHT_URL && (
@@ -112,8 +153,4 @@ export default async function Landing() {
       </p>
     </div>
   );
-}
-
-function fmtLocal(d: Date): string {
-  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }

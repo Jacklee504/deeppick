@@ -43,7 +43,7 @@ test("archive date screen does not resume today's ranked attempt", async ({ page
 test("header links all fit on a 320px screen", async ({ page }) => {
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Main" });
-  const links = ["Rarity", "Collection", "Archive", "Plus"];
+  const links = ["Expedition", "Daily", "Collection", "Archive", "Plus"];
   for (const name of links) {
     const box = await nav.getByRole("link", { name, exact: true }).boundingBox();
     expect(box!.x + box!.width, `${name} link is inside the viewport`).toBeLessThanOrEqual(320);

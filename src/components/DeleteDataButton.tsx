@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { EXPEDITION_BEST_KEY } from "@/lib/expedition";
+import { HUNT_JOURNAL_PREFIX } from "@/lib/relic-hunt";
 
 /** Guest-initiated data reset (QUESTIONS.md E.33, provisional). */
 export default function DeleteDataButton() {
@@ -13,10 +15,13 @@ export default function DeleteDataButton() {
       const res = await fetch("/api/guest/reset", { method: "POST" });
       const data = await res.json();
       if (data.ok) {
-        // Local preferences stay; per-round drafts go.
+        // Keep preferences and clear locally stored play data.
         try {
+          window.localStorage.removeItem(EXPEDITION_BEST_KEY);
           for (const key of Object.keys(window.localStorage)) {
-            if (key.startsWith("dk_draft:")) window.localStorage.removeItem(key);
+            if (key.startsWith("dk_draft:") || key.startsWith("dk:practice-best:") || key.startsWith(HUNT_JOURNAL_PREFIX)) {
+              window.localStorage.removeItem(key);
+            }
           }
         } catch { /* storage unavailable */ }
         setMsg("Deleted. Your next visit starts fresh.");

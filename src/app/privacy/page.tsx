@@ -57,6 +57,8 @@ export default function Privacy() {
         <ul style={{ paddingLeft: 20, margin: 0 }}>
           <li>Your attempts, scores, streak and collection — tied to the cookie token, never to a name or email. Kept while you stay active; guest-linked records are purged after 12 months of inactivity.</li>
           <li>Answers you lock in and your share-result tokens — deleted earlier by you via “Delete my data” (below), or with your account records.</li>
+          <li>Unsubmitted answer drafts, practice and Expedition bests, and your Relic Hunt journal stay in this browser. “Delete my data” clears them along with your saved games. Your Expedition sound preference stays on this device.</li>
+          <li>An Expedition challenge link contains the cave seed and your score target. Anyone with the link can play the same cave.</li>
           <li>Content reports you submit (proposed answer, reason, optional URL) — visible only to editorial operators; report free text is never copied into analytics. Retained 12 months after a report is closed.</li>
           <li>Aggregate, anonymous event counts (starts, resolves, completions, shares, rejected attempts) — no guest identifiers. Granular events 90 days; anonymous daily rollups 12 months.</li>
           <li>Operator logs — server error logs only; player submissions are not logged.</li>
@@ -85,9 +87,8 @@ export default function Privacy() {
       <section className="card">
         <h2 style={{ marginTop: 0 }}>Delete my data</h2>
         <p>
-          One step deletes everything tied to this browser: attempts, scores,
-          streaks, collection and share links (shared links stop resolving). This
-          cannot be undone — after deleting, the game starts a fresh identity.
+          Deleting your game data clears your attempts, scores, streaks, collection and
+          daily result links. The game starts a fresh identity after deletion.
         </p>
         <DeleteDataButton />
       </section>
