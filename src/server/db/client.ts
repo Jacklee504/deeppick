@@ -14,7 +14,13 @@ let embeddedHandle: { stop: () => Promise<void> } | null = null;
 
 /** Per-connection safety: never let an aborted request's transaction block others forever. */
 const SAFETY_OPTIONS = "-c idle_in_transaction_session_timeout=20000";
-const withSafetyOptions = (url: string) => `${url}?options=${encodeURIComponent(SAFETY_OPTIONS)}`;
+
+export function withSafetyOptions(url: string): string {
+  const parsed = new URL(url);
+  const existing = parsed.searchParams.get("options");
+  parsed.searchParams.set("options", existing ? `${existing} ${SAFETY_OPTIONS}` : SAFETY_OPTIONS);
+  return parsed.toString();
+}
 
 async function tryConnect(url: string, timeoutMs = 1500): Promise<Pool | null> {
   // Probe with a throwaway client; return a properly sized shared pool on success.

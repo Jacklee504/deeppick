@@ -48,6 +48,8 @@ describe("release command gates (answers doc commitment 2 / E38)", () => {
     const bad = checkRelease(file({ puzzles: [{ utcDate: "2026-1-1", prompts: [] }] }), today);
     expect(bad.ok).toBe(false);
     if (!bad.ok) expect(bad.refusal).toMatch(/Invalid date/);
+    const impossible = checkRelease(file({ puzzles: [{ utcDate: "2027-02-30", prompts: [] }] }), today);
+    expect(impossible.ok).toBe(false);
     const past = checkRelease(file({ puzzles: [{ utcDate: "2026-11-15", prompts: [] }] }), today);
     expect(past.ok).toBe(false);
     if (!past.ok) expect(past.refusal).toMatch(/in the past/);

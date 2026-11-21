@@ -130,21 +130,16 @@ export function validate(file: ContentFile): { isLive: boolean; isApproved: bool
  *  environments. Production accepts approved content only, via the dedicated
  *  release command (scripts/release.ts). */
 export function assertEnvironmentAllowed(file: ContentFile): void {
-  const isApproved = Boolean(file._meta.approvedBy);
-  const isDemo = !file._meta.live || !isApproved;
-  if (!isDemo) return;
-  const deployment = process.env.DK_DEPLOYMENT ?? "local";
-  if (deployment === "production") {
+  if (process.env.DK_DEPLOYMENT === "production" && (
+    !file._meta.live || !file._meta.approvedBy?.trim() || /demo|fixture|test/i.test(file._meta.name)
+  )) {
     fail(`File "${file._meta.name}" is not approved content. Production accepts approved content only, via scripts/release.ts.`);
   }
 }
 
-export async function importFile(db: Pool, filePath: string) {
-  const rawFile = JSON.parse(fs.readFileSync(filePath, "utf8")) as ContentFile;
-  assertEnvironmentAllowed(rawFile);
-  // Resolve shared prompt definitions before validation.
-  const shared = new Map((rawFile.sharedPrompts ?? []).map((p) => [p.promptKey, p]));
-  const puzzles = rawFile.puzzles.map((pz) => {
+export function resolvePromptReferences(file: ContentFile): ContentFile {
+  const shared = new Map((file.sharedPrompts ?? []).map((p) => [p.promptKey, p]));
+  const puzzles = file.puzzles.map((pz) => {
     if (pz.prompts) return pz;
     if (pz.promptKeys) {
       const prompts = pz.promptKeys.map((k) => {
@@ -156,8 +151,23 @@ export async function importFile(db: Pool, filePath: string) {
     }
     return fail(`Puzzle ${pz.utcDate}: needs "prompts" or "promptKeys".`);
   });
-  const raw = { ...rawFile, puzzles };
+  return { ...file, puzzles };
+}
+
+export function promptRevisionId(prompt: PromptDef): string {
+  const promptId = stableId("prompt", prompt.promptKey);
+  const contentHash = stableId("content", prompt.promptKey, prompt.category, prompt.prompt, prompt.scope, JSON.stringify(
+    prompt.answers.map((a) => [a.entityKey, a.canonical, a.tier, a.explanation ?? "", a.aliases ?? [], a.sources ?? []]),
+  ));
+  return stableId("revision", promptId, contentHash);
+}
+
+export async function importFile(db: Pool, filePath: string) {
+  const rawFile = JSON.parse(fs.readFileSync(filePath, "utf8")) as ContentFile;
+  assertEnvironmentAllowed(rawFile);
+  const raw = resolvePromptReferences(rawFile);
   const { isLive } = validate(raw);
+  const publish = isLive && process.env.DK_DEPLOYMENT !== "production";
   const today = utcDate(new Date());
   const pool = db;
 
@@ -167,10 +177,7 @@ export async function importFile(db: Pool, filePath: string) {
 
     for (const pr of p.prompts) {
       const promptId = stableId("prompt", pr.promptKey);
-      const contentHash = stableId("content", pr.promptKey, pr.category, pr.prompt, pr.scope, JSON.stringify(
-        pr.answers.map((a) => [a.entityKey, a.canonical, a.tier, a.explanation ?? "", a.aliases ?? [], a.sources ?? []]),
-      ));
-      const revisionId = stableId("revision", promptId, contentHash);
+      const revisionId = promptRevisionId(pr);
 
       const exists = await pool.query("SELECT id FROM prompt_revisions WHERE id = $1", [revisionId]);
       if (exists.rowCount === 0) {
@@ -215,8 +222,8 @@ export async function importFile(db: Pool, filePath: string) {
       // Commitment 4 / A9: staged puzzles carry no display number; one is
       // allocated once at publication, atomically, backed by the unique index
       // on (game_slug, display_number). Published numbers are never recomputed.
-      const num = p.displayNumber ?? (isLive ? await nextDisplayNumber(db, date) : null);
-      const backfill = isLive && (await maxPublishedDate(db)) > date;
+      const num = publish ? p.displayNumber ?? await nextDisplayNumber(db, date) : null;
+      const backfill = publish && (await maxPublishedDate(db)) > date;
       await pool.query(
         `INSERT INTO puzzles (id, game_slug, utc_date, display_number, theme_tag, theme_subtitle,
                               content_revision, rules_version, status, prompt_ids, backfill,
@@ -228,24 +235,21 @@ export async function importFile(db: Pool, filePath: string) {
           num,
           p.themeTag ?? null,
           p.themeSubtitle ?? null,
-          isLive ? "published" : "scheduled",
+          publish ? "published" : "scheduled",
           promptIds,
           backfill,
           // Commitment 2: unapproved insertions are fixtures, never releases.
-          !isLive,
+          !publish,
           p.correctionNote ?? null,
           p.correctionDate ?? null,
         ],
       );
-      console.log(`Puzzle ${date} ${num !== null ? `#${num} ` : ""}${isLive ? "published" : "scheduled (fixture)"}${backfill ? " (archive-only backfill)" : ""}.`);
+      console.log(`Puzzle ${date} ${num !== null ? `#${num} ` : ""}${publish ? "published" : "scheduled"}${backfill ? " (archive-only backfill)" : ""}.`);
     } else if (existing.rows[0]!.status === "published") {
       console.warn(`Puzzle ${date} already published — scoring inputs left untouched (immutable).`);
-    } else if (isLive) {
+    } else if (publish) {
       // Live demo/staging import for a date that a staged fixture occupies
-      // (e.g. TODAY colliding with a scheduled batch): promote the row instead
-      // of silently leaving the game unpublished. Production cannot reach
-      // here with unapproved content — assertEnvironmentAllowed rejects it —
-      // and approved releases are expected to promote the same staged row.
+      // (e.g. TODAY colliding with a scheduled batch): promote the local row.
       const num = p.displayNumber ?? (await nextDisplayNumber(db, date));
       const backfill = (await maxPublishedDate(db)) > date;
       await pool.query(
@@ -257,10 +261,14 @@ export async function importFile(db: Pool, filePath: string) {
       );
       console.log(`Puzzle ${date} #${num} promoted from staged fixture to published${backfill ? " (archive-only backfill)" : ""}.`);
     } else {
-      await pool.query("UPDATE puzzles SET prompt_ids = $1 WHERE id = $2", [promptIds, puzzleId]);
+      await pool.query(
+        `UPDATE puzzles SET prompt_ids = $1, theme_tag = $2, theme_subtitle = $3, correction_note = $4, correction_date = $5
+         WHERE id = $6 AND status = 'scheduled'`,
+        [promptIds, p.themeTag ?? null, p.themeSubtitle ?? null, p.correctionNote ?? null, p.correctionDate ?? null, puzzleId],
+      );
       console.log(`Puzzle ${date} updated while unpublished.`);
     }
-    if (isLive) {
+    if (publish) {
       await pool.query(
         `UPDATE games SET launch_date = LEAST(COALESCE(launch_date, $1::date), $1::date) WHERE slug = 'rarity'`,
         [date],
