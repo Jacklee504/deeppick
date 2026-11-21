@@ -1,0 +1,152 @@
+.shell {
+  --duel-one: #82e5cc;
+  --duel-two: #d9baff;
+  --duel-panel: #161b2b;
+  display: grid;
+  align-items: start;
+  gap: 14px;
+}
+
+.shell > :global(.btn) { justify-self: start; }
+
+.cover, .stage, .rules {
+  background: var(--duel-panel);
+  border: 1px solid #42495d;
+  border-radius: 12px;
+  padding: clamp(15px, 4vw, 28px);
+  box-shadow: 0 3px 0 #080b13;
+}
+
+.cover {
+  text-align: center;
+  padding-block: clamp(26px, 6vw, 44px);
+  background: radial-gradient(ellipse at 50% 24%, #2d254c, transparent 66%), var(--duel-panel);
+}
+
+.cover h1, .final h1 { font-size: clamp(1.65rem, 5vw, 2.35rem); }
+.cover p { margin: 14px auto 21px; }
+
+.coverArt {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(12px, 4vw, 27px);
+  margin-bottom: 24px;
+}
+
+.coverArt span {
+  font-family: var(--font-pixel), monospace;
+  color: #ffdc91;
+  font-size: 0.8rem;
+}
+
+.coverArt > :last-child { transform: scaleX(-1); }
+.rules h2 { margin: 0 0 10px; }
+.rules ol { margin: 0; padding-left: 22px; }
+.rules li + li { margin-top: 6px; }
+.matchHeader { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.matchHeader span:first-child { font: 0.71rem var(--font-pixel), monospace; }
+.matchHeader span:last-child { color: var(--muted); font-size: 0.85rem; }
+
+.scoreboard, .revealPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.shell [data-player="0"] { --player-color: var(--duel-one); }
+.shell [data-player="1"] { --player-color: var(--duel-two); }
+
+.player, .revealPick {
+  background: #101523;
+  border: 1px solid #3d465d;
+  border-radius: 9px;
+  padding: 10px 12px;
+}
+
+.player { display: grid; gap: 4px; }
+
+.player[data-active="true"] {
+  border-color: var(--player-color);
+  background: color-mix(in srgb, var(--player-color) 9%, #101523);
+}
+
+.player > span, .playerLabel { color: var(--player-color); font-size: 0.87rem; font-weight: 750; }
+.player > strong { font: 0.95rem var(--font-pixel), monospace; line-height: 1.4; }
+.player > strong small { font: 0.78rem system-ui, sans-serif; }
+.player > small { color: var(--muted); }
+
+.stage h1 {
+  font: 750 clamp(1.25rem, 3.6vw, 1.8rem)/1.3 system-ui, sans-serif;
+  margin-bottom: 16px;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.eyebrow {
+  margin: 0 0 9px;
+  color: var(--player-color, #ffdc91);
+  font-size: 0.79rem;
+  letter-spacing: .055em;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.claim {
+  overflow-wrap: anywhere;
+  padding: 10px 12px;
+  border: 1px solid #42495d;
+  border-radius: 8px;
+  background: #101523;
+  margin: 0 0 14px;
+}
+
+.wager {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 10px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #191728;
+  text-align: left;
+}
+
+.wager > strong { grid-row: span 2; align-self: center; color: #ffdc91; font-size: 1.2rem; }
+.wager > small { color: #b3acc4; font-weight: 450; }
+.wager[aria-pressed="true"] { background: #3b2b20; border-color: #ffdc91; }
+.wager[aria-pressed="true"] > small { color: #ffdeb0; }
+.handoff, .final { text-align: center; padding-block: 18px 22px; }
+
+.handoffIcon {
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--player-color);
+  color: var(--player-color);
+  width: 50px;
+  height: 50px;
+  margin-bottom: 16px;
+  border-radius: 8px;
+  font-size: 1.7rem;
+}
+
+.final > p { margin-top: 14px; }
+.questionEcho { color: var(--muted); }
+.revealPair { margin: 13px 0; }
+.revealPick { display: grid; justify-items: start; align-content: start; gap: 6px; overflow-wrap: anywhere; }
+.revealPick > small { color: #f1d5a2; }
+.revealPick :global(.badge) { white-space: normal; }
+.points { font: 0.82rem/1.5 var(--font-pixel), monospace; }
+
+.rules .scoreHistory { padding: 0; list-style: none; }
+.scoreHistory li, .scoreLabels { display: grid; grid-template-columns: 1fr 3.5rem 3.5rem; gap: 8px; padding: 7px 0; text-align: right; }
+.scoreHistory li { border-top: 1px solid #42495d; }
+.scoreHistory li span:first-child { text-align: left; }
+.scoreHistory li span:nth-child(2), .scoreLabels span:first-child { color: var(--duel-one); }
+.scoreHistory li span:nth-child(3), .scoreLabels span:last-child { color: var(--duel-two); }
+.scoreLabels { font-size: 0.8rem; }
+.scoreLabels span:first-child { grid-column: 2; }
