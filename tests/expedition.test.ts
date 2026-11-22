@@ -1,8 +1,11 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { TIER_POINTS, type Tier } from "@/domain/scoring";
+import { addDays } from "@/domain/clock";
 import {
-  beginExpedition, buildExpedition, expeditionHaul, expeditionValue, FULL_TORCH,
-  playExpedition, RISK_BONUS, type ExpeditionRun,
+  beginExpedition, buildExpedition, dailyExpeditionDate, dailyExpeditionSeed, expeditionHaul, expeditionValue, EXPEDITION_MAX_SCORE, FULL_TORCH,
+  playExpedition, readWeeklyExpeditionBests, recordWeeklyExpeditionBest, RISK_BONUS,
+  weeklyExpeditionDate, weeklyExpeditionSeed, type ExpeditionRun,
 } from "@/lib/expedition";
 import { EXPEDITION_CONTENT_PACKS } from "@/lib/expedition-packs";
 import { matchDigAnswer } from "@/lib/relic-hunt";
@@ -14,6 +17,56 @@ const topFind = (run: ExpeditionRun) => playExpedition(run, deck, { type: "guess
 const advance = (run: ExpeditionRun) => playExpedition(topFind(run), deck, { type: "continue" });
 
 describe("Expedition", () => {
+  it("keeps the Daily Descent fixed within a UTC day and rotates at midnight", () => {
+    const seed = dailyExpeditionSeed(new Date("2026-11-22T00:00:00Z"));
+    expect(dailyExpeditionDate(seed)).toBe("2026-11-22");
+    expect(dailyExpeditionSeed(new Date("2026-11-22T23:59:59Z"))).toBe(seed);
+    const next = dailyExpeditionSeed(new Date("2026-11-23T00:00:00Z"));
+    expect(dailyExpeditionDate(next)).toBe("2026-11-23");
+    expect(buildExpedition(seed)).not.toEqual(buildExpedition(next));
+    expect(dailyExpeditionDate("day120261131")).toBeUndefined();
+  });
+
+  it("gives everyone one weekly map until Monday at midnight UTC", () => {
+    const monday = weeklyExpeditionSeed(new Date("2026-11-16T00:00:00Z"));
+    expect(weeklyExpeditionDate(monday)).toBe("2026-11-16");
+    expect(weeklyExpeditionSeed(new Date("2026-11-22T23:59:59Z"))).toBe(monday);
+    const next = weeklyExpeditionSeed(new Date("2026-11-23T00:00:00Z"));
+    expect(weeklyExpeditionDate(next)).toBe("2026-11-23");
+    expect(buildExpedition(next)).not.toEqual(buildExpedition(monday));
+    expect(weeklyExpeditionDate("week120260230")).toBeUndefined();
+    expect(weeklyExpeditionDate("week120261122")).toBeUndefined();
+  });
+
+  it("preserves the full room, prompt and answer data for existing weekly and regular links", () => {
+    const seeds = ["week120261116", "week120261123", "aaaaaa", "legacycave42"];
+    const decks = seeds.map(buildExpedition);
+    expect(createHash("sha256").update(JSON.stringify(decks)).digest("hex")).toBe(
+      "43b477f5bcd68c1f1acd739b3828125dabeaeea00ec5bed88b6a27c0724ca6f8",
+    );
+  });
+
+  it("keeps the highest banked haul for each recently played weekly map", () => {
+    const first = "week120261116";
+    const second = "week120261123";
+    const saved = recordWeeklyExpeditionBest({ [first]: 450, [second]: 220 }, first, 290);
+    expect(saved).toEqual({ [first]: 450, [second]: 220 });
+    expect(recordWeeklyExpeditionBest(saved, first, 670)[first]).toBe(670);
+    const entries = Array.from({ length: 27 }, (_, index) => {
+      const date = addDays("2026-11-16", index * 7);
+      return [weeklyExpeditionSeed(new Date(`${date}T00:00:00Z`)), index];
+    });
+    const parsed = readWeeklyExpeditionBests(JSON.stringify(Object.fromEntries(entries)));
+    expect(Object.keys(parsed)).toHaveLength(26);
+    expect(parsed[first]).toBeUndefined();
+    expect(recordWeeklyExpeditionBest(parsed, first, 0)[first]).toBe(0);
+    expect(Object.keys(recordWeeklyExpeditionBest(parsed, first, 0))).toHaveLength(26);
+    expect(readWeeklyExpeditionBests(JSON.stringify({
+      [first]: "450", [second]: EXPEDITION_MAX_SCORE + 1, week120261130: -1,
+      week120261207: 4.1, week120261214: 0, "not-weekly": 400,
+    }))).toEqual({ week120261214: 0 });
+    expect(readWeeklyExpeditionBests("broken")).toEqual({});
+  });
   it("uses one distinct prompt at each stop and replays the same map from a shared seed", () => {
     expect(buildExpedition(seed)).toEqual(deck);
     expect(buildExpedition("newroute")).not.toEqual(deck);

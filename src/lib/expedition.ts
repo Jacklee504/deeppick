@@ -1,5 +1,7 @@
 import { TIER_POINTS } from "@/domain/scoring";
+import { addDays, utcDate } from "@/domain/clock";
 import { normalize } from "@/domain/text";
+import { DUEL_CONTENT_PACKS_V1, EXPEDITION_CONTENT_PACKS_V1, EXTRA_PRACTICE_PACKS_V1, FIRST_DIG_V1 } from "@/lib/dig-content-v1";
 import { EXPEDITION_CONTENT_PACKS } from "@/lib/expedition-packs";
 import { DUEL_CONTENT_PACKS } from "@/lib/practice-packs";
 import { PRACTICE_SETS } from "@/lib/practice-sets";
@@ -7,13 +9,68 @@ import { matchDigAnswer, type DigFind, type DigPrompt } from "@/lib/relic-hunt";
 
 export const FULL_TORCH = 5;
 export const EXPEDITION_BEST_KEY = "dk:expedition-best:v1";
+export const WEEKLY_EXPEDITION_BESTS_KEY = "dk:expedition-weekly-bests:v1";
 export const RISK_BONUS = 30;
+export const WEEKLY_EXPEDITION_TARGET = 450;
+export const DAILY_EXPEDITION_TARGET = 350;
+const KEPT_WEEKLY_BESTS = 26;
+
+export function dailyExpeditionSeed(now: Date): string {
+  return `day1${utcDate(now).replaceAll("-", "")}`;
+}
+
+export function dailyExpeditionDate(seed: string): string | undefined {
+  const match = /^day1(\d{4})(\d{2})(\d{2})$/.exec(seed);
+  if (!match) return;
+  const date = `${match[1]}-${match[2]}-${match[3]}`;
+  const start = new Date(`${date}T00:00:00Z`);
+  if (Number.isFinite(start.getTime()) && utcDate(start) === date) return date;
+}
+
+export function dailyExpeditionHref(now: Date): string {
+  return `/rarity/expedition?seed=${dailyExpeditionSeed(now)}`;
+}
+
+export function weeklyExpeditionSeed(now: Date): string {
+  const monday = addDays(utcDate(now), -((now.getUTCDay() + 6) % 7));
+  return `week1${monday.replaceAll("-", "")}`;
+}
+
+export function weeklyExpeditionDate(seed: string): string | undefined {
+  const match = /^week1(\d{4})(\d{2})(\d{2})$/.exec(seed);
+  if (!match) return;
+  const date = `${match[1]}-${match[2]}-${match[3]}`;
+  const start = new Date(`${date}T00:00:00Z`);
+  if (start.getUTCDay() === 1 && utcDate(start) === date) return date;
+}
 
 export const EXPEDITION_DEPTHS = [
   ["mouth"], ["grotto", "fault"], ["camp"], ["bridge", "stair"], ["ruins"], ["vault"],
 ] as const;
 
 export const EXPEDITION_MAX_SCORE = (EXPEDITION_DEPTHS.length + 1) * (TIER_POINTS.top_find + RISK_BONUS) + 80;
+
+type WeeklyExpeditionBests = Record<string, number>;
+
+export function readWeeklyExpeditionBests(raw: string | null): WeeklyExpeditionBests {
+  try {
+    const saved: unknown = raw ? JSON.parse(raw) : null;
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) return {};
+    const valid = Object.entries(saved).filter(([seed, score]) =>
+      weeklyExpeditionDate(seed) && typeof score === "number" && Number.isInteger(score) && score >= 0 && score <= EXPEDITION_MAX_SCORE,
+    );
+    return Object.fromEntries(valid.slice(-KEPT_WEEKLY_BESTS));
+  } catch {
+    return {};
+  }
+}
+
+export function recordWeeklyExpeditionBest(bests: WeeklyExpeditionBests, seed: string, haul: number): WeeklyExpeditionBests {
+  const scores = new Map(Object.entries(bests));
+  scores.delete(seed);
+  scores.set(seed, Math.max(haul, bests[seed] ?? 0));
+  return Object.fromEntries([...scores].slice(-KEPT_WEEKLY_BESTS));
+}
 
 export type RoomId = typeof EXPEDITION_DEPTHS[number][number];
 
@@ -63,8 +120,12 @@ export type ExpeditionAction =
 
 const allPrompts = [...PRACTICE_SETS, ...DUEL_CONTENT_PACKS, ...EXPEDITION_CONTENT_PACKS].flatMap(({ prompts }) => prompts);
 const entryPrompts = PRACTICE_SETS[0]!.prompts;
+const weeklyPromptsV1 = [FIRST_DIG_V1, ...EXTRA_PRACTICE_PACKS_V1, ...DUEL_CONTENT_PACKS_V1, ...EXPEDITION_CONTENT_PACKS_V1]
+  .flatMap(({ prompts }) => prompts);
+const weeklyRoomsV1 = ["grotto", "fault", "camp", "bridge", "stair", "ruins", "vault"] as const satisfies readonly RoomId[];
 
-function seededRandom(seed: string): () => number {
+// Keep the shuffle and assignment stable for seeds that have already been shared.
+export function seededRandom(seed: string): () => number {
   let state = 2166136261;
   for (const letter of seed) state = Math.imul(state ^ letter.charCodeAt(0), 16777619);
   return () => {
@@ -77,16 +138,18 @@ function seededRandom(seed: string): () => number {
 
 /** A shared seed locks the prompts at every possible stop, regardless of route. */
 export function buildExpedition(seed: string): ExpeditionDeck {
+  const dated = weeklyExpeditionDate(seed) !== undefined || dailyExpeditionDate(seed) !== undefined;
   const random = seededRandom(seed);
-  const entry = entryPrompts[Math.floor(random() * entryPrompts.length)]!;
-  const pool = allPrompts.filter(({ question }) => question !== entry.question);
+  const entries = dated ? FIRST_DIG_V1.prompts : entryPrompts;
+  const entry = entries[Math.floor(random() * entries.length)]!;
+  const pool = (dated ? weeklyPromptsV1 : allPrompts).filter(({ question }) => question !== entry.question);
   for (let index = pool.length - 1; index > 0; index--) {
     const swap = Math.floor(random() * (index + 1));
     [pool[index], pool[swap]] = [pool[swap]!, pool[index]!];
   }
   const categories = new Set([entry.category]);
   const assignments: [RoomId, DigPrompt][] = [["mouth", entry]];
-  for (const room of EXPEDITION_DEPTHS.slice(1).flat()) {
+  for (const room of dated ? weeklyRoomsV1 : EXPEDITION_DEPTHS.slice(1).flat()) {
     const unseen = pool.findIndex(({ category }) => !categories.has(category));
     const [prompt] = pool.splice(Math.max(0, unseen), 1);
     categories.add(prompt!.category);
