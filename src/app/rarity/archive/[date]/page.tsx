@@ -25,7 +25,7 @@ export default async function ArchiveDate({ params }: { params: Promise<{ date: 
         <p className="muted">No published puzzle exists for {date}.</p>
         <p style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           <Link className="btn primary" href="/rarity/archive">Browse the archive</Link>
-          <Link className="btn" href="/rarity">Today&rsquo;s Rarity</Link>
+          <Link className="btn" href="/rarity">Daily Dig</Link>
         </p>
       </div>
     );

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "How to play Rarity" };
+export const metadata: Metadata = { title: "How to play Daily Dig" };
 
 const TIERS: { tier: string; points: number; meaning: string }[] = [
   { tier: "Common", points: 25, meaning: "A likely first answer for most players." },
@@ -67,7 +67,7 @@ export default function HowToPlay() {
       </p>
       <div className="game-actions">
         <a className="btn primary" href="/rarity/practice">Try an untimed practice dig</a>
-        <a className="btn" href="/rarity">Today&rsquo;s Rarity</a>
+        <a className="btn" href="/rarity">Daily Dig</a>
       </div>
     </div>
   );

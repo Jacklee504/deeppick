@@ -4,7 +4,7 @@ import { listArchiveIndex } from "@/server/services/puzzles";
 import { guestIdFromCookie } from "@/server/services/guests-server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Rarity archive" };
+export const metadata = { title: "Past Digs" };
 
 function statusFor(state: string | null): { text: string; cls: string } {
   switch (state) {
@@ -34,7 +34,7 @@ export default async function ArchiveIndex() {
       </header>
       {entries.length === 0 && (
         <div className="card">
-          <p style={{ margin: 0 }}>No archive dates yet. <Link href="/rarity">Play today&rsquo;s Rarity</Link>.</p>
+          <p style={{ margin: 0 }}>No archive dates yet. <Link href="/rarity">Play Daily Dig</Link>.</p>
         </div>
       )}
       <div className="archive-list">

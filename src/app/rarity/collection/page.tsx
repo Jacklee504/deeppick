@@ -28,7 +28,7 @@ export default async function CollectionPage() {
             Answers scored <strong>Deep cut</strong> or{" "}
             <strong>Top find</strong> in completed runs unlock it, one find at a time.
           </p>
-          <p><Link className="btn primary" href="/rarity">Play today&rsquo;s Rarity</Link></p>
+          <p><Link className="btn primary" href="/rarity">Play Daily Dig</Link></p>
         </div>
       ) : (
         <CollectionList items={items} />

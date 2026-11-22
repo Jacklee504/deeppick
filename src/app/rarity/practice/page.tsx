@@ -1,8 +1,8 @@
 import PracticeDig from "@/components/PracticeDig";
 
 export const metadata = {
-  title: "Practice dig",
-  description: "Try three untimed Rarity prompts and see how deep your answers go.",
+  title: "Training Dig",
+  description: "Replay untimed trivia packs and learn how rarity scoring works.",
 };
 
 export default function PracticePage() {

@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Deep Pick+" };
 export const dynamic = "force-dynamic";
 
 const FREE = [
-  "Today's Rarity — the ranked daily, every day",
+  "Daily Dig, the ranked daily puzzle",
   "One unranked replay of any archive date",
   "Your answer collection, unlocked one find at a time",
   "Share your results",

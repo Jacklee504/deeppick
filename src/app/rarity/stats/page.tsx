@@ -44,7 +44,7 @@ export default async function StatsPage() {
           <PixelSprite sprite={SPRITES.pick} size={40} className="mascot" />
         </div>
         <h1>No ranked days yet</h1>
-        <p className="muted">Finish today&rsquo;s Rarity and your dashboard starts filling in.</p>
+        <p className="muted">Finish today’s Daily Dig and your dashboard starts filling in.</p>
         <p>
           <Link className="btn primary" href="/rarity" style={{ textDecoration: "none" }}>
             Play today&rsquo;s Rarity
@@ -114,7 +114,7 @@ export default async function StatsPage() {
               {s.recent.map((r) => (
                 <tr key={r.date}>
                   <td style={{ padding: "6px 4px" }} className="small">{r.date}</td>
-                  <td className="small muted">Rarity #{r.displayNumber ?? "—"}</td>
+                  <td className="small muted">Dig #{r.displayNumber ?? "—"}</td>
                   <td style={{ textAlign: "right", fontFamily: '"Press Start 2P", monospace', fontSize: "0.8rem" }}>{r.score}</td>
                 </tr>
               ))}

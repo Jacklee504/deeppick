@@ -3,13 +3,14 @@ import type { MetadataRoute } from "next";
 /** Web-app metadata (name, colors, icon) — no offline mode promised. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Deep Pick — daily games",
+    id: "/rarity",
+    name: "Deep Pick · The Descent",
     short_name: "Deep Pick",
-    description: "Daily browser games. Rarity: one correct answer each, less obvious answers score more.",
-    start_url: "/rarity",
+    description: "Dig for rare answers in a new cave each day, with ranked Daily Dig and two-player Cave Duel.",
+    start_url: "/",
     display: "standalone",
-    background_color: "#070a12",
-    theme_color: "#0b1020",
+    background_color: "#0a1220",
+    theme_color: "#0a1220",
     icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
   };
 }

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { buildExpedition, expeditionValue } from "@/lib/expedition";
 import { BASE } from "./helpers";
 
 /**
@@ -43,7 +44,7 @@ test("archive date screen does not resume today's ranked attempt", async ({ page
 test("header links all fit on a 320px screen", async ({ page }) => {
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Main" });
-  const links = ["Expedition", "Daily", "Collection", "Archive", "Plus"];
+  const links = ["The Descent", "Daily Dig", "Find Chest", "Past Digs", "Plus"];
   for (const name of links) {
     const box = await nav.getByRole("link", { name, exact: true }).boundingBox();
     expect(box!.x + box!.width, `${name} link is inside the viewport`).toBeLessThanOrEqual(320);
@@ -71,4 +72,73 @@ test("unknown archive dates explain the archive instead of 404ing bare", async (
   await expect(page.getByRole("link", { name: /Browse the archive/i })).toBeVisible();
   await page.goto("/rarity/archive/not-a-date");
   await expect(page.getByRole("heading", { name: /Unknown archive date/i })).toBeVisible();
+});
+
+test("Expedition can bank its current haul at Camp", async ({ page }) => {
+  const seed = "aaaaaa";
+  const deck = buildExpedition(seed);
+  const rooms = ["mouth", "grotto", "camp"] as const;
+  const roomPoints: number[] = [];
+  const stage = page.getByRole("region", { name: "Current expedition room" });
+
+  await page.goto(`/rarity/expedition?seed=${seed}`);
+  for (const room of rooms) {
+    if (room === "grotto") {
+      await stage.getByRole("button", { name: /^Moss Grotto/ }).click();
+    }
+    const answer = deck[room].answers.find((entry) => entry.tier === "top_find")!;
+    const points = expeditionValue(room, answer);
+    roomPoints.push(points);
+    await expect(stage.getByRole("heading", { name: deck[room].question })).toBeVisible();
+    await stage.getByLabel("Your answer").fill(answer.name);
+    await stage.getByRole("button", { name: "Check answer" }).click();
+    await expect(stage.getByText(`+${points} pts`, { exact: true })).toBeVisible();
+    await stage.getByRole("button", { name: "Go deeper" }).click();
+  }
+
+  const haul = roomPoints.reduce((total, points) => total + points, 0);
+  await stage.getByRole("button", { name: `Bank ${haul} pts and exit` }).click();
+  await expect(stage.getByRole("heading", { name: "You took the lift out" })).toBeVisible();
+  await expect(stage.getByText(`${haul} pts brought home`, { exact: true })).toBeVisible();
+
+  const rows = page.getByRole("region", { name: "Expedition log" }).getByRole("listitem");
+  await expect(rows).toHaveCount(rooms.length);
+  for (const [index, title] of ["Cave Mouth", "Moss Grotto", "Old Camp"].entries()) {
+    await expect(rows.nth(index)).toContainText(title);
+    await expect(rows.nth(index).getByText(`${roomPoints[index]} pts`, { exact: true })).toBeVisible();
+  }
+
+  await expect(stage.getByText(/Replay this map to try Crystal Fault/)).toBeVisible();
+  await stage.getByRole("button", { name: "Replay this map" }).click();
+  await expect(stage.getByRole("heading", { name: deck.mouth.question })).toBeVisible();
+  await expect(page.getByRole("img", { name: "5 of 5 torches left" })).toBeVisible();
+});
+
+test("Weekly Cave remembers a banked best on replay and reload", async ({ page }) => {
+  const seed = "week120261116";
+  const deck = buildExpedition(seed);
+  const answer = deck.mouth.answers.find(({ tier }) => tier === "top_find")!;
+  const haul = expeditionValue("mouth", answer);
+  const stage = page.getByRole("region", { name: "Current expedition room" });
+  const best = `Your best on this map · ${haul} pts`;
+
+  await page.goto(`/rarity/expedition?seed=${seed}`);
+  await stage.getByLabel("Your answer").fill(answer.name);
+  await stage.getByRole("button", { name: "Check answer" }).click();
+  await stage.getByRole("button", { name: "Go deeper" }).click();
+  await stage.getByRole("button", { name: /^Moss Grotto/ }).click();
+  for (const room of [deck.grotto, deck.camp]) {
+    await expect(stage.getByRole("heading", { name: room.question })).toBeVisible();
+    await stage.getByRole("button", { name: /^Pass/ }).click();
+    await stage.getByRole("button", { name: "Go deeper" }).click();
+  }
+  await stage.getByRole("button", { name: `Bank ${haul} pts and exit` }).click();
+  await expect(stage.getByText(`New best on this map · ${haul} pts`)).toBeVisible();
+  await stage.getByRole("button", { name: "Replay this map" }).click();
+  await expect(page.getByText(best)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(best)).toBeVisible();
+  await page.goto("/rarity/expedition?seed=week120261123");
+  await expect(page.getByRole("heading", { name: "Weekly Cave" })).toBeVisible();
+  await expect(page.getByText(best)).toHaveCount(0);
 });

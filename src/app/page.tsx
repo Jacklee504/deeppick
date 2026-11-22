@@ -10,11 +10,12 @@ import Countdown, { LocalTime } from "@/components/Countdown";
 import ExpeditionScene from "@/components/ExpeditionScene";
 import { Flame, PixelSprite, TierLadder } from "@/components/PixelArt";
 import expeditionStyles from "@/components/Expedition.module.css";
+import { dailyExpeditionHref, weeklyExpeditionSeed, WEEKLY_EXPEDITION_TARGET } from "@/lib/expedition";
 import { SPRITES } from "@/lib/pixel-sprites";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "The trivia expedition",
+  title: "The Descent",
   description: "Six rooms, five torches. Dig for rare trivia answers, choose your route and get out with your loot.",
 };
 
@@ -23,8 +24,8 @@ function DailyLink({ unavailable = false }: { unavailable?: boolean }) {
     <Link className={expeditionStyles.mode} href={unavailable ? "/rarity/archive" : "/rarity"}>
       <PixelSprite sprite={SPRITES.clock} size={29} />
       <span>
-        <strong>{unavailable ? "Daily Rarity archive" : "Daily Rarity"}</strong>
-        <small>{unavailable ? "Today’s puzzle is unavailable. Browse past digs." : "Five timed prompts. A fresh puzzle each day."}</small>
+        <strong>{unavailable ? "Past Digs" : "Ranked Daily Dig"}</strong>
+        <small>{unavailable ? "Ranked Daily Dig is unavailable today. Browse past digs." : "Five timed prompts. A fresh puzzle each day."}</small>
       </span>
       <span aria-hidden="true">→</span>
     </Link>
@@ -64,10 +65,10 @@ async function DailyEntry() {
   const done = attemptPhase === "completed";
 
   return (
-    <section className="card daily-entry" aria-label="Daily Rarity">
+    <section className="card daily-entry" aria-label="Ranked Daily Dig">
       <div className="round-head">
         <div className="round-meta">
-          <span className="badge tier">Daily Rarity</span>
+          <span className="badge tier">Daily Dig</span>
           <span className="badge cat">Puzzle #{puzzle.displayNumber}</span>
         </div>
         {current > 0 && (
@@ -85,7 +86,7 @@ async function DailyEntry() {
         </>
       ) : (
         <>
-          <h2 style={{ marginTop: 12 }}>{attemptPhase ? "Your dig is in progress" : "Today’s Rarity is ready"}</h2>
+          <h2 style={{ marginTop: 12 }}>{attemptPhase ? "Your dig is in progress" : "Today’s Daily Dig is ready"}</h2>
           <p className="muted small">
             {current > 0 ? `Play today to make it a ${current + 1}-day streak.` : "About two minutes. 25 seconds a prompt."}{" "}
             Resets in <Countdown toIso={reset} compact /> (00:00 UTC, <LocalTime iso={reset} /> your time).
@@ -93,7 +94,7 @@ async function DailyEntry() {
         </>
       )}
       <div className="game-actions">
-        <Link className="btn primary" href="/rarity">{done ? "View today's result" : attemptPhase ? "Continue" : "Play today's Rarity"}</Link>
+        <Link className="btn primary" href="/rarity">{done ? "View today's result" : attemptPhase ? "Continue" : "Play Daily Dig"}</Link>
         <Link className="btn" href="/rarity/archive">Archive</Link>
       </div>
     </section>
@@ -101,15 +102,20 @@ async function DailyEntry() {
 }
 
 export default function Landing() {
+  const now = getClock()();
+  const weeklySeed = weeklyExpeditionSeed(now);
   return (
     <div>
       <section className={expeditionStyles.cover} aria-labelledby="home-expedition">
         <ExpeditionScene className={expeditionStyles.coverScene} room="mouth" hero />
         <div className={expeditionStyles.coverText}>
           <p className={expeditionStyles.coverMode}>Deep Pick</p>
-          <h1 id="home-expedition">Expedition</h1>
+          <h1 id="home-expedition">The Descent</h1>
           <p>Pick an answer other players might overlook. The rarer it is, the more loot you carry into the next room.</p>
-          <Link className={`btn primary ${expeditionStyles.primary}`} href="/rarity/expedition">Start expedition <span aria-hidden="true">↓</span></Link>
+          <div className="game-actions">
+            <Link className={`btn primary ${expeditionStyles.primary}`} href={dailyExpeditionHref(now)}>Play Daily Descent <span aria-hidden="true">↓</span></Link>
+            <Link className="btn" href="/rarity/expedition">Explore a random cave</Link>
+          </div>
         </div>
         <dl className={expeditionStyles.briefing}>
           <div><dt>5 torches</dt><dd>Wrong answers burn your light.</dd></div>
@@ -120,15 +126,20 @@ export default function Landing() {
 
       <section className={expeditionStyles.sideModes} aria-labelledby="home-more">
         <h2 id="home-more">More ways to dig</h2>
+        <Link className={expeditionStyles.mode} href={`/rarity/expedition?seed=${weeklySeed}`}>
+          <PixelSprite sprite={SPRITES.surveyMarker} size={32} />
+          <span><strong>Weekly Cave</strong><small>Same map for everyone. Bring home {WEEKLY_EXPEDITION_TARGET} points. New cave Mondays at 00:00 UTC.</small></span>
+          <span aria-hidden="true">→</span>
+        </Link>
         <Suspense fallback={<DailyLink />}><DailyEntry /></Suspense>
         <Link className={expeditionStyles.mode} href="/rarity/hunt">
           <PixelSprite sprite={SPRITES.relicCompass} size={31} />
-          <span><strong>Relic Hunt</strong><small>Explore untimed sites and fill your relic cabinet.</small></span>
+          <span><strong>Relic Hunt</strong><small>Dig at today’s featured site or explore the whole relic cabinet.</small></span>
           <span aria-hidden="true">→</span>
         </Link>
         <Link className={expeditionStyles.mode} href="/rarity/duel">
           <PixelSprite sprite={SPRITES.relicCup} size={31} />
-          <span><strong>Rarity Duel</strong><small>Pass the device and go head-to-head with a friend.</small></span>
+          <span><strong>Cave Duel</strong><small>Pass the device and go head-to-head on today’s course.</small></span>
           <span aria-hidden="true">→</span>
         </Link>
       </section>
@@ -145,7 +156,7 @@ export default function Landing() {
           Roughly Right appears when its live URL is configured. */}
       <p className="muted small" style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 22 }}>
         <a href="/rarity/how-to-play">How to play</a>
-        <a href="/rarity/practice">Practice dig</a>
+        <a href="/rarity/practice">Training Dig</a>
         <a href="/plus">Deep Pick+</a>
         <a href="/privacy">Privacy</a>
         <a href="/terms">Terms</a>

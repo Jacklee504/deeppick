@@ -103,7 +103,7 @@ export default function PracticeDig() {
         <ExpeditionScene room="camp" className="cave-masthead-art" />
         <div className="practice-lantern" aria-hidden="true"><PixelSprite sprite={SPRITES.lantern} size={104} /></div>
         <div>
-          <h1>Practice dig</h1>
+          <h1>Training Dig</h1>
           <p>Three untimed prompts. Give one correct answer to each. The rarer your answer, the more points it earns.</p>
           <label className="practice-select" htmlFor="practice-pack">Choose a set</label>
           <select id="practice-pack" value={packIndex} onChange={(event) => setPackIndex(Number(event.target.value))}>
@@ -113,7 +113,7 @@ export default function PracticeDig() {
           {best !== null && <p className="small"><strong>Your best</strong> · {best}/{maxScore}</p>}
           <div className="game-actions">
             <button className="primary" onClick={() => begin(packIndex)}>Start practice</button>
-            <Link className="btn" href="/rarity">Today’s Rarity</Link>
+            <Link className="btn" href="/rarity">Daily Dig</Link>
           </div>
         </div>
       </div>
@@ -162,7 +162,7 @@ export default function PracticeDig() {
         <div className="game-actions">
           <button className="primary" onClick={() => begin((packIndex + 1) % PACKS.length)}>Next set</button>
           <button onClick={() => begin(packIndex)}>Practice again</button>
-          <Link className="btn" href="/rarity">Today’s Rarity</Link>
+          <Link className="btn" href="/rarity">Daily Dig</Link>
         </div>
       </section>
     );
@@ -174,7 +174,7 @@ export default function PracticeDig() {
   const info = tierInfo(tier);
   const example = current.answers[0]!;
   return (
-    <section className="card screen-in" aria-label="Practice dig" style={{ "--accent-h": categoryHue(current.category) } as React.CSSProperties}>
+    <section className="card screen-in" aria-label="Training Dig" style={{ "--accent-h": categoryHue(current.category) } as React.CSSProperties}>
       <div className="round-head">
         <div className="round-meta">
           <span className="badge cat">Practice {index + 1} of {pack.prompts.length}</span>
