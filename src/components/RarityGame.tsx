@@ -230,9 +230,11 @@ export default function RarityGame({
   date,
   archiveMode,
   meta,
+  dailyDescentHref,
 }: {
   date?: string;
   archiveMode?: boolean;
+  dailyDescentHref?: string;
   /** Archive dates: puzzle info from the server (status only knows today). */
   meta?: { displayNumber: number; themeTag: string | null; themeSubtitle: string | null };
 }) {
@@ -587,9 +589,9 @@ export default function RarityGame({
       <div className="card screen-in" role="status">
         <ExpeditionScene room="mouth" className="cave-masthead-art" />
         <h1>Today&rsquo;s dig isn&rsquo;t ready yet</h1>
-        <p>Try three untimed questions, or pick a previous puzzle from the archive.</p>
+        <p>Today’s ranked puzzle is unavailable. Daily Descent has a fresh cave you can play unranked.</p>
         <div className="game-actions">
-          <a className="btn primary" href="/rarity/hunt">Try Relic Hunt</a>
+          <a className="btn primary" href={dailyDescentHref ?? "/rarity/hunt"}>{dailyDescentHref ? "Play Daily Descent" : "Try Relic Hunt"}</a>
           <a className="btn" href="/rarity/practice">Try practice</a>
           <a className="btn" href="/rarity/archive">Browse the archive</a>
         </div>
@@ -731,7 +733,7 @@ export default function RarityGame({
         <p>This ranked run closed before it was finished, so it&rsquo;s saved as incomplete. You can still play the date unranked.</p>
         <p style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           <a className="btn primary" href={`/rarity/archive/${state.date}`}>Play it unranked</a>
-          <a className="btn" href="/rarity">Today&rsquo;s Rarity</a>
+          <a className="btn" href="/rarity">Daily Dig</a>
         </p>
       </div>
     );
@@ -1042,7 +1044,7 @@ function Recap({
         {/* Big day: a gold shower once the haul has landed. */}
         {celebrate && <RevealFx tier="Top find" correct seed={`recap:${recap.date}:${recap.displayNumber}`} delayMs={950} />}
         <h1 className="recap-kicker" tabIndex={-1} ref={recapHeadingRef}>
-          Rarity #{recap.displayNumber} · {fmtDate(recap.date)} · {daily ? "Daily" : "Archive (unranked)"}
+          Dig #{recap.displayNumber} · {fmtDate(recap.date)} · {daily ? "Daily" : "Archive (unranked)"}
         </h1>
         <div
           className="haul"
@@ -1134,7 +1136,7 @@ function Recap({
           {nextArchiveDate && <a className="btn" href={`/rarity/archive/${nextArchiveDate}`}>Play another puzzle</a>}
           <a className="btn" href="/rarity/hunt">Relic Hunt</a>
           <a className="btn" href="/rarity/duel">Two-player duel</a>
-          <a className="btn" href="/rarity/practice">Practice dig</a>
+          <a className="btn" href="/rarity/practice">Training Dig</a>
         </div>
       </div>
 

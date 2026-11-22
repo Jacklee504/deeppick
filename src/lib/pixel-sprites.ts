@@ -106,6 +106,22 @@ const ROCK_CRACKED_ROWS = [
 const STONE_MAP = { K: C.ink, L: C.stoneLight, G: C.stone, D: C.stoneDark };
 
 export const SPRITES = {
+  helmet: {
+    rows: [
+      "............", "....KKKK....", "...KLLGGK...", "..KLLGGGGK..",
+      "..KLGGGGGK..", ".KLLGGGDDDK.", "KKGGGGDDDDKK", "KLLLGWGGDDDK",
+      ".KKKKKKKKKK.", "...KSSSK....", "....KKK.....", "............",
+    ],
+    map: { K: "#281b29", L: C.goldLight, G: "#e8a84f", D: "#a66439", W: "#fff7c9", S: "#647d86" },
+  },
+  surveyMarker: {
+    rows: [
+      "............", "....KK......", "...KLGK.....", "..KLGGGK....",
+      ".KLGWGGGK...", "KLGGKWGGGK..", ".KGGGGGGK...", "..KDDDCK....",
+      "...KHHK.....", "...KHHK.....", "...KHHK.....", "....KK......",
+    ],
+    map: { K: C.ink, L: "#ffe5a5", G: "#da9a56", W: "#5b3f30", D: "#85542e", C: "#91c7c2", H: C.wood },
+  },
   /** "Pick" – the Deep Pick mascot: a friendly pickaxe with a face. The
    *  head is an inked arc with drooping hooks (never a plain "T"), two
    *  eyes that blink (E), a leather collar binding and a shaded handle. */

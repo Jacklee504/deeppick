@@ -1,8 +1,10 @@
 import RarityGame from "@/components/RarityGame";
+import { getClock } from "@/domain/clock";
+import { dailyExpeditionHref } from "@/lib/expedition";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Rarity — daily", description: "Play today's Rarity daily: five prompts, one correct answer each." };
+export const metadata = { title: "Daily Dig", description: "Find the rarer correct answers in five ranked trivia prompts. New puzzle at midnight UTC." };
 
 export default function RarityPage() {
-  return <RarityGame />;
+  return <RarityGame dailyDescentHref={dailyExpeditionHref(getClock()())} />;
 }

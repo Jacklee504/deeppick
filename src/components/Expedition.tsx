@@ -10,7 +10,8 @@ import { TIER_LABELS } from "@/domain/scoring";
 import { normalize } from "@/domain/text";
 import {
   beginExpedition, buildExpedition, EXPEDITION_BEST_KEY, EXPEDITION_DEPTHS, EXPEDITION_ROOMS,
-  expeditionDepth, expeditionHaul, expeditionValue, FULL_TORCH, playExpedition, RISK_BONUS,
+  expeditionDepth, expeditionHaul, expeditionValue, FULL_TORCH, playExpedition,
+  readWeeklyExpeditionBests, recordWeeklyExpeditionBest, RISK_BONUS, WEEKLY_EXPEDITION_BESTS_KEY,
   type ExpeditionAction, type ExpeditionRun, type RoomId,
 } from "@/lib/expedition";
 import styles from "./Expedition.module.css";
@@ -24,6 +25,14 @@ function readBest() {
     return Number.isSafeInteger(value) && value >= 0 ? value : 0;
   } catch {
     return 0;
+  }
+}
+
+function readWeeklyBests() {
+  try {
+    return readWeeklyExpeditionBests(window.localStorage.getItem(WEEKLY_EXPEDITION_BESTS_KEY));
+  } catch {
+    return {};
   }
 }
 
@@ -59,10 +68,11 @@ function ExpeditionHud({ run }: { run: ExpeditionRun }) {
   );
 }
 
-export default function Expedition({ initialSeed, initialTarget }: { initialSeed: string; initialTarget?: number }) {
+export default function Expedition({ initialSeed, initialTarget, weekOf, dayOf }: { initialSeed: string; initialTarget?: number; weekOf?: string; dayOf?: string }) {
   const [run, setRun] = useState(() => beginExpedition(initialSeed));
   const [best, setBest] = useState(0);
   const [newBest, setNewBest] = useState(false);
+  const [weeklyBest, setWeeklyBest] = useState<{ haul: number | null; improved: boolean }>({ haul: null, improved: false });
   const [guess, setGuess] = useState("");
   const [showRejected, setShowRejected] = useState(false);
   const { muted, toggleMute, play } = useExpeditionAudio();
@@ -77,8 +87,13 @@ export default function Expedition({ initialSeed, initialTarget }: { initialSeed
   const lastStep = run.trail.at(-1);
   const total = expeditionHaul(run);
   const target = run.seed === initialSeed ? initialTarget : undefined;
+  const activeWeek = run.seed === initialSeed ? weekOf : undefined;
+  const activeDay = run.seed === initialSeed ? dayOf : undefined;
 
   useEffect(() => { setBest(readBest()); }, []);
+  useEffect(() => {
+    if (weekOf) setWeeklyBest({ haul: readWeeklyBests()[initialSeed] ?? null, improved: false });
+  }, [initialSeed, weekOf]);
   useEffect(() => {
     if ((phase.kind === "answer" || phase.kind === "risk") && !window.matchMedia("(pointer: coarse)").matches) {
       field.current?.focus({ preventScroll: true });
@@ -108,6 +123,14 @@ export default function Expedition({ initialSeed, initialTarget }: { initialSeed
         if (score > previous) {
           try { window.localStorage.setItem(EXPEDITION_BEST_KEY, String(score)); } catch { /* Session best still works. */ }
         }
+        if (activeWeek) {
+          const records = readWeeklyBests();
+          const previousHaul = Math.max(weeklyBest.haul ?? -1, records[run.seed] ?? -1);
+          const haul = Math.max(score, previousHaul);
+          setWeeklyBest({ haul, improved: score > previousHaul });
+          const updated = recordWeeklyExpeditionBest(records, run.seed, haul);
+          try { window.localStorage.setItem(WEEKLY_EXPEDITION_BESTS_KEY, JSON.stringify(updated)); } catch { /* Session best still works. */ }
+        }
       }
     } else if (next.torch < run.torch) {
       play("danger");
@@ -119,10 +142,13 @@ export default function Expedition({ initialSeed, initialTarget }: { initialSeed
     }
   }
 
-  function restart() {
-    const seed = crypto.randomUUID().replaceAll("-", "").slice(0, 14);
+  function restart(seed: string) {
     setRun(beginExpedition(seed));
     setNewBest(false);
+    if (activeWeek && seed === run.seed) {
+      const haul = Math.max(weeklyBest.haul ?? -1, readWeeklyBests()[seed] ?? -1);
+      setWeeklyBest({ haul: haul < 0 ? null : haul, improved: false });
+    }
     setGuess("");
     setShowRejected(false);
     play("start");
@@ -132,15 +158,24 @@ export default function Expedition({ initialSeed, initialTarget }: { initialSeed
   const risk = phase.kind === "risk" ? phase.held : null;
   const held = phase.kind === "choice" ? phase.held : null;
   const status = phase.kind === "finish" ? phase.end : null;
+  const alternatePassage = status
+    ? EXPEDITION_DEPTHS.find((rooms) => rooms.length === 2 && rooms.some((id) => run.trail.some((step) => step.room === id)))
+      ?.find((id) => !run.trail.some((step) => step.room === id))
+    : undefined;
 
   return (
     <div className={styles.shell} style={{ "--room-light": room.color } as CSSProperties}>
       <header className={styles.header}>
-        <h1>Expedition</h1>
+        <h1>{activeWeek ? "Weekly Cave" : activeDay ? "Daily Descent" : "The Descent"}</h1>
         <button className={styles.sound} type="button" aria-label="Expedition sound" aria-pressed={!muted} onClick={toggleMute}>Sound {muted ? "off" : "on"}</button>
       </header>
       <ExpeditionHud run={run} />
-      {target && phase.kind !== "finish" && <p className={styles.target}>Shared expedition · Target <strong>{target} pts</strong></p>}
+      {activeWeek && <p className={styles.target}>Map for the week of <time dateTime={activeWeek}>{activeWeek}</time> (UTC)</p>}
+      {activeDay && <p className={styles.target}><time dateTime={activeDay}>{activeDay}</time> · Unranked · New map at 00:00 UTC</p>}
+      {target && phase.kind !== "finish" && <p className={styles.target}>{activeWeek || activeDay ? "Bank" : "Shared expedition · Target"} <strong>{target} pts</strong>{activeWeek || activeDay ? " to meet the challenge" : ""}</p>}
+      {activeWeek && phase.kind !== "finish" && weeklyBest.haul !== null && (
+        <p className={styles.hint}>Your best on this map · <strong>{weeklyBest.haul} pts</strong></p>
+      )}
       <div className={styles.sceneFrame} data-dim={run.torch <= 2}>
         <ExpeditionScene className={styles.scene} room={run.room} torch={run.torch} />
         <p className={styles.place}><span>Depth {depth + 1}/{EXPEDITION_DEPTHS.length}</span> <strong>{room.title}</strong></p>
@@ -153,10 +188,15 @@ export default function Expedition({ initialSeed, initialTarget }: { initialSeed
             <p className={styles.finishScore}>{status === "dark" ? 0 : total}<small> pts brought home</small></p>
             <p className="muted">{status === "dark" ? `${total} points left behind at ${room.title}.` : status === "cashed-out" ? "You kept your haul. Next time, see what’s beyond camp." : `Six rooms cleared${run.torch === 1 ? " with one torch left" : ""}.`}</p>
             {target && <p className={styles.target}>{status !== "dark" && total >= target ? total === target ? "Challenge tied" : "Challenge beaten" : "Challenge target"} · {target} pts</p>}
-            {best > 0 && <p className={styles.hint}>{newBest ? "New expedition best" : `Best haul · ${best} pts`}</p>}
+            {activeWeek && weeklyBest.haul !== null && (
+              <p className={styles.hint}>{weeklyBest.improved ? "New best on this map" : "Your best on this map"} · <strong>{weeklyBest.haul} pts</strong></p>
+            )}
+            {!activeWeek && best > 0 && <p className={styles.hint}>{newBest ? "New expedition best" : `Best haul · ${best} pts`}</p>}
+            {alternatePassage && <p className="muted">Replay this map to try {EXPEDITION_ROOMS[alternatePassage].title}. {EXPEDITION_ROOMS[alternatePassage].rule}</p>}
             <div className="game-actions">
-              <button className={`primary ${styles.primary}`} onClick={restart}>{status === "dark" ? "Try a new route" : "Start another expedition"}</button>
-              <Link className="btn" href="/rarity">Daily Rarity</Link>
+              <button className={`primary ${styles.primary}`} onClick={() => restart(run.seed)}>Replay this map</button>
+              <button className="secondary" onClick={() => restart(crypto.randomUUID().replaceAll("-", "").slice(0, 14))}>Explore a new cave</button>
+              <Link className="btn" href="/rarity">Daily Dig</Link>
             </div>
             <ExpeditionShare seed={run.seed} score={status === "dark" ? 0 : total} depth={depth + 1} />
           </div>
@@ -166,7 +206,7 @@ export default function Expedition({ initialSeed, initialTarget }: { initialSeed
             <h2 tabIndex={-1} ref={heading}>{run.room === "camp" ? "Bank your haul or risk the lower cave?" : "The cave forks"}</h2>
             {run.room === "camp" && (
               <div className={styles.extraction}>
-                <p>The lift is your last early exit. Push on to reach the double-value Vault.</p>
+                <p>The lift banks your haul now. Three rooms remain, ending in the double-value Vault. If your torches run out, you lose the haul.</p>
                 <button className="secondary" onClick={() => act({ type: "extract" })}>Bank {total} pts and exit</button>
               </div>
             )}
@@ -209,8 +249,8 @@ export default function Expedition({ initialSeed, initialTarget }: { initialSeed
             <p className={styles.eyebrow}>You found something</p>
             <h2 tabIndex={-1} ref={heading}>{held.name}</h2>
             <p className={styles.scoreGain}><strong>{expeditionValue(run.room, held)} pts</strong> <TierBadge tier={TIER_LABELS[held.tier]} /></p>
-            <p>Pack the find, or risk it on a rarer answer for an extra {RISK_BONUS * (run.room === "vault" ? 2 : 1)} points.</p>
-            <p className="muted small">A failed risk costs the find and {room.penalty} {room.penalty === 1 ? "torch" : "torches"}.</p>
+            <p>Pack these points into your haul, or replace this find with a rarer answer and earn a {RISK_BONUS * (run.room === "vault" ? 2 : 1)}-point bonus.</p>
+            <p className="muted small">{run.torch <= room.penalty ? "A failed risk puts out your last light and costs your whole haul." : `A failed risk costs this find and ${room.penalty} ${room.penalty === 1 ? "torch" : "torches"}.`}</p>
             <div className="game-actions">
               <button className={`primary ${styles.primary}`} onClick={() => act({ type: "pack" })}>Pack {expeditionValue(run.room, held)} pts</button>
               <button className={styles.risk} onClick={() => act({ type: "risk" })}>Risk the find</button>
@@ -220,7 +260,7 @@ export default function Expedition({ initialSeed, initialTarget }: { initialSeed
           <form onSubmit={(event) => { event.preventDefault(); act({ type: "guess", guess }); }}>
             <p className={styles.eyebrow}>{prompt.category}{risk ? " · Risk attempt" : ""}</p>
             <h2 id="expedition-question" tabIndex={-1} ref={heading}>{prompt.question}</h2>
-            <p id="expedition-room-rule" className="muted small">{risk ? `Beat ${risk.name} with a strictly rarer answer. You only get one guess.` : room.rule}</p>
+            <p id="expedition-room-rule" className="muted small">{risk ? `Beat ${risk.name} with a strictly rarer answer. You only get one guess.` : run.room === "mouth" ? "Any correct answer can open the way. Uncommon answers are worth more, and wrong guesses burn one torch." : room.rule}</p>
             <label className="sr-only" htmlFor="expedition-guess">{risk ? "Your rarer answer" : "Your answer"}</label>
             <input id="expedition-guess" ref={field} type="text" value={guess} onChange={(event) => { setGuess(event.target.value); setShowRejected(false); }}
               placeholder={risk ? "Try a rarer answer" : "Type one correct answer"} maxLength={120} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done"

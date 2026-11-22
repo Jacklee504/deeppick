@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "Deep Pick Expedition. Find rare answers and get out with your haul.";
+export const alt = "The Descent by Deep Pick. Find rare answers and get out with your haul.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -48,7 +48,7 @@ export default function Image() {
           ))}
         </div>
         <div style={{ fontFamily: "monospace", fontSize: 29, letterSpacing: 7, color: "#ffd281" }}>DEEP PICK</div>
-        <div style={{ fontSize: 112, lineHeight: 1.1, fontWeight: 800, letterSpacing: -7 }}>Expedition</div>
+        <div style={{ fontSize: 112, lineHeight: 1.1, fontWeight: 800, letterSpacing: -7 }}>The Descent</div>
         <div style={{ fontSize: 39, marginTop: 23 }}>Find a rare answer.</div>
         <div style={{ fontSize: 39, color: "#ffd281" }}>Get out with your haul.</div>
       </div>

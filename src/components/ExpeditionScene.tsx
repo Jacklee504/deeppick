@@ -157,6 +157,20 @@ function paintScene(ctx: CanvasRenderingContext2D, room: RoomId, torch: number, 
     rect(back, x + 3, y + 5, 9, 2);
   });
 
+  if (room === "mouth") {
+    // The quarry rails narrow into the shaft, with sleepers across the foreground.
+    for (let y = 70; y < HEIGHT; y++) {
+      const spread = Math.floor((y - 70) * 1.25) + 7;
+      if ((y - 70) % 6 < 2) rect("#694b42", 155 - spread - 4, y, 2 * spread + 8, 1);
+      rect("#889c9d", 155 - spread, y, 2, 1);
+      rect("#889c9d", 155 + spread, y, 2, 1);
+    }
+    rect(ink, 219, 60, 22, 11);
+    rect("#aa784a", 220, 61, 20, 6);
+    rect("#e4ae66", 220, 61, 20, 2);
+    rect("#8b6450", 228, 71, 3, 14);
+  }
+
   // A small lamplit explorer anchors the scene. A low torch changes the view.
   const explorer = hero ? 196 : room === "camp" || room === "vault" || room === "ruins" ? 112 : 136;
   const feet = room === "bridge" ? 78 : watery ? 85 : 93;
@@ -164,7 +178,9 @@ function paintScene(ctx: CanvasRenderingContext2D, room: RoomId, torch: number, 
   disk("#e9a85d", explorer + 15, feet - 15, 11 + torch * 2);
   ctx.globalAlpha = 1;
   rect(ink, explorer - 4, feet - 15, 11, 13);
-  rect("#cb8156", explorer - 3, feet - 16, 8, 4);
+  rect("#e7a84c", explorer - 3, feet - 17, 8, 4);
+  rect("#ffde88", explorer - 2, feet - 18, 6, 2);
+  rect("#fff1b0", explorer + 3, feet - 16, 3, 2);
   rect("#e9c495", explorer, feet - 13, 6, 4);
   rect("#5ea49a", explorer - 2, feet - 9, 8, 6);
   rect("#27253e", explorer - 2, feet - 3, 4, 3);

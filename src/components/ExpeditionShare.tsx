@@ -12,7 +12,7 @@ export default function ExpeditionShare({ seed, score, depth }: { seed: string; 
     const url = new URL("/rarity/expedition", window.location.origin);
     url.searchParams.set("seed", seed);
     url.searchParams.set("target", String(score));
-    const result = `Deep Pick Expedition · Room ${depth}/${EXPEDITION_DEPTHS.length} · ${score} pts brought home`;
+    const result = `Deep Pick · The Descent · Room ${depth}/${EXPEDITION_DEPTHS.length} · ${score} pts brought home`;
     const message = `${result}\nExplore the same cave: ${url}`;
     setLink(url.href);
     try {

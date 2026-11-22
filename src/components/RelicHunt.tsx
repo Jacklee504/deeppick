@@ -139,7 +139,7 @@ function CopyChallenge({ pack, results }: { pack: PracticePack; results: RoundRe
 
 const emptyJournals = () => Object.fromEntries(PRACTICE_SETS.map((pack) => [pack.id, readHuntJournal(pack, null)]));
 
-export default function RelicHunt({ initialSite, targetScore }: { initialSite?: string; targetScore?: number }) {
+export default function RelicHunt({ initialSite, targetScore, dailySite, date }: { initialSite?: string; targetScore?: number; dailySite: string; date: string }) {
   const [phase, setPhase] = useState<Phase>("sites");
   const [siteId, setSiteId] = useState(initialSite);
   const [journalSiteId, setJournalSiteId] = useState(initialSite);
@@ -262,7 +262,8 @@ export default function RelicHunt({ initialSite, targetScore }: { initialSite?: 
   if (phase === "sites") {
     const journalSite = PRACTICE_SETS.find((site) => site.id === journalSiteId) ?? pack;
     const linkedSite = !played.current && PRACTICE_SETS.find((site) => site.id === initialSite);
-    const featured = challenge !== undefined ? pack : linkedSite || (nextRelic ?? nextPerfect)?.pack;
+    const dailyPack = PRACTICE_SETS.find((site) => site.id === dailySite);
+    const featured = challenge !== undefined ? pack : linkedSite || dailyPack;
     return (
       <div className="hunt-screen screen-in">
         <header className="hunt-intro">
@@ -278,6 +279,12 @@ export default function RelicHunt({ initialSite, targetScore }: { initialSite?: 
           <div className="hunt-stakes hunt-cover-challenge">
             <p>{pack.title} challenge · Beat <strong>{challenge} / {maxScore}</strong></p>
             <button className="primary" onClick={() => begin(pack)}>Play challenge</button>
+          </div>
+        )}
+        {!linkedSite && dailyPack && (
+          <div className="hunt-stakes hunt-cover-challenge">
+            <p>Today’s site · <strong>{dailyPack.title}</strong> · <time dateTime={date}>{date}</time></p>
+            <button className="primary" onClick={() => begin(dailyPack)}>Dig today’s site</button>
           </div>
         )}
         <section aria-labelledby="hunt-cabinet">
@@ -316,8 +323,8 @@ export default function RelicHunt({ initialSite, targetScore }: { initialSite?: 
         <SiteJournal pack={journalSite} journal={journals[journalSite.id]!} selectSite={setJournalSiteId} />
         <div className="game-actions">
           <Link className="btn" href="/rarity/duel">Play a two-player duel</Link>
-          <Link className="btn" href="/rarity/practice">Practice dig</Link>
-          <Link className="btn" href="/rarity">Today’s Rarity</Link>
+          <Link className="btn" href="/rarity/practice">Training Dig</Link>
+          <Link className="btn" href="/rarity">Daily Dig</Link>
         </div>
       </div>
     );

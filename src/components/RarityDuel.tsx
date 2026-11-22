@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { PixelSprite, SPRITES, TierArt, TierBadge } from "@/components/PixelArt";
 import { TIER_LABELS, TIER_POINTS } from "@/domain/scoring";
 import { normalize } from "@/domain/text";
+import { seededRandom } from "@/lib/expedition";
 import { DUEL_CONTENT_PACKS } from "@/lib/practice-packs";
 import { PRACTICE_SETS } from "@/lib/practice-sets";
 import {
@@ -85,7 +86,7 @@ function RoundReveal({ round, prompt }: { round: Round; prompt: DigPrompt }) {
   );
 }
 
-export default function RarityDuel() {
+export default function RarityDuel({ date }: { date: string }) {
   const [match, setMatch] = useState<Match>();
   const [guess, setGuess] = useState("");
   const [doubled, setDoubled] = useState(false);
@@ -103,9 +104,9 @@ export default function RarityDuel() {
     }
   }, [phase, roundIndex]);
 
-  function start() {
+  function start(daily: boolean) {
     setMatch({
-      course: makeDuelCourse(packs, match?.course),
+      course: daily ? makeDuelCourse(packs, [], seededRandom(`duel/${date}`)) : makeDuelCourse(packs, match?.course),
       opener: match ? otherDuelPlayer(match.opener) : 0,
       rounds: [],
       turn: { phase: "answer" },
@@ -124,9 +125,13 @@ export default function RarityDuel() {
           <span>VS</span>
           <PixelSprite sprite={SPRITES.pick} size={64} />
         </div>
-        <h1>Rarity Duel</h1>
+        <h1>Cave Duel</h1>
         <p>Two diggers share one device. Take turns on the same prompt and see who can dig up the rarer answer.</p>
-        <button className="primary" onClick={start}>Start a two-player duel</button>
+        <p className="small">Daily course · <time dateTime={date}>{date}</time> · New course at 00:00 UTC</p>
+        <div className="game-actions">
+          <button className="primary" onClick={() => start(true)}>Play today’s course</button>
+          <button className="secondary" onClick={() => start(false)}>Start a random duel</button>
+        </div>
       </header>
       <section className={styles.rules} aria-labelledby="duel-rules">
         <h2 id="duel-rules">How to play</h2>
@@ -187,7 +192,8 @@ export default function RarityDuel() {
           </div>
           <DuelScoreboard rounds={rounds} />
           <div className="game-actions">
-            <button className="primary" onClick={start}>Rematch</button>
+            <button className="primary" onClick={() => start(false)}>New matchup</button>
+            <button className="secondary" onClick={() => start(true)}>Play today’s course</button>
             <Link className="btn" href="/rarity/hunt">Play solo</Link>
           </div>
         </section>
@@ -214,7 +220,7 @@ export default function RarityDuel() {
   return (
     <div className={styles.shell}>
       <header className={styles.matchHeader}>
-        <span>Rarity Duel</span>
+        <span>Cave Duel</span>
         <span>Round {roundIndex + 1} of {course.length}</span>
       </header>
       <DuelScoreboard rounds={rounds} activePlayer={turn.phase === "reveal" ? undefined : activePlayer} />
