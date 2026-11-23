@@ -16,7 +16,7 @@ import { stableId } from "./uuid";
 import { normalize } from "../src/domain/text";
 import type { Tier } from "../src/domain/scoring";
 import { utcDate } from "../src/domain/clock";
-import type { Pool } from "pg";
+import type { Pool, PoolClient } from "pg";
 
 type Source = { title: string; publisher: string; url: string };
 export type AnswerDef = {
@@ -168,10 +168,17 @@ export async function importFile(db: Pool, filePath: string) {
   const raw = resolvePromptReferences(rawFile);
   const { isLive } = validate(raw);
   const publish = isLive && process.env.DK_DEPLOYMENT !== "production";
-  const today = utcDate(new Date());
-  const pool = db;
+  await storePuzzles(db, raw.puzzles, publish, utcDate(new Date()));
+}
 
-  for (const p of raw.puzzles) {
+/** Store validated puzzles. The renewal path supplies a transaction client. */
+export async function storePuzzles(
+  pool: Pool | PoolClient,
+  puzzles: PuzzleDef[],
+  publish: boolean,
+  today: string,
+) {
+  for (const p of puzzles) {
     const date = p.utcDate === "TODAY" ? today : p.utcDate;
     const promptIds: string[] = [];
 
@@ -222,8 +229,8 @@ export async function importFile(db: Pool, filePath: string) {
       // Commitment 4 / A9: staged puzzles carry no display number; one is
       // allocated once at publication, atomically, backed by the unique index
       // on (game_slug, display_number). Published numbers are never recomputed.
-      const num = publish ? p.displayNumber ?? await nextDisplayNumber(db, date) : null;
-      const backfill = publish && (await maxPublishedDate(db)) > date;
+      const num = publish ? p.displayNumber ?? await nextDisplayNumber(pool) : null;
+      const backfill = publish && (await maxPublishedDate(pool)) > date;
       await pool.query(
         `INSERT INTO puzzles (id, game_slug, utc_date, display_number, theme_tag, theme_subtitle,
                               content_revision, rules_version, status, prompt_ids, backfill,
@@ -250,8 +257,8 @@ export async function importFile(db: Pool, filePath: string) {
     } else if (publish) {
       // Live demo/staging import for a date that a staged fixture occupies
       // (e.g. TODAY colliding with a scheduled batch): promote the local row.
-      const num = p.displayNumber ?? (await nextDisplayNumber(db, date));
-      const backfill = (await maxPublishedDate(db)) > date;
+      const num = p.displayNumber ?? (await nextDisplayNumber(pool));
+      const backfill = (await maxPublishedDate(pool)) > date;
       await pool.query(
         `UPDATE puzzles
          SET prompt_ids = $1, status = 'published', display_number = $2,
@@ -281,7 +288,7 @@ export async function importFile(db: Pool, filePath: string) {
  *  insert transaction; the unique index makes any racing allocation retryable.
  *  Numbers count ALL published dailies (not just earlier dates) so out-of-order
  *  publication cannot collide or reuse a frozen number. */
-async function nextDisplayNumber(db: Pool, date: string): Promise<number> {
+async function nextDisplayNumber(db: Pool | PoolClient): Promise<number> {
   const r = await db.query<{ n: string }>(
     `SELECT COALESCE(max(display_number), 0) + 1 AS n FROM puzzles
      WHERE game_slug = 'rarity' AND status = 'published' AND display_number IS NOT NULL`,
@@ -290,7 +297,7 @@ async function nextDisplayNumber(db: Pool, date: string): Promise<number> {
 }
 
 /** Latest published date, used to flag archive-only backfills (A9). */
-async function maxPublishedDate(db: Pool): Promise<string> {
+async function maxPublishedDate(db: Pool | PoolClient): Promise<string> {
   const r = await db.query<{ d: string | null }>(
     `SELECT max(utc_date)::text AS d FROM puzzles WHERE game_slug = 'rarity' AND status = 'published'`,
   );

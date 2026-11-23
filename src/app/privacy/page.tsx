@@ -3,11 +3,12 @@ import DeleteDataButton from "@/components/DeleteDataButton";
 
 export const metadata: Metadata = { title: "Privacy" };
 
-/** E29: reviewed privacy/cookie notice, drafted to be publishable. Sections
- *  marked [OWNER] hold decisions only Jack can make (controller identity,
- *  contact address, processors list). Necessary session cookie asserted under
- *  the consent-exemption (strictly necessary); no optional trackers used. */
 export default function Privacy() {
+  const controller = process.env.PRIVACY_CONTROLLER?.trim();
+  const contact = process.env.PRIVACY_CONTACT_EMAIL?.trim();
+  const processors = process.env.PRIVACY_PROCESSORS?.trim();
+  const publishedDetails = controller && contact && processors;
+
   return (
     <div>
       <div className="hero">
@@ -21,28 +22,22 @@ export default function Privacy() {
           This notice describes exactly what Deep Pick stores, why, for how long,
           and what you can do about it.
         </p>
-        <p className="muted small">
-          Status: drafted for launch review. Items marked <strong>[OWNER]</strong> are
-          completed at sign-off; nothing here overrides your statutory rights.
-        </p>
+        {!publishedDetails && <p className="muted small">Preview notice pending the operator’s launch review.</p>}
       </div>
 
       <section className="card">
         <h2 style={{ marginTop: 0 }}>Who is responsible</h2>
-        <p>
-          The controller for this site is <strong>[OWNER: controller name &amp; entity]</strong>.
-          Contact for any privacy matter, including rights requests:{" "}
-          <strong>[OWNER: contact email]</strong>.
-        </p>
+        <p>{controller ? <>The controller for this site is <strong>{controller}</strong>.</> : "Controller details will be published before launch."}</p>
+        {contact && <p>Send privacy questions and rights requests to <a href={`mailto:${contact}`}>{contact}</a>.</p>}
       </section>
 
       <section className="card">
         <h2 style={{ marginTop: 0 }}>The session cookie (strictly necessary)</h2>
         <p>
-          One functional cookie — an opaque random token, HttpOnly, SameSite=Lax,
-          Secure in production — identifies your browser so your game history,
-          streaks and collection work without an account. It contains no personal
-          information and is not used for tracking or advertising.
+          A session cookie identifies your browser so your history, streaks and
+          collection work without an account. The cookie stores a random token.
+          Deep Pick links it to your play history. The cookie is HttpOnly,
+          SameSite=Lax and Secure on the hosted site.
         </p>
         <p className="muted small">
           This cookie is strictly necessary to provide the service you asked for
@@ -68,10 +63,7 @@ export default function Privacy() {
       <section className="card">
         <h2 style={{ marginTop: 0 }}>Processors</h2>
         <p>
-          This site runs on managed hosting with a hosted PostgreSQL database.{" "}
-          <strong>[OWNER: list hosting and database processors with roles]</strong>. No
-          other processors receive your data; there are no advertising or social
-          third parties.
+          {processors || "Hosting and database provider details will be published before launch."}
         </p>
       </section>
 
@@ -98,7 +90,7 @@ export default function Privacy() {
         <ul style={{ paddingLeft: 20, margin: 0 }}>
           <li>No advertising, third-party analytics, or cross-site tracking.</li>
           <li>No sale of data.</li>
-          <li>No emails — we have no address to send them to.</li>
+          <li>The game does not collect an email address during play.</li>
           <li>No age gate, and no content directed at children; the games are general-knowledge entertainment.</li>
         </ul>
       </section>

@@ -31,8 +31,10 @@ test("desktop happy path: play, recap, collection, share", async ({ page }) => {
  *  tests/integration.test.ts — today's daily cannot appear in the archive
  *  index during a browser run, and archive replays are unranked by design. */
 
-test("status API exposes the yesterday-continue field (E26 shape)", async ({ page }) => {
-  const res = await page.request.get("/api/game/rarity/status");
+test("anonymous status is uncached and exposes the yesterday-continue field", async ({ request }) => {
+  const res = await request.get("/api/game/rarity/status");
+  expect(res.headers()["set-cookie"]).toBeUndefined();
+  expect(res.headers()["cache-control"]).toBe("no-store");
   const body = (await res.json()) as { ok?: boolean; yesterdayContinue?: unknown };
   expect(body.ok).toBe(true);
   // Null outside 00:00–00:30 UTC with no open unfinished attempt; the field

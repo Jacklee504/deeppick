@@ -2,19 +2,19 @@
   "_meta": {
     "name": "Rarity batch 1 — editorial drafts (NOT approved)",
     "live": false,
-    "notes": "GLM editorial draft (answers doc A3): 14 dated puzzles, five prompts each, source notes and eligible answer banks. NOT approved. Publication requires the owner's sign-off (add _meta.approvedBy/approvedAt) and the release command (npm run release -- content/rarity/batch1-drafts.json --publish). Explicit dates only, no display numbers — the release command allocates them. Theme rule (E5): one themed day per seven-day block (2026-11-19 'Night sky', 2026-11-26 'Under the sea'). Tier assignment is provisional pending the staging pilot (A4).",
+    "notes": "Fourteen draft Daily Digs from 2026-11-22 through 2026-12-05 UTC. The five unused pre-launch drafts were moved to the end of the window. Editorial approval is pending. Publish an approved batch ahead of time with the release command's --renew option.",
     "draftedBy": "GLM",
     "draftedAt": "2026-11-16"
   },
   "puzzles": [
     {
-      "utcDate": "2026-11-17",
+      "utcDate": "2026-12-01",
       "prompts": [
         {
           "promptKey": "b1-landlocked-europe",
           "category": "Geography",
           "prompt": "Name a European country with no coastline on any ocean or sea.",
-          "scope": "Sovereign states wholly within Europe with no sea or ocean shoreline. Microstates count; transcontinental states (e.g. Armenia) do not.",
+          "scope": "Use UN members and permanent observer states wholly within Europe. River and lake ports still count as landlocked.",
           "answers": [
             {
               "entityKey": "switzerland",
@@ -101,7 +101,7 @@
               "entityKey": "moldova",
               "canonical": "Moldova",
               "tier": "deep_cut",
-              "explanation": "Its near-exclave ports dreams on the Danube remain minimal.",
+              "explanation": "Moldova reaches the Danube at Giurgiulești but has no seacoast.",
               "sources": [
                 {
                   "title": "Moldova",
@@ -133,6 +133,79 @@
                   "title": "San Marino",
                   "publisher": "Wikipedia",
                   "url": "https://en.wikipedia.org/wiki/San_Marino"
+                }
+              ]
+            },
+            {
+              "entityKey": "luxembourg",
+              "canonical": "Luxembourg",
+              "tier": "uncommon",
+              "explanation": "It borders Belgium, France and Germany.",
+              "sources": [
+                {
+                  "title": "World Factbook archive",
+                  "publisher": "CIA",
+                  "url": "https://www.cia.gov/the-world-factbook/about/archives/"
+                }
+              ]
+            },
+            {
+              "entityKey": "serbia",
+              "canonical": "Serbia",
+              "tier": "uncommon",
+              "explanation": "The Danube flows through its capital, Belgrade.",
+              "sources": [
+                {
+                  "title": "World Factbook archive",
+                  "publisher": "CIA",
+                  "url": "https://www.cia.gov/the-world-factbook/about/archives/"
+                }
+              ]
+            },
+            {
+              "entityKey": "north-macedonia",
+              "canonical": "North Macedonia",
+              "tier": "rare",
+              "aliases": [
+                "Macedonia"
+              ],
+              "explanation": "Lake Ohrid straddles its border with Albania.",
+              "sources": [
+                {
+                  "title": "North Macedonia",
+                  "publisher": "World Bank",
+                  "url": "https://www.worldbank.org/ext/en/country/northmacedonia"
+                }
+              ]
+            },
+            {
+              "entityKey": "liechtenstein",
+              "canonical": "Liechtenstein",
+              "tier": "rare",
+              "explanation": "Both of its neighbours, Austria and Switzerland, are landlocked too.",
+              "sources": [
+                {
+                  "title": "World Factbook archive",
+                  "publisher": "CIA",
+                  "url": "https://www.cia.gov/the-world-factbook/about/archives/"
+                }
+              ]
+            },
+            {
+              "entityKey": "vatican-city",
+              "canonical": "Vatican City",
+              "tier": "deep_cut",
+              "aliases": [
+                "Vatican",
+                "Vatican City State",
+                "Holy See"
+              ],
+              "explanation": "The tiny state is surrounded by Rome. The Holy See is its governing institution.",
+              "sources": [
+                {
+                  "title": "History of Vatican City State",
+                  "publisher": "Vatican City State",
+                  "url": "https://www.vaticanstate.va/en/state-and-government/history.html"
                 }
               ]
             }
@@ -228,21 +301,21 @@
           ]
         },
         {
-          "promptKey": "b1-tom-hanks",
+          "promptKey": "b1-tom-hanks-leading-oscar",
           "category": "Film",
-          "prompt": "Name a film starring Tom Hanks.",
-          "scope": "Any theatrical film in which Tom Hanks receives star billing. TV films, cameos and voice-only shorts excluded.",
+          "prompt": "Name a film that earned Tom Hanks an Oscar nomination for leading actor.",
+          "scope": "Count the Academy Awards' leading-actor category through the 2026 ceremony.",
           "answers": [
             {
               "entityKey": "forrest-gump",
               "canonical": "Forrest Gump",
               "tier": "common",
-              "explanation": "His Oscar-winning signature role.",
+              "explanation": "Hanks won the award for his role as Forrest.",
               "sources": [
                 {
-                  "title": "Forrest Gump",
-                  "publisher": "IMDb",
-                  "url": "https://www.imdb.com/title/tt0109830/"
+                  "title": "Tom Hanks nominations",
+                  "publisher": "Academy of Motion Picture Arts and Sciences",
+                  "url": "https://www.oscars.org/sites/oscars/files/92nd_oscars_noms_factsheet.pdf"
                 }
               ]
             },
@@ -250,77 +323,54 @@
               "entityKey": "saving-private-ryan",
               "canonical": "Saving Private Ryan",
               "tier": "uncommon",
-              "explanation": "The WWII ensemble classic led by Hanks.",
+              "explanation": "Hanks played Captain Miller.",
               "sources": [
                 {
-                  "title": "Saving Private Ryan",
-                  "publisher": "IMDb",
-                  "url": "https://www.imdb.com/title/tt0120815/"
+                  "title": "Tom Hanks nominations",
+                  "publisher": "Academy of Motion Picture Arts and Sciences",
+                  "url": "https://www.oscars.org/sites/oscars/files/92nd_oscars_noms_factsheet.pdf"
                 }
               ]
             },
             {
               "entityKey": "cast-away",
               "canonical": "Cast Away",
-              "tier": "uncommon",
-              "explanation": "Mostly him, a volleyball and an island.",
+              "tier": "rare",
+              "aliases": [
+                "Castaway"
+              ],
+              "explanation": "He played a stranded FedEx executive.",
               "sources": [
                 {
-                  "title": "Cast Away",
-                  "publisher": "IMDb",
-                  "url": "https://www.imdb.com/title/tt0162222/"
+                  "title": "Tom Hanks nominations",
+                  "publisher": "Academy of Motion Picture Arts and Sciences",
+                  "url": "https://www.oscars.org/sites/oscars/files/92nd_oscars_noms_factsheet.pdf"
+                }
+              ]
+            },
+            {
+              "entityKey": "philadelphia-film",
+              "canonical": "Philadelphia",
+              "tier": "deep_cut",
+              "explanation": "Hanks won his first Oscar for playing lawyer Andrew Beckett.",
+              "sources": [
+                {
+                  "title": "Tom Hanks nominations",
+                  "publisher": "Academy of Motion Picture Arts and Sciences",
+                  "url": "https://www.oscars.org/sites/oscars/files/92nd_oscars_noms_factsheet.pdf"
                 }
               ]
             },
             {
               "entityKey": "big-film",
               "canonical": "Big",
-              "tier": "rare",
-              "explanation": "The 1988 body-swap comedy that made him a star.",
-              "sources": [
-                {
-                  "title": "Big (1988)",
-                  "publisher": "IMDb",
-                  "url": "https://www.imdb.com/title/tt0094737/"
-                }
-              ]
-            },
-            {
-              "entityKey": "the-terminal",
-              "canonical": "The Terminal",
-              "tier": "rare",
-              "explanation": "Spielberg's airport-dweller drama.",
-              "sources": [
-                {
-                  "title": "The Terminal",
-                  "publisher": "IMDb",
-                  "url": "https://www.imdb.com/title/tt0250797/"
-                }
-              ]
-            },
-            {
-              "entityKey": "joe-versus-the-volcano",
-              "canonical": "Joe Versus the Volcano",
-              "tier": "deep_cut",
-              "explanation": "The first of his three Meg Ryan pairings.",
-              "sources": [
-                {
-                  "title": "Joe Versus the Volcano",
-                  "publisher": "IMDb",
-                  "url": "https://www.imdb.com/title/tt0099374/"
-                }
-              ]
-            },
-            {
-              "entityKey": "turner-and-hooch",
-              "canonical": "Turner & Hooch",
               "tier": "top_find",
-              "explanation": "1989: a cop and the sloppiest witness in cinema.",
+              "explanation": "The role of Josh earned Hanks his first Oscar nomination.",
               "sources": [
                 {
-                  "title": "Turner & Hooch",
-                  "publisher": "IMDb",
-                  "url": "https://www.imdb.com/title/tt0098534/"
+                  "title": "Tom Hanks nominations",
+                  "publisher": "Academy of Motion Picture Arts and Sciences",
+                  "url": "https://www.oscars.org/sites/oscars/files/92nd_oscars_noms_factsheet.pdf"
                 }
               ]
             }
@@ -329,8 +379,8 @@
         {
           "promptKey": "b1-supermarket-apples",
           "category": "Food and drink",
-          "prompt": "Name an apple variety commonly sold in supermarkets.",
-          "scope": "Cultivars regularly stocked by mainstream grocery chains in Europe or North America. Heritage orchard varieties excluded.",
+          "prompt": "Name an apple variety grown commercially for eating fresh.",
+          "scope": "Named cultivars or marketed cultivar brands count, including dessert apples sold by specialist orchards.",
           "answers": [
             {
               "entityKey": "gala-apple",
@@ -417,7 +467,7 @@
               "entityKey": "ashmeads-kernel",
               "canonical": "Ashmead's Kernel",
               "tier": "top_find",
-              "explanation": "A 300-year-old English apple occasionally spotted in farm-shop fridges.",
+              "explanation": "An English dessert apple still grown by specialist orchards.",
               "sources": [
                 {
                   "title": "Ashmead's Kernel",
@@ -432,7 +482,7 @@
           "promptKey": "b1-eponymous-units",
           "category": "Science",
           "prompt": "Name an SI unit named after a person.",
-          "scope": "SI or SI-derived units whose name honours an individual (e.g. scientists). Prefixed multiples (kilowatt) count as their base unit.",
+          "scope": "Give the unprefixed unit name. Both SI base units and specially named SI derived units count.",
           "answers": [
             {
               "entityKey": "newton-unit",
@@ -513,15 +563,178 @@
               ]
             },
             {
-              "entityKey": "katal",
-              "canonical": "Katal",
+              "entityKey": "gray-si-unit",
+              "canonical": "Gray",
               "tier": "top_find",
-              "explanation": "Catalytic activity — the SI's newest named unit.",
+              "explanation": "The absorbed-dose unit is named after physicist Louis Harold Gray. One gray is one joule per kilogram.",
               "sources": [
                 {
-                  "title": "Katal",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Katal"
+                  "title": "The two classes of SI units",
+                  "publisher": "NIST",
+                  "url": "https://www.nist.gov/pml/special-publication-811/nist-guide-si-chapter-4-two-classes-si-units-and-si-prefixes"
+                }
+              ]
+            },
+            {
+              "entityKey": "ampere",
+              "canonical": "Ampere",
+              "tier": "common",
+              "aliases": [
+                "Ampère"
+              ],
+              "explanation": "The SI base unit for electric current, named for André-Marie Ampère.",
+              "sources": [
+                {
+                  "title": "The two classes of SI units",
+                  "publisher": "NIST",
+                  "url": "https://www.nist.gov/pml/special-publication-811/nist-guide-si-chapter-4-two-classes-si-units-and-si-prefixes"
+                }
+              ]
+            },
+            {
+              "entityKey": "watt",
+              "canonical": "Watt",
+              "tier": "common",
+              "explanation": "The unit of power honours James Watt.",
+              "sources": [
+                {
+                  "title": "The two classes of SI units",
+                  "publisher": "NIST",
+                  "url": "https://www.nist.gov/pml/special-publication-811/nist-guide-si-chapter-4-two-classes-si-units-and-si-prefixes"
+                }
+              ]
+            },
+            {
+              "entityKey": "volt",
+              "canonical": "Volt",
+              "tier": "common",
+              "explanation": "Named for Alessandro Volta, the volt measures electric potential difference.",
+              "sources": [
+                {
+                  "title": "The two classes of SI units",
+                  "publisher": "NIST",
+                  "url": "https://www.nist.gov/pml/special-publication-811/nist-guide-si-chapter-4-two-classes-si-units-and-si-prefixes"
+                }
+              ]
+            },
+            {
+              "entityKey": "ohm",
+              "canonical": "Ohm",
+              "tier": "uncommon",
+              "explanation": "Georg Ohm gave his name to the unit of electrical resistance.",
+              "sources": [
+                {
+                  "title": "The two classes of SI units",
+                  "publisher": "NIST",
+                  "url": "https://www.nist.gov/pml/special-publication-811/nist-guide-si-chapter-4-two-classes-si-units-and-si-prefixes"
+                }
+              ]
+            },
+            {
+              "entityKey": "hertz",
+              "canonical": "Hertz",
+              "tier": "uncommon",
+              "explanation": "The frequency unit named for Heinrich Hertz equals one cycle per second.",
+              "sources": [
+                {
+                  "title": "The two classes of SI units",
+                  "publisher": "NIST",
+                  "url": "https://www.nist.gov/pml/special-publication-811/nist-guide-si-chapter-4-two-classes-si-units-and-si-prefixes"
+                }
+              ]
+            },
+            {
+              "entityKey": "pascal",
+              "canonical": "Pascal",
+              "tier": "uncommon",
+              "explanation": "The pressure unit named for Blaise Pascal is one newton per square metre.",
+              "sources": [
+                {
+                  "title": "The two classes of SI units",
+                  "publisher": "NIST",
+                  "url": "https://www.nist.gov/pml/special-publication-811/nist-guide-si-chapter-4-two-classes-si-units-and-si-prefixes"
+                }
+              ]
+            },
+            {
+              "entityKey": "coulomb",
+              "canonical": "Coulomb",
+              "tier": "rare",
+              "explanation": "The electric charge unit honours Charles-Augustin de Coulomb.",
+              "sources": [
+                {
+                  "title": "The two classes of SI units",
+                  "publisher": "NIST",
+                  "url": "https://www.nist.gov/pml/special-publication-811/nist-guide-si-chapter-4-two-classes-si-units-and-si-prefixes"
+                }
+              ]
+            },
+            {
+              "entityKey": "farad",
+              "canonical": "Farad",
+              "tier": "rare",
+              "explanation": "The capacitance unit is named for Michael Faraday.",
+              "sources": [
+                {
+                  "title": "The two classes of SI units",
+                  "publisher": "NIST",
+                  "url": "https://www.nist.gov/pml/special-publication-811/nist-guide-si-chapter-4-two-classes-si-units-and-si-prefixes"
+                }
+              ]
+            },
+            {
+              "entityKey": "degree-celsius",
+              "canonical": "Degree Celsius",
+              "tier": "rare",
+              "aliases": [
+                "Celsius",
+                "Degrees Celsius"
+              ],
+              "explanation": "Named for Anders Celsius, its increments are the same size as kelvin increments.",
+              "sources": [
+                {
+                  "title": "The two classes of SI units",
+                  "publisher": "NIST",
+                  "url": "https://www.nist.gov/pml/special-publication-811/nist-guide-si-chapter-4-two-classes-si-units-and-si-prefixes"
+                }
+              ]
+            },
+            {
+              "entityKey": "weber",
+              "canonical": "Weber",
+              "tier": "deep_cut",
+              "explanation": "The magnetic flux unit honours Wilhelm Eduard Weber.",
+              "sources": [
+                {
+                  "title": "The two classes of SI units",
+                  "publisher": "NIST",
+                  "url": "https://www.nist.gov/pml/special-publication-811/nist-guide-si-chapter-4-two-classes-si-units-and-si-prefixes"
+                }
+              ]
+            },
+            {
+              "entityKey": "henry-unit",
+              "canonical": "Henry",
+              "tier": "deep_cut",
+              "explanation": "Named for Joseph Henry, it is the unit of inductance.",
+              "sources": [
+                {
+                  "title": "The two classes of SI units",
+                  "publisher": "NIST",
+                  "url": "https://www.nist.gov/pml/special-publication-811/nist-guide-si-chapter-4-two-classes-si-units-and-si-prefixes"
+                }
+              ]
+            },
+            {
+              "entityKey": "sievert",
+              "canonical": "Sievert",
+              "tier": "deep_cut",
+              "explanation": "Named for Rolf Sievert, this unit is used for equivalent and effective radiation dose.",
+              "sources": [
+                {
+                  "title": "The two classes of SI units",
+                  "publisher": "NIST",
+                  "url": "https://www.nist.gov/pml/special-publication-811/nist-guide-si-chapter-4-two-classes-si-units-and-si-prefixes"
                 }
               ]
             }
@@ -530,7 +743,7 @@
       ]
     },
     {
-      "utcDate": "2026-11-18",
+      "utcDate": "2026-12-02",
       "prompts": [
         {
           "promptKey": "b1-assassinated-emperors",
@@ -1098,7 +1311,7 @@
       ]
     },
     {
-      "utcDate": "2026-11-19",
+      "utcDate": "2026-12-03",
       "themeTag": "Night sky",
       "themeSubtitle": "Everything above your head",
       "prompts": [
@@ -1291,8 +1504,8 @@
         {
           "promptKey": "b1-jupiter-moons",
           "category": "Science",
-          "prompt": "Name a moon of Jupiter.",
-          "scope": "Any of Jupiter's natural satellites, from the four Galilean moons outward.",
+          "prompt": "Name one of the first six discovered moons of Jupiter.",
+          "scope": "Include the four Galilean moons and the two discoveries after them, through 1904.",
           "answers": [
             {
               "entityKey": "ganymede",
@@ -1632,7 +1845,7 @@
       ]
     },
     {
-      "utcDate": "2026-11-20",
+      "utcDate": "2026-12-04",
       "prompts": [
         {
           "promptKey": "b1-animals-on-flags",
@@ -2133,7 +2346,7 @@
       ]
     },
     {
-      "utcDate": "2026-11-21",
+      "utcDate": "2026-12-05",
       "prompts": [
         {
           "promptKey": "b1-f1-champion-teams",
@@ -2856,6 +3069,97 @@
                   "url": "https://en.wikipedia.org/wiki/Casu_marzu"
                 }
               ]
+            },
+            {
+              "entityKey": "ricotta",
+              "canonical": "Ricotta",
+              "tier": "uncommon",
+              "explanation": "This fresh cheese is traditionally made from whey.",
+              "sources": [
+                {
+                  "title": "Reference Manual for U.S. Cheeses",
+                  "publisher": "U.S. Dairy Export Council",
+                  "url": "https://www.thinkusadairy.org/assets/documents/Customer%20Site/C3-Using%20Dairy/C3.7-Resources%20and%20Insights/02-Product%20Resources/ReferenceManualForUSCheeses_ENG1.pdf"
+                }
+              ]
+            },
+            {
+              "entityKey": "mascarpone",
+              "canonical": "Mascarpone",
+              "tier": "uncommon",
+              "explanation": "The soft cream cheese is an ingredient in tiramisu.",
+              "sources": [
+                {
+                  "title": "Understanding Ingredients for the Canadian Baker",
+                  "publisher": "BCcampus",
+                  "url": "https://opentextbc.ca/ingredients/"
+                }
+              ]
+            },
+            {
+              "entityKey": "burrata",
+              "canonical": "Burrata",
+              "tier": "rare",
+              "explanation": "A fresh pasta filata shell holds cream and strands of cheese.",
+              "sources": [
+                {
+                  "title": "Geographical indications register",
+                  "publisher": "European Commission",
+                  "url": "https://ec.europa.eu/agriculture/eambrosia/geographical-indications-register/"
+                }
+              ]
+            },
+            {
+              "entityKey": "provolone",
+              "canonical": "Provolone",
+              "tier": "rare",
+              "explanation": "A stretched-curd cheese traditionally shaped and hung to mature.",
+              "sources": [
+                {
+                  "title": "Geographical indications register",
+                  "publisher": "European Commission",
+                  "url": "https://ec.europa.eu/agriculture/eambrosia/geographical-indications-register/"
+                }
+              ]
+            },
+            {
+              "entityKey": "grana-padano",
+              "canonical": "Grana Padano",
+              "tier": "rare",
+              "explanation": "A hard grating cheese from northern Italy.",
+              "sources": [
+                {
+                  "title": "Geographical indications register",
+                  "publisher": "European Commission",
+                  "url": "https://ec.europa.eu/agriculture/eambrosia/geographical-indications-register/"
+                }
+              ]
+            },
+            {
+              "entityKey": "asiago",
+              "canonical": "Asiago",
+              "tier": "rare",
+              "explanation": "This cheese takes its name from a plateau in north-eastern Italy.",
+              "sources": [
+                {
+                  "title": "Geographical indications register",
+                  "publisher": "European Commission",
+                  "url": "https://ec.europa.eu/agriculture/eambrosia/geographical-indications-register/"
+                }
+              ]
+            },
+            {
+              "entityKey": "fontina",
+              "canonical": "Fontina",
+              "tier": "deep_cut",
+              "explanation": "Fontina PDO comes from the Aosta Valley.",
+              "sources": [
+                {
+                  "title": "Geographical indications register",
+                  "publisher": "European Commission",
+                  "url": "https://ec.europa.eu/agriculture/eambrosia/geographical-indications-register/"
+                }
+              ]
             }
           ]
         },
@@ -2965,86 +3269,89 @@
           ]
         },
         {
-          "promptKey": "b1-owl-species",
+          "promptKey": "b1-owls-of-britain",
           "category": "Nature",
-          "prompt": "Name a species of owl.",
-          "scope": "Any owl species worldwide, common or scientific name accepted.",
+          "prompt": "Name one of Britain's five regularly breeding owls.",
+          "scope": "Use the five breeding species in the British Trust for Ornithology's owl guide. The introduced species counts.",
           "answers": [
             {
               "entityKey": "barn-owl",
               "canonical": "Barn owl",
               "tier": "common",
-              "explanation": "The white-faced global farmer's friend.",
+              "aliases": [
+                "Tyto alba",
+                "Western barn owl"
+              ],
+              "explanation": "Its heart-shaped face is easy to recognise.",
               "sources": [
                 {
-                  "title": "Barn owl",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Barn_owl"
+                  "title": "Learn about owls",
+                  "publisher": "British Trust for Ornithology",
+                  "url": "https://www.bto.org/learn/about-birds/owls"
                 }
               ]
             },
             {
-              "entityKey": "snowy-owl",
-              "canonical": "Snowy owl",
+              "entityKey": "tawny-owl",
+              "canonical": "Tawny owl",
               "tier": "uncommon",
-              "explanation": "Hedwig's species.",
+              "aliases": [
+                "Strix aluco"
+              ],
+              "explanation": "The familiar woodland owl of Britain.",
               "sources": [
                 {
-                  "title": "Snowy owl",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Snowy_owl"
+                  "title": "Learn about owls",
+                  "publisher": "British Trust for Ornithology",
+                  "url": "https://www.bto.org/learn/about-birds/owls"
                 }
               ]
             },
             {
-              "entityKey": "great-grey-owl",
-              "canonical": "Great grey owl",
+              "entityKey": "little-owl",
+              "canonical": "Little owl",
               "tier": "rare",
-              "explanation": "The tallest owl by height.",
+              "aliases": [
+                "Athene noctua"
+              ],
+              "explanation": "Introduced to Britain, it now breeds there.",
               "sources": [
                 {
-                  "title": "Great grey owl",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Great_grey_owl"
+                  "title": "Learn about owls",
+                  "publisher": "British Trust for Ornithology",
+                  "url": "https://www.bto.org/learn/about-birds/owls"
                 }
               ]
             },
             {
-              "entityKey": "burrowing-owl",
-              "canonical": "Burrowing owl",
+              "entityKey": "long-eared-owl",
+              "canonical": "Long-eared owl",
               "tier": "deep_cut",
-              "explanation": "The owl that lives underground.",
+              "aliases": [
+                "Asio otus"
+              ],
+              "explanation": "This owl often hides in conifers by day.",
               "sources": [
                 {
-                  "title": "Burrowing owl",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Burrowing_owl"
+                  "title": "Learn about owls",
+                  "publisher": "British Trust for Ornithology",
+                  "url": "https://www.bto.org/learn/about-birds/owls"
                 }
               ]
             },
             {
-              "entityKey": "eurasian-eagle-owl",
-              "canonical": "Eurasian eagle-owl",
-              "tier": "deep_cut",
-              "explanation": "Europe's largest owl, ear tufts and all.",
-              "sources": [
-                {
-                  "title": "Eurasian eagle-owl",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Eurasian_eagle-owl"
-                }
-              ]
-            },
-            {
-              "entityKey": "blakistons-fish-owl",
-              "canonical": "Blakiston's fish owl",
+              "entityKey": "short-eared-owl",
+              "canonical": "Short-eared owl",
               "tier": "top_find",
-              "explanation": "The world's heaviest owl, fishing in Far Eastern rivers.",
+              "aliases": [
+                "Asio flammeus"
+              ],
+              "explanation": "A ground-nesting owl of open country.",
               "sources": [
                 {
-                  "title": "Blakiston's fish owl",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Blakiston%27s_fish_owl"
+                  "title": "Learn about owls",
+                  "publisher": "British Trust for Ornithology",
+                  "url": "https://www.bto.org/learn/about-birds/owls"
                 }
               ]
             }
@@ -3053,8 +3360,8 @@
         {
           "promptKey": "b1-nintendo-consoles",
           "category": "Technology",
-          "prompt": "Name a video game console released by Nintendo.",
-          "scope": "Home or handheld consoles (or dedicated console lines) marketed by Nintendo, including its earliest dedicated hardware.",
+          "prompt": "Name a Nintendo console family launched from 1977 to 2017.",
+          "scope": "Home and handheld console families count. Model revisions within the same family score under the original family name.",
           "answers": [
             {
               "entityKey": "switch-console",
@@ -3108,7 +3415,7 @@
               "aliases": [
                 "n64"
               ],
-              "explanation": "The last cartridge-era home console.",
+              "explanation": "Nintendo stuck with cartridges for this 1996 home console.",
               "sources": [
                 {
                   "title": "Nintendo 64",
@@ -3142,97 +3449,294 @@
                   "url": "https://en.wikipedia.org/wiki/Color_TV-Game"
                 }
               ]
+            },
+            {
+              "entityKey": "nes",
+              "canonical": "Nintendo Entertainment System",
+              "tier": "common",
+              "aliases": [
+                "NES",
+                "Famicom",
+                "Family Computer"
+              ],
+              "explanation": "Nintendo's 8-bit cartridge console launched as the Famicom in Japan.",
+              "sources": [
+                {
+                  "title": "Company History",
+                  "publisher": "Nintendo",
+                  "url": "https://press.nintendo.com/CompanyHistory"
+                }
+              ]
+            },
+            {
+              "entityKey": "snes",
+              "canonical": "Super Nintendo Entertainment System",
+              "tier": "uncommon",
+              "aliases": [
+                "SNES",
+                "Super NES",
+                "Super Nintendo",
+                "Super Famicom"
+              ],
+              "explanation": "Nintendo's 16-bit successor to the NES.",
+              "sources": [
+                {
+                  "title": "Company History",
+                  "publisher": "Nintendo",
+                  "url": "https://press.nintendo.com/CompanyHistory"
+                }
+              ]
+            },
+            {
+              "entityKey": "gamecube",
+              "canonical": "Nintendo GameCube",
+              "tier": "uncommon",
+              "aliases": [
+                "GameCube",
+                "Game Cube"
+              ],
+              "explanation": "Nintendo's compact disc-based console arrived in 2001.",
+              "sources": [
+                {
+                  "title": "Company History",
+                  "publisher": "Nintendo",
+                  "url": "https://press.nintendo.com/CompanyHistory"
+                }
+              ]
+            },
+            {
+              "entityKey": "game-boy-color",
+              "canonical": "Game Boy Color",
+              "tier": "uncommon",
+              "aliases": [
+                "GBC",
+                "Game Boy Colour"
+              ],
+              "explanation": "The 1998 handheld brought a colour screen to the Game Boy line.",
+              "sources": [
+                {
+                  "title": "Company History",
+                  "publisher": "Nintendo",
+                  "url": "https://press.nintendo.com/CompanyHistory"
+                }
+              ]
+            },
+            {
+              "entityKey": "game-boy-advance",
+              "canonical": "Game Boy Advance",
+              "tier": "uncommon",
+              "aliases": [
+                "GBA"
+              ],
+              "explanation": "The Game Boy Advance launched in 2001.",
+              "sources": [
+                {
+                  "title": "Company History",
+                  "publisher": "Nintendo",
+                  "url": "https://press.nintendo.com/CompanyHistory"
+                }
+              ]
+            },
+            {
+              "entityKey": "nintendo-ds",
+              "canonical": "Nintendo DS",
+              "tier": "uncommon",
+              "aliases": [
+                "DS"
+              ],
+              "explanation": "The DS paired two screens, one of them touch-sensitive.",
+              "sources": [
+                {
+                  "title": "Company History",
+                  "publisher": "Nintendo",
+                  "url": "https://press.nintendo.com/CompanyHistory"
+                }
+              ]
+            },
+            {
+              "entityKey": "nintendo-3ds",
+              "canonical": "Nintendo 3DS",
+              "tier": "rare",
+              "aliases": [
+                "3DS"
+              ],
+              "explanation": "The 3DS could show stereoscopic 3D without glasses.",
+              "sources": [
+                {
+                  "title": "Company History",
+                  "publisher": "Nintendo",
+                  "url": "https://press.nintendo.com/CompanyHistory"
+                }
+              ]
+            },
+            {
+              "entityKey": "wii-u",
+              "canonical": "Wii U",
+              "tier": "rare",
+              "aliases": [
+                "Nintendo Wii U",
+                "WiiU"
+              ],
+              "explanation": "The Wii successor used a controller with its own screen.",
+              "sources": [
+                {
+                  "title": "Company History",
+                  "publisher": "Nintendo",
+                  "url": "https://press.nintendo.com/CompanyHistory"
+                }
+              ]
+            },
+            {
+              "entityKey": "game-and-watch",
+              "canonical": "Game & Watch",
+              "tier": "deep_cut",
+              "aliases": [
+                "Game and Watch",
+                "Nintendo Game & Watch"
+              ],
+              "explanation": "This line of dedicated LCD handhelds began in 1980.",
+              "sources": [
+                {
+                  "title": "Company History",
+                  "publisher": "Nintendo",
+                  "url": "https://press.nintendo.com/CompanyHistory"
+                }
+              ]
             }
           ]
         },
         {
-          "promptKey": "b1-first-aid-kit",
+          "promptKey": "b1-low-risk-first-aid-kit",
           "category": "Everyday knowledge",
-          "prompt": "Name an item found in a standard first-aid kit.",
-          "scope": "Items included in mainstream home or workplace first-aid kits. Medication dosing excluded.",
+          "prompt": "Name an item on Britain's suggested first-aid list for a low-risk office.",
+          "scope": "Use the Health and Safety Executive checklist for low-risk workplaces. Sizes and quantities are grouped together.",
           "answers": [
             {
               "entityKey": "adhesive-bandage",
               "canonical": "Adhesive bandage",
               "tier": "common",
               "aliases": [
-                "plaster",
-                "band-aid"
+                "Plaster",
+                "Plasters",
+                "Band-Aid",
+                "Band Aid",
+                "Adhesive plasters",
+                "Sterile plasters"
               ],
-              "explanation": "The kit's most-used item.",
+              "explanation": "The suggested list includes individually wrapped plasters.",
               "sources": [
                 {
-                  "title": "First aid kit",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/First_aid_kit"
+                  "title": "What to put in your first aid kit",
+                  "publisher": "Health and Safety Executive",
+                  "url": "https://www.hse.gov.uk/simple-Health-Safety/firstaid/what-to-put-in-your-first-aid-kit.htm"
                 }
               ]
             },
             {
-              "entityKey": "antiseptic-wipes",
-              "canonical": "Antiseptic wipes",
+              "entityKey": "first-aid-gloves",
+              "canonical": "Disposable gloves",
               "tier": "uncommon",
-              "explanation": "Clean before you dress.",
+              "aliases": [
+                "Gloves",
+                "Nitrile gloves",
+                "Latex gloves"
+              ],
+              "explanation": "Gloves are among the checklist's protective supplies.",
               "sources": [
                 {
-                  "title": "First aid kit",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/First_aid_kit"
+                  "title": "What to put in your first aid kit",
+                  "publisher": "Health and Safety Executive",
+                  "url": "https://www.hse.gov.uk/simple-Health-Safety/firstaid/what-to-put-in-your-first-aid-kit.htm"
                 }
               ]
             },
             {
-              "entityKey": "tweezers",
-              "canonical": "Tweezers",
+              "entityKey": "sterile-wound-dressing",
+              "canonical": "Sterile wound dressing",
               "tier": "rare",
-              "explanation": "For splinters and stings.",
+              "aliases": [
+                "Dressing",
+                "Dressings",
+                "Wound dressing",
+                "Wound dressings",
+                "Sterile dressings"
+              ],
+              "explanation": "Large and medium sizes are both on the list.",
               "sources": [
                 {
-                  "title": "First aid kit",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/First_aid_kit"
-                }
-              ]
-            },
-            {
-              "entityKey": "tourniquet",
-              "canonical": "Tourniquet",
-              "tier": "rare",
-              "explanation": "Once controversial, now standard in serious kits.",
-              "sources": [
-                {
-                  "title": "Tourniquet",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Tourniquet"
-                }
-              ]
-            },
-            {
-              "entityKey": "trauma-shears",
-              "canonical": "Trauma shears",
-              "tier": "deep_cut",
-              "explanation": "The scissors that cut anything but skin.",
-              "sources": [
-                {
-                  "title": "Trauma shears",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Trauma_shears"
+                  "title": "What to put in your first aid kit",
+                  "publisher": "Health and Safety Executive",
+                  "url": "https://www.hse.gov.uk/simple-Health-Safety/firstaid/what-to-put-in-your-first-aid-kit.htm"
                 }
               ]
             },
             {
               "entityKey": "triangular-bandage",
               "canonical": "Triangular bandage",
-              "tier": "top_find",
+              "tier": "rare",
               "aliases": [
-                "cravat bandage"
+                "Triangle bandage",
+                "Triangular bandages"
               ],
-              "explanation": "The multitool of old-school first aid — sling, tourniquet, padding.",
+              "explanation": "The named bandage can form a sling.",
               "sources": [
                 {
-                  "title": "Bandage",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Bandage"
+                  "title": "What to put in your first aid kit",
+                  "publisher": "Health and Safety Executive",
+                  "url": "https://www.hse.gov.uk/simple-Health-Safety/firstaid/what-to-put-in-your-first-aid-kit.htm"
+                }
+              ]
+            },
+            {
+              "entityKey": "sterile-eye-pad",
+              "canonical": "Sterile eye pad",
+              "tier": "deep_cut",
+              "aliases": [
+                "Eye pad",
+                "Eye pads",
+                "Sterile eye pads"
+              ],
+              "explanation": "The checklist includes pads specifically for eyes.",
+              "sources": [
+                {
+                  "title": "What to put in your first aid kit",
+                  "publisher": "Health and Safety Executive",
+                  "url": "https://www.hse.gov.uk/simple-Health-Safety/firstaid/what-to-put-in-your-first-aid-kit.htm"
+                }
+              ]
+            },
+            {
+              "entityKey": "first-aid-safety-pins",
+              "canonical": "Safety pins",
+              "tier": "deep_cut",
+              "aliases": [
+                "Safety pin"
+              ],
+              "explanation": "Pins can hold a bandage in place.",
+              "sources": [
+                {
+                  "title": "What to put in your first aid kit",
+                  "publisher": "Health and Safety Executive",
+                  "url": "https://www.hse.gov.uk/simple-Health-Safety/firstaid/what-to-put-in-your-first-aid-kit.htm"
+                }
+              ]
+            },
+            {
+              "entityKey": "first-aid-leaflet",
+              "canonical": "First-aid leaflet",
+              "tier": "top_find",
+              "aliases": [
+                "Leaflet",
+                "First aid instructions",
+                "First aid guide",
+                "First aid booklet"
+              ],
+              "explanation": "A quick reference is one of the suggested contents.",
+              "sources": [
+                {
+                  "title": "What to put in your first aid kit",
+                  "publisher": "Health and Safety Executive",
+                  "url": "https://www.hse.gov.uk/simple-Health-Safety/firstaid/what-to-put-in-your-first-aid-kit.htm"
                 }
               ]
             }
@@ -3244,73 +3748,95 @@
       "utcDate": "2026-11-23",
       "prompts": [
         {
-          "promptKey": "b1-capitals-on-equator",
+          "promptKey": "b1-equator-africa",
           "category": "Geography",
-          "prompt": "Name a capital city that lies on the equator.",
-          "scope": "National or state capitals whose city centre sits within one degree of the equator.",
+          "prompt": "Name a country whose mainland in Africa is crossed by the equator.",
+          "scope": "Count land on the African mainland. Islands and territorial waters are outside this round's scope.",
           "answers": [
             {
-              "entityKey": "quito",
-              "canonical": "Quito",
+              "entityKey": "kenya",
+              "canonical": "Kenya",
               "tier": "common",
-              "explanation": "The equator runs minutes north of Ecuador's capital.",
+              "explanation": "The equator crosses Kenya near Nanyuki.",
               "sources": [
                 {
-                  "title": "Quito",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Quito"
+                  "title": "Natural Earth world boundaries",
+                  "publisher": "Natural Earth",
+                  "url": "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/"
                 }
               ]
             },
             {
-              "entityKey": "kampala",
-              "canonical": "Kampala",
+              "entityKey": "uganda",
+              "canonical": "Uganda",
               "tier": "uncommon",
-              "explanation": "Uganda's capital sits almost exactly on the line.",
+              "explanation": "The line crosses Uganda south of Kampala.",
               "sources": [
                 {
-                  "title": "Kampala",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Kampala"
+                  "title": "Natural Earth world boundaries",
+                  "publisher": "Natural Earth",
+                  "url": "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/"
                 }
               ]
             },
             {
-              "entityKey": "libreville",
-              "canonical": "Libreville",
+              "entityKey": "democratic-republic-of-the-congo",
+              "canonical": "Democratic Republic of the Congo",
+              "tier": "uncommon",
+              "aliases": [
+                "DR Congo",
+                "DRC",
+                "Congo-Kinshasa"
+              ],
+              "explanation": "The equator crosses both the Congo Basin and Lake Edward.",
+              "sources": [
+                {
+                  "title": "Natural Earth world boundaries",
+                  "publisher": "Natural Earth",
+                  "url": "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/"
+                }
+              ]
+            },
+            {
+              "entityKey": "gabon",
+              "canonical": "Gabon",
               "tier": "rare",
-              "explanation": "Gabon's capital, a stone's throw south.",
+              "explanation": "The equator reaches the African mainland on Gabon's Atlantic coast.",
               "sources": [
                 {
-                  "title": "Libreville",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Libreville"
+                  "title": "Natural Earth world boundaries",
+                  "publisher": "Natural Earth",
+                  "url": "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/"
                 }
               ]
             },
             {
-              "entityKey": "sao-tome-city",
-              "canonical": "São Tomé",
+              "entityKey": "somalia",
+              "canonical": "Somalia",
               "tier": "deep_cut",
-              "explanation": "The island nation's capital, essentially on the equator.",
+              "explanation": "The line crosses southern Somalia before reaching the Indian Ocean.",
               "sources": [
                 {
-                  "title": "São Tomé",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/S%C3%A3o_Tom%C3%A9"
+                  "title": "Natural Earth world boundaries",
+                  "publisher": "Natural Earth",
+                  "url": "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/"
                 }
               ]
             },
             {
-              "entityKey": "macapa",
-              "canonical": "Macapá",
+              "entityKey": "republic-of-the-congo",
+              "canonical": "Republic of the Congo",
               "tier": "top_find",
-              "explanation": "The Brazilian state capital split in two by the equator — its stadium has an equator line through midfield.",
+              "aliases": [
+                "Congo-Brazzaville",
+                "Republic of Congo"
+              ],
+              "explanation": "The line crosses the smaller of the two Congos as well.",
               "sources": [
                 {
-                  "title": "Macapá",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Macap%C3%A1"
+                  "title": "Natural Earth world boundaries",
+                  "publisher": "Natural Earth",
+                  "url": "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/"
                 }
               ]
             }
@@ -3319,97 +3845,91 @@
         {
           "promptKey": "b1-one-word-disney",
           "category": "Film",
-          "prompt": "Name a Walt Disney Animation Studios film with a one-word title.",
-          "scope": "Features from Walt Disney Animation Studios (not Pixar or live action) whose title is a single word.",
+          "prompt": "Name a one-word Walt Disney Animation Studios film from 2010 through 2023.",
+          "scope": "Use feature films released by Walt Disney Animation Studios within those years. Regional title variants count.",
           "answers": [
             {
-              "entityKey": "frozen",
+              "entityKey": "frozen-film",
               "canonical": "Frozen",
               "tier": "common",
-              "explanation": "2013's phenomenon.",
+              "explanation": "The 2013 film follows sisters Anna and Elsa.",
               "sources": [
                 {
-                  "title": "Frozen (2013 film)",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Frozen_(2013_film)"
+                  "title": "Feature films",
+                  "publisher": "Walt Disney Animation Studios",
+                  "url": "https://disneyanimation.com/films/"
                 }
               ]
             },
             {
-              "entityKey": "moana",
+              "entityKey": "moana-film",
               "canonical": "Moana",
               "tier": "uncommon",
-              "explanation": "2016's ocean voyager.",
+              "aliases": [
+                "Vaiana",
+                "Oceania"
+              ],
+              "explanation": "The 2016 film follows a young wayfinder.",
               "sources": [
                 {
-                  "title": "Moana (2016 film)",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Moana_(2016_film)"
+                  "title": "Feature films",
+                  "publisher": "Walt Disney Animation Studios",
+                  "url": "https://disneyanimation.com/films/"
                 }
               ]
             },
             {
-              "entityKey": "encanto",
+              "entityKey": "encanto-film",
               "canonical": "Encanto",
               "tier": "uncommon",
-              "explanation": "2021's magical family.",
+              "explanation": "Mirabel's story takes place in Colombia.",
               "sources": [
                 {
-                  "title": "Encanto (film)",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Encanto_(film)"
+                  "title": "Feature films",
+                  "publisher": "Walt Disney Animation Studios",
+                  "url": "https://disneyanimation.com/films/"
                 }
               ]
             },
             {
-              "entityKey": "tangled",
+              "entityKey": "tangled-film",
               "canonical": "Tangled",
               "tier": "rare",
-              "explanation": "2010's Rapunzel rebrand.",
+              "explanation": "Disney's 2010 take on Rapunzel.",
               "sources": [
                 {
-                  "title": "Tangled",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Tangled"
+                  "title": "Feature films",
+                  "publisher": "Walt Disney Animation Studios",
+                  "url": "https://disneyanimation.com/films/"
                 }
               ]
             },
             {
-              "entityKey": "fantasia",
-              "canonical": "Fantasia",
-              "tier": "rare",
-              "explanation": "1940's concert feature.",
-              "sources": [
-                {
-                  "title": "Fantasia (1940 film)",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Fantasia_(1940_film)"
-                }
-              ]
-            },
-            {
-              "entityKey": "bolt-film",
-              "canonical": "Bolt",
+              "entityKey": "zootopia-film",
+              "canonical": "Zootopia",
               "tier": "deep_cut",
-              "explanation": "2008's TV-star dog.",
+              "aliases": [
+                "Zootropolis"
+              ],
+              "explanation": "The 2016 film pairs rabbit officer Judy Hopps with fox Nick Wilde.",
               "sources": [
                 {
-                  "title": "Bolt (2008 film)",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Bolt_(2008_film)"
+                  "title": "Feature films",
+                  "publisher": "Walt Disney Animation Studios",
+                  "url": "https://disneyanimation.com/films/"
                 }
               ]
             },
             {
-              "entityKey": "dinosaur-disney",
-              "canonical": "Dinosaur",
+              "entityKey": "wish-film",
+              "canonical": "Wish",
               "tier": "top_find",
-              "explanation": "The 2000 CG film people forget was Disney Animation.",
+              "explanation": "Asha is the lead in the studio's 2023 feature.",
               "sources": [
                 {
-                  "title": "Dinosaur (2000 film)",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Dinosaur_(2000_film)"
+                  "title": "Feature films",
+                  "publisher": "Walt Disney Animation Studios",
+                  "url": "https://disneyanimation.com/films/"
                 }
               ]
             }
@@ -3419,7 +3939,7 @@
           "promptKey": "b1-standard-model-particles",
           "category": "Science",
           "prompt": "Name a fundamental particle in the Standard Model.",
-          "scope": "Elementary particles of the Standard Model: quarks, leptons, gauge bosons and the Higgs boson. Composite particles (protons) excluded.",
+          "scope": "Name an elementary quark, lepton or boson. Antiparticles and versions with different charge count under their particle family.",
           "answers": [
             {
               "entityKey": "electron",
@@ -3435,10 +3955,10 @@
               ]
             },
             {
-              "entityKey": "quark",
-              "canonical": "Quark",
+              "entityKey": "up-quark",
+              "canonical": "Up quark",
               "tier": "uncommon",
-              "explanation": "Six flavours, always bound.",
+              "explanation": "Two up quarks and one down quark make up a proton's valence quarks.",
               "sources": [
                 {
                   "title": "Standard Model",
@@ -3500,6 +4020,161 @@
                   "title": "Standard Model",
                   "publisher": "Wikipedia",
                   "url": "https://en.wikipedia.org/wiki/Standard_Model"
+                }
+              ]
+            },
+            {
+              "entityKey": "photon",
+              "canonical": "Photon",
+              "tier": "common",
+              "aliases": [
+                "Gamma quantum"
+              ],
+              "explanation": "The photon carries the electromagnetic interaction.",
+              "sources": [
+                {
+                  "title": "The Standard Model",
+                  "publisher": "CERN",
+                  "url": "https://home.web.cern.ch/science/physics/standard-model"
+                }
+              ]
+            },
+            {
+              "entityKey": "down-quark",
+              "canonical": "Down quark",
+              "tier": "uncommon",
+              "explanation": "A neutron has two down valence quarks and one up valence quark.",
+              "sources": [
+                {
+                  "title": "The Standard Model",
+                  "publisher": "CERN",
+                  "url": "https://home.web.cern.ch/science/physics/standard-model"
+                }
+              ]
+            },
+            {
+              "entityKey": "charm-quark",
+              "canonical": "Charm quark",
+              "tier": "rare",
+              "explanation": "Charm is the up-type quark of the second generation.",
+              "sources": [
+                {
+                  "title": "The Standard Model",
+                  "publisher": "CERN",
+                  "url": "https://home.web.cern.ch/science/physics/standard-model"
+                }
+              ]
+            },
+            {
+              "entityKey": "strange-quark",
+              "canonical": "Strange quark",
+              "tier": "rare",
+              "explanation": "Strange is the down-type quark of the second generation.",
+              "sources": [
+                {
+                  "title": "The Standard Model",
+                  "publisher": "CERN",
+                  "url": "https://home.web.cern.ch/science/physics/standard-model"
+                }
+              ]
+            },
+            {
+              "entityKey": "top-quark",
+              "canonical": "Top quark",
+              "tier": "rare",
+              "explanation": "The top quark is the heaviest known elementary particle.",
+              "sources": [
+                {
+                  "title": "The Standard Model",
+                  "publisher": "CERN",
+                  "url": "https://home.web.cern.ch/science/physics/standard-model"
+                }
+              ]
+            },
+            {
+              "entityKey": "bottom-quark",
+              "canonical": "Bottom quark",
+              "tier": "rare",
+              "aliases": [
+                "Beauty quark"
+              ],
+              "explanation": "Bottom, also called beauty, pairs with top in the third generation.",
+              "sources": [
+                {
+                  "title": "The Standard Model",
+                  "publisher": "CERN",
+                  "url": "https://home.web.cern.ch/science/physics/standard-model"
+                }
+              ]
+            },
+            {
+              "entityKey": "electron-neutrino",
+              "canonical": "Electron neutrino",
+              "tier": "rare",
+              "explanation": "The electron neutrino belongs to the same generation as the electron.",
+              "sources": [
+                {
+                  "title": "The Standard Model",
+                  "publisher": "CERN",
+                  "url": "https://home.web.cern.ch/science/physics/standard-model"
+                }
+              ]
+            },
+            {
+              "entityKey": "muon-neutrino",
+              "canonical": "Muon neutrino",
+              "tier": "deep_cut",
+              "explanation": "The muon neutrino belongs to the same generation as the muon.",
+              "sources": [
+                {
+                  "title": "The Standard Model",
+                  "publisher": "CERN",
+                  "url": "https://home.web.cern.ch/science/physics/standard-model"
+                }
+              ]
+            },
+            {
+              "entityKey": "gluon",
+              "canonical": "Gluon",
+              "tier": "uncommon",
+              "explanation": "Gluons carry the strong interaction between quarks.",
+              "sources": [
+                {
+                  "title": "The Standard Model",
+                  "publisher": "CERN",
+                  "url": "https://home.web.cern.ch/science/physics/standard-model"
+                }
+              ]
+            },
+            {
+              "entityKey": "w-boson",
+              "canonical": "W boson",
+              "tier": "deep_cut",
+              "aliases": [
+                "W particle"
+              ],
+              "explanation": "Charged W bosons carry the weak interaction.",
+              "sources": [
+                {
+                  "title": "The Standard Model",
+                  "publisher": "CERN",
+                  "url": "https://home.web.cern.ch/science/physics/standard-model"
+                }
+              ]
+            },
+            {
+              "entityKey": "z-boson",
+              "canonical": "Z boson",
+              "tier": "deep_cut",
+              "aliases": [
+                "Z particle"
+              ],
+              "explanation": "The Z boson is an electrically neutral carrier of the weak interaction.",
+              "sources": [
+                {
+                  "title": "The Standard Model",
+                  "publisher": "CERN",
+                  "url": "https://home.web.cern.ch/science/physics/standard-model"
                 }
               ]
             }
@@ -3884,7 +4559,7 @@
           "promptKey": "b1-contronyms",
           "category": "Language",
           "prompt": "Name an English word that can mean either an action or its opposite (a contronym).",
-          "scope": "Single words whose accepted senses include both a meaning and its opposite (e.g. 'sanction'). Compounds excluded.",
+          "scope": "Use one English word with two established senses that can point in opposite directions.",
           "answers": [
             {
               "entityKey": "sanction",
@@ -4260,8 +4935,8 @@
         {
           "promptKey": "b1-animal-star-films",
           "category": "Film",
-          "prompt": "Name a film whose main credited star is an animal.",
-          "scope": "Theatrical films where an animal character is the lead star (live action). Animation and human-led films with animal sidekicks excluded.",
+          "prompt": "Name a live-action film with an animal as a title character.",
+          "scope": "The film title names or describes an animal central to the story, including a fictional animal played by a real one.",
           "answers": [
             {
               "entityKey": "lassie-film",
@@ -4316,15 +4991,15 @@
               ]
             },
             {
-              "entityKey": "rin-tin-tin",
-              "canonical": "Rin Tin Tin",
+              "entityKey": "finding-rin-tin-tin-film",
+              "canonical": "Finding Rin Tin Tin",
               "tier": "deep_cut",
-              "explanation": "The German shepherd who saved Warner Bros.",
+              "explanation": "The 2007 film follows the German shepherd rescued by an American soldier.",
               "sources": [
                 {
-                  "title": "Rin Tin Tin",
+                  "title": "Finding Rin Tin Tin",
                   "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Rin_Tin_Tin"
+                  "url": "https://en.wikipedia.org/wiki/Finding_Rin_Tin_Tin"
                 }
               ]
             },
@@ -4946,7 +5621,7 @@
           "promptKey": "b1-whale-species",
           "category": "Nature",
           "prompt": "Name a species of whale.",
-          "scope": "Cetaceans commonly called whales (baleen whales and sperm whales); 'whale' in the common name. Dolphins and porpoises excluded.",
+          "scope": "Baleen whales and toothed whales count. Dolphins and porpoises are out of scope.",
           "answers": [
             {
               "entityKey": "blue-whale",
@@ -5001,15 +5676,15 @@
               ]
             },
             {
-              "entityKey": "right-whale",
-              "canonical": "Right whale",
+              "entityKey": "north-atlantic-right-whale",
+              "canonical": "North Atlantic right whale",
               "tier": "deep_cut",
-              "explanation": "Named because it was the 'right' whale to hunt.",
+              "explanation": "One of the three right whale species, found along the North Atlantic coast.",
               "sources": [
                 {
-                  "title": "List of cetaceans",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/List_of_cetaceans"
+                  "title": "North Atlantic right whale",
+                  "publisher": "NOAA Fisheries",
+                  "url": "https://www.fisheries.noaa.gov/species/north-atlantic-right-whale"
                 }
               ]
             },
@@ -5301,7 +5976,7 @@
           "promptKey": "b1-named-pandemics",
           "category": "History",
           "prompt": "Name a disease outbreak known by a common historical name.",
-          "scope": "Epidemics or pandemics with a widely used historical name (e.g. 'Spanish flu').",
+          "scope": "Give the historical name of a particular epidemic or pandemic. A disease name on its own is too broad.",
           "answers": [
             {
               "entityKey": "black-death",
@@ -5758,7 +6433,7 @@
           "promptKey": "b1-named-constants",
           "category": "Science",
           "prompt": "Name a physical constant commonly referred to by name.",
-          "scope": "Named constants of physics (e.g. the speed of light). Mathematical-only constants (pi) excluded.",
+          "scope": "Give the common name of a physical constant. Purely mathematical constants are out of scope.",
           "answers": [
             {
               "entityKey": "speed-of-light",
@@ -6016,6 +6691,139 @@
                   "title": "Landlocked country",
                   "publisher": "Wikipedia",
                   "url": "https://en.wikipedia.org/wiki/Landlocked_country"
+                }
+              ]
+            },
+            {
+              "entityKey": "uganda",
+              "canonical": "Uganda",
+              "tier": "uncommon",
+              "explanation": "Uganda borders Lake Victoria but has no seacoast.",
+              "sources": [
+                {
+                  "title": "About Landlocked Developing Countries",
+                  "publisher": "United Nations",
+                  "url": "https://www.un.org/en/landlocked/about-landlocked-developing-countries"
+                }
+              ]
+            },
+            {
+              "entityKey": "zimbabwe",
+              "canonical": "Zimbabwe",
+              "tier": "uncommon",
+              "explanation": "The Zambezi marks part of its northern border.",
+              "sources": [
+                {
+                  "title": "About Landlocked Developing Countries",
+                  "publisher": "United Nations",
+                  "url": "https://www.un.org/en/landlocked/about-landlocked-developing-countries"
+                }
+              ]
+            },
+            {
+              "entityKey": "zambia",
+              "canonical": "Zambia",
+              "tier": "uncommon",
+              "explanation": "Zambia shares Victoria Falls with Zimbabwe.",
+              "sources": [
+                {
+                  "title": "About Landlocked Developing Countries",
+                  "publisher": "United Nations",
+                  "url": "https://www.un.org/en/landlocked/about-landlocked-developing-countries"
+                }
+              ]
+            },
+            {
+              "entityKey": "botswana",
+              "canonical": "Botswana",
+              "tier": "rare",
+              "explanation": "The Okavango River ends inland in the delta.",
+              "sources": [
+                {
+                  "title": "About Landlocked Developing Countries",
+                  "publisher": "United Nations",
+                  "url": "https://www.un.org/en/landlocked/about-landlocked-developing-countries"
+                }
+              ]
+            },
+            {
+              "entityKey": "rwanda",
+              "canonical": "Rwanda",
+              "tier": "rare",
+              "explanation": "Lake Kivu lies across its border with the Democratic Republic of the Congo.",
+              "sources": [
+                {
+                  "title": "About Landlocked Developing Countries",
+                  "publisher": "United Nations",
+                  "url": "https://www.un.org/en/landlocked/about-landlocked-developing-countries"
+                }
+              ]
+            },
+            {
+              "entityKey": "south-sudan",
+              "canonical": "South Sudan",
+              "tier": "rare",
+              "explanation": "The White Nile crosses the country.",
+              "sources": [
+                {
+                  "title": "About Landlocked Developing Countries",
+                  "publisher": "United Nations",
+                  "url": "https://www.un.org/en/landlocked/about-landlocked-developing-countries"
+                }
+              ]
+            },
+            {
+              "entityKey": "burkina-faso",
+              "canonical": "Burkina Faso",
+              "tier": "deep_cut",
+              "explanation": "The country's capital is Ouagadougou.",
+              "sources": [
+                {
+                  "title": "About Landlocked Developing Countries",
+                  "publisher": "United Nations",
+                  "url": "https://www.un.org/en/landlocked/about-landlocked-developing-countries"
+                }
+              ]
+            },
+            {
+              "entityKey": "burundi",
+              "canonical": "Burundi",
+              "tier": "deep_cut",
+              "explanation": "Burundi borders Lake Tanganyika but has no access to the sea.",
+              "sources": [
+                {
+                  "title": "About Landlocked Developing Countries",
+                  "publisher": "United Nations",
+                  "url": "https://www.un.org/en/landlocked/about-landlocked-developing-countries"
+                }
+              ]
+            },
+            {
+              "entityKey": "malawi",
+              "canonical": "Malawi",
+              "tier": "deep_cut",
+              "explanation": "It has a long shore on Lake Malawi.",
+              "sources": [
+                {
+                  "title": "About Landlocked Developing Countries",
+                  "publisher": "United Nations",
+                  "url": "https://www.un.org/en/landlocked/about-landlocked-developing-countries"
+                }
+              ]
+            },
+            {
+              "entityKey": "central-african-republic",
+              "canonical": "Central African Republic",
+              "tier": "top_find",
+              "aliases": [
+                "CAR"
+              ],
+              "explanation": "Its southern border follows the Ubangi and Mbomou rivers in places.",
+              "sources": [
+                {
+                  "title": "About Landlocked Developing Countries",
+                  "publisher": "United Nations",
+                  "url": "https://www.un.org/en/landlocked/about-landlocked-developing-countries"
                 }
               ]
             }
@@ -6291,11 +7099,12 @@
           "promptKey": "b1-collective-nouns",
           "category": "Language",
           "prompt": "Name a collective noun used for a group of a particular animal.",
-          "scope": "Terms of venery and modern collective nouns specific to one animal (e.g. 'a pride of lions').",
+          "scope": "Give the collective noun itself or the full phrase with its animal. General words such as group are too broad.",
           "answers": [
             {
               "entityKey": "pride-collective",
               "canonical": "Pride",
+              "aliases": ["Pride of lions"],
               "tier": "common",
               "explanation": "A pride of lions.",
               "sources": [
@@ -6309,6 +7118,7 @@
             {
               "entityKey": "murder-collective",
               "canonical": "Murder",
+              "aliases": ["Murder of crows"],
               "tier": "uncommon",
               "explanation": "A murder of crows.",
               "sources": [
@@ -6322,6 +7132,7 @@
             {
               "entityKey": "gaggle-collective",
               "canonical": "Gaggle",
+              "aliases": ["Gaggle of geese"],
               "tier": "uncommon",
               "explanation": "A gaggle of geese.",
               "sources": [
@@ -6335,6 +7146,7 @@
             {
               "entityKey": "conspiracy-collective",
               "canonical": "Conspiracy",
+              "aliases": ["Conspiracy of lemurs"],
               "tier": "deep_cut",
               "explanation": "A conspiracy of lemurs.",
               "sources": [
@@ -6348,6 +7160,7 @@
             {
               "entityKey": "crash-collective",
               "canonical": "Crash",
+              "aliases": ["Crash of rhinoceroses"],
               "tier": "deep_cut",
               "explanation": "A crash of rhinoceroses.",
               "sources": [
@@ -6361,6 +7174,7 @@
             {
               "entityKey": "parliament-collective",
               "canonical": "Parliament",
+              "aliases": ["Parliament of owls"],
               "tier": "top_find",
               "explanation": "A parliament of owls — and they do look like it.",
               "sources": [
@@ -6655,7 +7469,7 @@
           "promptKey": "b1-ucl-multi-winners",
           "category": "Sport",
           "prompt": "Name a team that has won the European Cup / UEFA Champions League at least twice.",
-          "scope": "Clubs with two or more titles in the European Cup or UEFA Champions League, men's football.",
+          "scope": "Count clubs with at least two men's titles from the first European Cup through the 2025–26 UEFA Champions League season.",
           "answers": [
             {
               "entityKey": "real-madrid",
@@ -6754,6 +7568,125 @@
                   "title": "List of UEFA club competition winners",
                   "publisher": "Wikipedia",
                   "url": "https://en.wikipedia.org/wiki/List_of_UEFA_club_competition_winners"
+                }
+              ]
+            },
+            {
+              "entityKey": "manchester-united",
+              "canonical": "Manchester United",
+              "tier": "common",
+              "aliases": [
+                "Man United",
+                "Man Utd",
+                "MUFC"
+              ],
+              "explanation": "The club won in 1968, 1999 and 2008.",
+              "sources": [
+                {
+                  "title": "European Cup all-time honours board",
+                  "publisher": "UEFA",
+                  "url": "https://www.uefa.com/uefachampionsleague/news/0275-1541637ad1db-88aeeefefefd-1000--european-cup-all-time-honours-board-real-madrid-make-it-14/"
+                }
+              ]
+            },
+            {
+              "entityKey": "chelsea",
+              "canonical": "Chelsea",
+              "tier": "uncommon",
+              "aliases": [
+                "Chelsea FC"
+              ],
+              "explanation": "Chelsea won the final in 2012 and 2021.",
+              "sources": [
+                {
+                  "title": "European Cup all-time honours board",
+                  "publisher": "UEFA",
+                  "url": "https://www.uefa.com/uefachampionsleague/news/0275-1541637ad1db-88aeeefefefd-1000--european-cup-all-time-honours-board-real-madrid-make-it-14/"
+                }
+              ]
+            },
+            {
+              "entityKey": "inter-milan",
+              "canonical": "Inter Milan",
+              "tier": "uncommon",
+              "aliases": [
+                "Inter",
+                "Internazionale",
+                "FC Internazionale Milano"
+              ],
+              "explanation": "Inter won in 1964, 1965 and 2010.",
+              "sources": [
+                {
+                  "title": "European Cup all-time honours board",
+                  "publisher": "UEFA",
+                  "url": "https://www.uefa.com/uefachampionsleague/news/0275-1541637ad1db-88aeeefefefd-1000--european-cup-all-time-honours-board-real-madrid-make-it-14/"
+                }
+              ]
+            },
+            {
+              "entityKey": "ajax",
+              "canonical": "Ajax",
+              "tier": "rare",
+              "aliases": [
+                "AFC Ajax",
+                "Ajax Amsterdam"
+              ],
+              "explanation": "Ajax won three titles in a row from 1971 to 1973 and one more in 1995.",
+              "sources": [
+                {
+                  "title": "European Cup all-time honours board",
+                  "publisher": "UEFA",
+                  "url": "https://www.uefa.com/uefachampionsleague/news/0275-1541637ad1db-88aeeefefefd-1000--european-cup-all-time-honours-board-real-madrid-make-it-14/"
+                }
+              ]
+            },
+            {
+              "entityKey": "porto",
+              "canonical": "Porto",
+              "tier": "deep_cut",
+              "aliases": [
+                "FC Porto",
+                "F.C. Porto"
+              ],
+              "explanation": "Porto lifted the trophy in 1987 and 2004.",
+              "sources": [
+                {
+                  "title": "European Cup all-time honours board",
+                  "publisher": "UEFA",
+                  "url": "https://www.uefa.com/uefachampionsleague/news/0275-1541637ad1db-88aeeefefefd-1000--european-cup-all-time-honours-board-real-madrid-make-it-14/"
+                }
+              ]
+            },
+            {
+              "entityKey": "benfica",
+              "canonical": "Benfica",
+              "tier": "deep_cut",
+              "aliases": [
+                "SL Benfica"
+              ],
+              "explanation": "Benfica won back to back in 1961 and 1962.",
+              "sources": [
+                {
+                  "title": "European Cup all-time honours board",
+                  "publisher": "UEFA",
+                  "url": "https://www.uefa.com/uefachampionsleague/news/0275-1541637ad1db-88aeeefefefd-1000--european-cup-all-time-honours-board-real-madrid-make-it-14/"
+                }
+              ]
+            },
+            {
+              "entityKey": "psg",
+              "canonical": "Paris Saint-Germain",
+              "tier": "rare",
+              "aliases": [
+                "PSG",
+                "Paris Saint Germain"
+              ],
+              "explanation": "Paris won its first title in 2025 and defended it in 2026.",
+              "sources": [
+                {
+                  "title": "European Cup all-time honours board",
+                  "publisher": "UEFA",
+                  "url": "https://www.uefa.com/uefachampionsleague/news/0275-1541637ad1db-88aeeefefefd-1000--european-cup-all-time-honours-board-real-madrid-make-it-14/"
                 }
               ]
             }
@@ -6855,37 +7788,64 @@
           ]
         },
         {
-          "promptKey": "b1-metal-woodwinds",
+          "promptKey": "b1-orchestral-woodwinds",
           "category": "Music",
-          "prompt": "Name an instrument classified as a woodwind that is usually made of metal.",
-          "scope": "Orchestral/band instruments of the woodwind family (sound made by splitting air or reeds) commonly built from metal.",
+          "prompt": "Name a woodwind in a traditional symphony orchestra's core section.",
+          "scope": "Use the four principal woodwinds and the four common doubles in the London Philharmonic Orchestra's guide.",
           "answers": [
             {
-              "entityKey": "saxophone",
-              "canonical": "Saxophone",
+              "entityKey": "flute",
+              "canonical": "Flute",
               "tier": "common",
               "aliases": [
-                "sax"
+                "Concert flute",
+                "Western concert flute"
               ],
-              "explanation": "Brass body, reed sound — always a woodwind.",
+              "explanation": "Players blow across the edge of the opening in the headjoint.",
               "sources": [
                 {
-                  "title": "Woodwind instrument",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Woodwind_instrument"
+                  "title": "The orchestra teacher pack",
+                  "publisher": "London Philharmonic Orchestra",
+                  "url": "https://lpo.org.uk/wp-content/uploads/2026/01/LPO-KS1-BrightSparks-Stan-and-Mabel-and-the-Race-for-Space-Teachers-Pack.pdf"
                 }
               ]
             },
             {
-              "entityKey": "flute",
-              "canonical": "Flute",
-              "tier": "uncommon",
-              "explanation": "Silver tube, air-splitting sound.",
+              "entityKey": "clarinet",
+              "canonical": "Clarinet",
+              "tier": "common",
+              "explanation": "The clarinet makes sound with a single reed.",
               "sources": [
                 {
-                  "title": "Woodwind instrument",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Woodwind_instrument"
+                  "title": "The orchestra teacher pack",
+                  "publisher": "London Philharmonic Orchestra",
+                  "url": "https://lpo.org.uk/wp-content/uploads/2026/01/LPO-KS1-BrightSparks-Stan-and-Mabel-and-the-Race-for-Space-Teachers-Pack.pdf"
+                }
+              ]
+            },
+            {
+              "entityKey": "oboe",
+              "canonical": "Oboe",
+              "tier": "uncommon",
+              "explanation": "A thin double reed produces its distinctive sound.",
+              "sources": [
+                {
+                  "title": "The orchestra teacher pack",
+                  "publisher": "London Philharmonic Orchestra",
+                  "url": "https://lpo.org.uk/wp-content/uploads/2026/01/LPO-KS1-BrightSparks-Stan-and-Mabel-and-the-Race-for-Space-Teachers-Pack.pdf"
+                }
+              ]
+            },
+            {
+              "entityKey": "bassoon",
+              "canonical": "Bassoon",
+              "tier": "uncommon",
+              "explanation": "Its long bore folds back on itself inside the instrument.",
+              "sources": [
+                {
+                  "title": "The orchestra teacher pack",
+                  "publisher": "London Philharmonic Orchestra",
+                  "url": "https://lpo.org.uk/wp-content/uploads/2026/01/LPO-KS1-BrightSparks-Stan-and-Mabel-and-the-Race-for-Space-Teachers-Pack.pdf"
                 }
               ]
             },
@@ -6893,41 +7853,58 @@
               "entityKey": "piccolo",
               "canonical": "Piccolo",
               "tier": "rare",
-              "explanation": "The flute's little metal sibling.",
+              "explanation": "The piccolo sounds an octave above the concert flute.",
               "sources": [
                 {
-                  "title": "Woodwind instrument",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Woodwind_instrument"
+                  "title": "The orchestra teacher pack",
+                  "publisher": "London Philharmonic Orchestra",
+                  "url": "https://lpo.org.uk/wp-content/uploads/2026/01/LPO-KS1-BrightSparks-Stan-and-Mabel-and-the-Race-for-Space-Teachers-Pack.pdf"
                 }
               ]
             },
             {
-              "entityKey": "sarrusophone",
-              "canonical": "Sarrusophone",
+              "entityKey": "bass-clarinet",
+              "canonical": "Bass clarinet",
+              "tier": "rare",
+              "explanation": "The usual orchestral bass clarinet sounds an octave below the corresponding B-flat clarinet.",
+              "sources": [
+                {
+                  "title": "The orchestra teacher pack",
+                  "publisher": "London Philharmonic Orchestra",
+                  "url": "https://lpo.org.uk/wp-content/uploads/2026/01/LPO-KS1-BrightSparks-Stan-and-Mabel-and-the-Race-for-Space-Teachers-Pack.pdf"
+                }
+              ]
+            },
+            {
+              "entityKey": "cor-anglais",
+              "canonical": "Cor anglais",
               "tier": "deep_cut",
-              "explanation": "The double-reed metal instrument bands forgot.",
+              "aliases": [
+                "English horn"
+              ],
+              "explanation": "An alto member of the oboe family.",
               "sources": [
                 {
-                  "title": "Woodwind instrument",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Woodwind_instrument"
+                  "title": "The orchestra teacher pack",
+                  "publisher": "London Philharmonic Orchestra",
+                  "url": "https://lpo.org.uk/wp-content/uploads/2026/01/LPO-KS1-BrightSparks-Stan-and-Mabel-and-the-Race-for-Space-Teachers-Pack.pdf"
                 }
               ]
             },
             {
-              "entityKey": "subcontrabass-flute",
-              "canonical": "Subcontrabass flute",
+              "entityKey": "contrabassoon",
+              "canonical": "Contrabassoon",
               "tier": "top_find",
               "aliases": [
-                "double contrabass flute"
+                "Double bassoon",
+                "Contra bassoon"
               ],
-              "explanation": "The pipe-organ-sized metal flute.",
+              "explanation": "It sounds an octave below the bassoon.",
               "sources": [
                 {
-                  "title": "Flute",
-                  "publisher": "Wikipedia",
-                  "url": "https://en.wikipedia.org/wiki/Flute"
+                  "title": "The orchestra teacher pack",
+                  "publisher": "London Philharmonic Orchestra",
+                  "url": "https://lpo.org.uk/wp-content/uploads/2026/01/LPO-KS1-BrightSparks-Stan-and-Mabel-and-the-Race-for-Space-Teachers-Pack.pdf"
                 }
               ]
             }

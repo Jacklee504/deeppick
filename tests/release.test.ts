@@ -4,7 +4,7 @@
  * the integration database.
  */
 import { describe, expect, it, afterEach, beforeAll } from "vitest";
-import { checkRelease } from "../scripts/release";
+import { checkRelease, verifyReleaseStatus } from "../scripts/release";
 import type { ContentFile } from "../scripts/release";
 import { runMigrations } from "../src/server/db/migrate";
 
@@ -38,6 +38,13 @@ describe("release command gates (answers doc commitment 2 / E38)", () => {
     if (!r.ok) expect(r.refusal).toMatch(/demo\/fixture/);
   });
 
+  it("refuses a missing, invalid or future approval date", () => {
+    for (const approvedAt of [undefined, "2026-02-30", "2026-11-17"]) {
+      const r = checkRelease(file({ _meta: { name: "editorial batch", approvedBy: "Editor", approvedAt } }), today);
+      expect(r).toMatchObject({ ok: false, refusal: expect.stringContaining("actual review date") });
+    }
+  });
+
   it("refuses TODAY", () => {
     const r = checkRelease(file({ puzzles: [{ utcDate: "TODAY", prompts: [] }] }), today);
     expect(r.ok).toBe(false);
@@ -65,6 +72,17 @@ describe("release command gates (answers doc commitment 2 / E38)", () => {
     );
     expect(dupe.ok).toBe(false);
     if (!dupe.ok) expect(dupe.refusal).toMatch(/Duplicate/);
+  });
+});
+
+describe("live release verification", () => {
+  it("rejects HTTP errors and missing or stale Daily Dig responses", async () => {
+    const date = "2026-11-22";
+    await expect(verifyReleaseStatus(Response.json({ ok: true }, { status: 503 }))).rejects.toThrow("HTTP 503");
+    await expect(verifyReleaseStatus(Response.json({ ok: false }), date)).rejects.toThrow("did not report success");
+    await expect(verifyReleaseStatus(Response.json({ ok: true, puzzle: { date: "2026-11-21" } }), date)).rejects.toThrow(date);
+    await expect(verifyReleaseStatus(Response.json({ ok: true, puzzle: null }), date)).rejects.toThrow(date);
+    await expect(verifyReleaseStatus(Response.json({ ok: true, puzzle: { date }, archive: [] }), date)).resolves.toBe(`today=${date}, archive entries=0`);
   });
 });
 

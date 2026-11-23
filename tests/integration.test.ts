@@ -10,9 +10,9 @@ import os from "node:os";
 import path from "node:path";
 import { getPool, stopDb } from "@/server/db/client";
 import { runMigrations } from "@/server/db/migrate";
-import { importFile, type ContentFile } from "../scripts/import";
-import { publishStagedPuzzles } from "../scripts/release";
-import { setClock, resetClock } from "@/domain/clock";
+import { importFile, storePuzzles, type ContentFile } from "../scripts/import";
+import { publishStagedPuzzles, renewDailyDigs } from "../scripts/release";
+import { addDays, setClock, resetClock } from "@/domain/clock";
 import { ensureGuest } from "@/server/services/guests";import {
   startOrResume,
   resolveRound,
@@ -23,7 +23,7 @@ import { ensureGuest } from "@/server/services/guests";import {
 } from "@/server/services/attempts";
 import { getShare, createShare, revokeShare } from "@/server/services/share";
 import { listCollection } from "@/server/services/collection";
-import { listArchiveIndex } from "@/server/services/puzzles";
+import { getPublishedPuzzle, listArchiveIndex } from "@/server/services/puzzles";
 import { withClient } from "@/server/db/client";
 import { signPayload } from "@/server/crypto";
 import type { AttemptStateDTO } from "@/server/services/attempts";
@@ -611,5 +611,64 @@ describe("production daily release", () => {
     const published = await read();
     expect(published.map((row) => [row.status, row.fixture])).toEqual(dates.map(() => ["published", false]));
     expect(published[1]!.display_number).toBe(published[0]!.display_number! + 1);
+  });
+});
+
+describe("Daily Dig renewal", () => {
+  const firstDay = "2091-12-31";
+  const dates = Array.from({ length: 14 }, (_, i) => addDays(firstDay, i));
+  const source = JSON.parse(fs.readFileSync(path.resolve("content/rarity/demo-live.json"), "utf8")) as ContentFile;
+  const batch: ContentFile = {
+    _meta: { name: "Editorial renewal sample", approvedBy: "Release reviewer", approvedAt: "2091-12-30" },
+    puzzles: [addDays(firstDay, -1), ...dates].reverse()
+      .map((utcDate) => ({ ...source.puzzles[0]!, utcDate })),
+  };
+
+  it("requires approval and checks staged revisions before changing any date", async () => {
+    const date = "2092-12-30";
+    const puzzle = { ...source.puzzles[0]!, utcDate: addDays(date, 1) };
+    const reviewBatch = { ...batch, puzzles: [{ ...puzzle, utcDate: date }, puzzle] };
+    const revised = { ...puzzle, prompts: puzzle.prompts.map((prompt) => ({ ...prompt, scope: "Edited." })) };
+    await expect(renewDailyDigs({ ...reviewBatch, _meta: { name: "Editorial draft" } }, date, true))
+      .rejects.toThrow(/records no approval/);
+    await storePuzzles(pool, [revised], false, date);
+    await expect(renewDailyDigs(reviewBatch, date, true)).rejects.toThrow(/differs from the reviewed file/);
+    expect(await getPublishedPuzzle("rarity", date)).toBeNull();
+  });
+
+  it("reports calendar gaps including staged-only rows, then queues once and rolls over at midnight", async () => {
+    const gaps = [dates[0]!, dates[7]!, dates[13]!];
+    await storePuzzles(pool, [{ ...source.puzzles[0]!, utcDate: gaps[2]! }], false, firstDay);
+    const partial = { ...batch, puzzles: batch.puzzles.filter((puzzle) => !gaps.includes(puzzle.utcDate)) };
+    const preview = await renewDailyDigs(partial, firstDay, false);
+    expect(preview.gaps).toEqual(gaps);
+    expect(preview.pending).toHaveLength(11);
+    expect(await getPublishedPuzzle("rarity", dates[1]!)).toBeNull();
+
+    const results = await Promise.all([
+      renewDailyDigs(batch, firstDay, true),
+      renewDailyDigs(batch, firstDay, true),
+    ]);
+    expect(results.flatMap((result) => result.published)).toHaveLength(14);
+    expect(results.map((result) => result.gaps)).toEqual([[], []]);
+    expect(await getPublishedPuzzle("rarity", addDays(firstDay, -1))).toBeNull();
+    expect((await renewDailyDigs(batch, dates[1]!, false)).gaps).toEqual([addDays(firstDay, 14)]);
+
+    try {
+      setClock(() => new Date(`${firstDay}T23:59:59.999Z`));
+      const previous = await getPublishedPuzzle("rarity");
+      expect(previous?.utcDate).toBe(firstDay);
+      const id = await guest();
+      expect(await startOrResume(id, "rarity", { mode: "archive", date: dates[1]! }))
+        .toMatchObject({ ok: false, code: "not-archive" });
+      setClock(() => new Date(`${dates[1]}T00:00:00.000Z`));
+      const current = await getPublishedPuzzle("rarity");
+      expect(current?.utcDate).toBe(dates[1]);
+      expect(current?.displayNumber).toBe(previous!.displayNumber! + 1);
+      expect(await startOrResume(id, "rarity", { mode: "daily" }))
+        .toMatchObject({ ok: true, puzzle: { date: dates[1] } });
+    } finally {
+      resetClock();
+    }
   });
 });

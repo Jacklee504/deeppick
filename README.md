@@ -67,17 +67,10 @@ runs both, archive first, so display numbers sequence 1, 2, 3. Once real dates
 pass, re-import to refresh TODAY; old demo dates remain as archive.
 Demo files publish only outside `DK_DEPLOYMENT=production`.
 
-**Draft content** (`content/rarity/batch1-drafts.json`, answers doc A3):
-14 dated puzzles for 2026-11-17 → 2026-11-30, each with five prompts, eligible
-answer banks with source notes and two themed days (2026-11-19 "Night sky",
-2026-11-26 "Under the sea"). It is **not approved** — Jack (or a delegated
-editor) reviews it, adds `_meta: { approvedBy, approvedAt }`, then:
-
-```bash
-npm run import -- content/rarity/batch1-drafts.json   # stage (no numbers reserved)
-npm run release -- content/rarity/batch1-drafts.json  # dry run
-npm run release -- content/rarity/batch1-drafts.json --publish
-```
+The 14-puzzle draft file at `content/rarity/batch1-drafts.json` is available
+for local editorial rehearsals. Use a fresh private batch outside the
+public repo for ranked release. [The deployment guide](docs/DEPLOY.md)
+covers date coverage checks, approval and publication.
 
 The release command refuses demo files, missing approval, `TODAY` and past
 dates, allocates each daily number once in a transaction backed by a unique

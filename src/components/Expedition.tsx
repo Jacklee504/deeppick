@@ -9,10 +9,10 @@ import { useExpeditionAudio } from "@/components/useExpeditionAudio";
 import { TIER_LABELS } from "@/domain/scoring";
 import { normalize } from "@/domain/text";
 import {
-  beginExpedition, buildExpedition, EXPEDITION_BEST_KEY, EXPEDITION_DEPTHS, EXPEDITION_ROOMS,
-  expeditionDepth, expeditionHaul, expeditionValue, FULL_TORCH, playExpedition,
-  readWeeklyExpeditionBests, recordWeeklyExpeditionBest, RISK_BONUS, WEEKLY_EXPEDITION_BESTS_KEY,
-  type ExpeditionAction, type ExpeditionRun, type RoomId,
+  beginExpedition, buildExpedition, DAILY_EXPEDITION_BESTS_KEY, EXPEDITION_BEST_KEY, EXPEDITION_DEPTHS, EXPEDITION_MAX_SCORE, EXPEDITION_ROOMS,
+  completedExpeditionContract, dailyExpeditionDate, expeditionContract, expeditionDepth, expeditionHaul, expeditionValue, FULL_TORCH, playExpedition,
+  readExpeditionBests, recordExpeditionBest, RISK_BONUS, weeklyExpeditionDate, WEEKLY_EXPEDITION_BESTS_KEY,
+  type ExpeditionAction, type ExpeditionDeck, type ExpeditionRun, type RoomId,
 } from "@/lib/expedition";
 import styles from "./Expedition.module.css";
 
@@ -22,18 +22,47 @@ const outcomes = { packed: "Packed", deeper: "Risk paid off", lost: "Risk lost",
 function readBest() {
   try {
     const value = Number(window.localStorage.getItem(EXPEDITION_BEST_KEY));
-    return Number.isSafeInteger(value) && value >= 0 ? value : 0;
+    return Number.isSafeInteger(value) && value >= 0 && value <= EXPEDITION_MAX_SCORE ? value : 0;
   } catch {
     return 0;
   }
 }
 
-function readWeeklyBests() {
+function readMapBests(key: string) {
   try {
-    return readWeeklyExpeditionBests(window.localStorage.getItem(WEEKLY_EXPEDITION_BESTS_KEY));
+    const dateForSeed = key === WEEKLY_EXPEDITION_BESTS_KEY ? weeklyExpeditionDate : dailyExpeditionDate;
+    return readExpeditionBests(window.localStorage.getItem(key), dateForSeed);
   } catch {
     return {};
   }
+}
+
+function CaveSurvey({ deck, run }: { deck: ExpeditionDeck; run: ExpeditionRun }) {
+  return (
+    <details className={styles.survey}>
+      <summary>Cave survey</summary>
+      <p>Replay this seed to explore the passages you missed.</p>
+      <ol>
+        {EXPEDITION_DEPTHS.map((rooms, depth) => (
+          <li key={rooms[0]}>
+            <span className={styles.surveyDepth}>Depth {depth + 1}</span>
+            <ul>
+              {rooms.map((id) => {
+                const step = run.trail.find((entry) => entry.room === id);
+                return (
+                  <li key={id} data-visited={Boolean(step)} style={{ "--passage-light": EXPEDITION_ROOMS[id].color } as CSSProperties}>
+                    <strong>{EXPEDITION_ROOMS[id].title}</strong>
+                    <span>{step ? `${outcomes[step.outcome]} · ${step.points} pts` : `Unexplored · ${deck[id].category}`}</span>
+                    {!step && <small>{EXPEDITION_ROOMS[id].rule}</small>}
+                  </li>
+                );
+              })}
+            </ul>
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
 }
 
 function ExpeditionHud({ run }: { run: ExpeditionRun }) {
@@ -72,13 +101,14 @@ export default function Expedition({ initialSeed, initialTarget, weekOf, dayOf }
   const [run, setRun] = useState(() => beginExpedition(initialSeed));
   const [best, setBest] = useState(0);
   const [newBest, setNewBest] = useState(false);
-  const [weeklyBest, setWeeklyBest] = useState<{ haul: number | null; improved: boolean }>({ haul: null, improved: false });
+  const [mapBest, setMapBest] = useState<{ haul: number | null; improved: boolean }>({ haul: null, improved: false });
   const [guess, setGuess] = useState("");
   const [showRejected, setShowRejected] = useState(false);
   const { muted, toggleMute, play } = useExpeditionAudio();
   const heading = useRef<HTMLHeadingElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const deck = useMemo(() => buildExpedition(run.seed), [run.seed]);
+  const contract = useMemo(() => expeditionContract(run.seed), [run.seed]);
   const room = EXPEDITION_ROOMS[run.room];
   const depth = expeditionDepth(run.room);
   const prompt = deck[run.room];
@@ -89,11 +119,13 @@ export default function Expedition({ initialSeed, initialTarget, weekOf, dayOf }
   const target = run.seed === initialSeed ? initialTarget : undefined;
   const activeWeek = run.seed === initialSeed ? weekOf : undefined;
   const activeDay = run.seed === initialSeed ? dayOf : undefined;
+  const initialBestKey = weekOf ? WEEKLY_EXPEDITION_BESTS_KEY : dayOf ? DAILY_EXPEDITION_BESTS_KEY : undefined;
+  const mapBestKey = run.seed === initialSeed ? initialBestKey : undefined;
 
   useEffect(() => { setBest(readBest()); }, []);
   useEffect(() => {
-    if (weekOf) setWeeklyBest({ haul: readWeeklyBests()[initialSeed] ?? null, improved: false });
-  }, [initialSeed, weekOf]);
+    if (initialBestKey) setMapBest({ haul: readMapBests(initialBestKey)[initialSeed] ?? null, improved: false });
+  }, [initialSeed, initialBestKey]);
   useEffect(() => {
     if ((phase.kind === "answer" || phase.kind === "risk") && !window.matchMedia("(pointer: coarse)").matches) {
       field.current?.focus({ preventScroll: true });
@@ -123,13 +155,13 @@ export default function Expedition({ initialSeed, initialTarget, weekOf, dayOf }
         if (score > previous) {
           try { window.localStorage.setItem(EXPEDITION_BEST_KEY, String(score)); } catch { /* Session best still works. */ }
         }
-        if (activeWeek) {
-          const records = readWeeklyBests();
-          const previousHaul = Math.max(weeklyBest.haul ?? -1, records[run.seed] ?? -1);
+        if (mapBestKey) {
+          const records = readMapBests(mapBestKey);
+          const previousHaul = Math.max(mapBest.haul ?? -1, records[run.seed] ?? -1);
           const haul = Math.max(score, previousHaul);
-          setWeeklyBest({ haul, improved: score > previousHaul });
-          const updated = recordWeeklyExpeditionBest(records, run.seed, haul);
-          try { window.localStorage.setItem(WEEKLY_EXPEDITION_BESTS_KEY, JSON.stringify(updated)); } catch { /* Session best still works. */ }
+          setMapBest({ haul, improved: score > previousHaul });
+          const updated = recordExpeditionBest(records, run.seed, haul);
+          try { window.localStorage.setItem(mapBestKey, JSON.stringify(updated)); } catch { /* Session best still works. */ }
         }
       }
     } else if (next.torch < run.torch) {
@@ -145,9 +177,9 @@ export default function Expedition({ initialSeed, initialTarget, weekOf, dayOf }
   function restart(seed: string) {
     setRun(beginExpedition(seed));
     setNewBest(false);
-    if (activeWeek && seed === run.seed) {
-      const haul = Math.max(weeklyBest.haul ?? -1, readWeeklyBests()[seed] ?? -1);
-      setWeeklyBest({ haul: haul < 0 ? null : haul, improved: false });
+    if (mapBestKey && seed === run.seed) {
+      const haul = Math.max(mapBest.haul ?? -1, readMapBests(mapBestKey)[seed] ?? -1);
+      setMapBest({ haul: haul < 0 ? null : haul, improved: false });
     }
     setGuess("");
     setShowRejected(false);
@@ -158,10 +190,15 @@ export default function Expedition({ initialSeed, initialTarget, weekOf, dayOf }
   const risk = phase.kind === "risk" ? phase.held : null;
   const held = phase.kind === "choice" ? phase.held : null;
   const status = phase.kind === "finish" ? phase.end : null;
-  const alternatePassage = status
-    ? EXPEDITION_DEPTHS.find((rooms) => rooms.length === 2 && rooms.some((id) => run.trail.some((step) => step.room === id)))
-      ?.find((id) => !run.trail.some((step) => step.room === id))
-    : undefined;
+  const contractComplete = completedExpeditionContract(run, contract);
+  const commendations: string[] = [];
+  if (status && status !== "dark") {
+    if (status === "escaped") commendations.push("Vault cleared");
+    if (contractComplete) commendations.push("Survey contract complete");
+    if (run.trail.every(({ torchesSpent }) => torchesSpent === 0)) commendations.push("No torches spent");
+    if (run.trail.some(({ outcome }) => outcome === "deeper")) commendations.push("Risk paid off");
+  }
+  const contractStatus = status ? contractComplete ? "Contract complete" : "Contract unfinished" : "Survey contract";
 
   return (
     <div className={styles.shell} style={{ "--room-light": room.color } as CSSProperties}>
@@ -172,12 +209,17 @@ export default function Expedition({ initialSeed, initialTarget, weekOf, dayOf }
       <ExpeditionHud run={run} />
       {activeWeek && <p className={styles.target}>Map for the week of <time dateTime={activeWeek}>{activeWeek}</time> (UTC)</p>}
       {activeDay && <p className={styles.target}><time dateTime={activeDay}>{activeDay}</time> · Unranked · New map at 00:00 UTC</p>}
-      {target && phase.kind !== "finish" && <p className={styles.target}>{activeWeek || activeDay ? "Bank" : "Shared expedition · Target"} <strong>{target} pts</strong>{activeWeek || activeDay ? " to meet the challenge" : ""}</p>}
-      {activeWeek && phase.kind !== "finish" && weeklyBest.haul !== null && (
-        <p className={styles.hint}>Your best on this map · <strong>{weeklyBest.haul} pts</strong></p>
+      {target !== undefined && phase.kind !== "finish" && <p className={styles.target}>{activeWeek || activeDay ? "Bank" : "Shared expedition · Target"} <strong>{target} pts</strong>{activeWeek || activeDay ? " to meet the challenge" : ""}</p>}
+      {mapBestKey && phase.kind !== "finish" && mapBest.haul !== null && (
+        <p className={styles.hint}>Your best on this map · <strong>{mapBest.haul} pts</strong></p>
       )}
+      <details className={styles.contract}>
+        <summary>{contractStatus}</summary>
+        <p>Bring home a find from both contract rooms by escaping through the Vault.</p>
+        <ul>{contract.map((id) => <li key={id}><strong>{EXPEDITION_ROOMS[id].title}</strong><span>{run.trail.some((step) => step.room === id && step.points > 0) ? "Find packed" : "Find needed"}</span></li>)}</ul>
+      </details>
       <div className={styles.sceneFrame} data-dim={run.torch <= 2}>
-        <ExpeditionScene className={styles.scene} room={run.room} torch={run.torch} />
+        <ExpeditionScene className={styles.scene} room={run.room} torch={run.torch} animated={!status} />
         <p className={styles.place}><span>Depth {depth + 1}/{EXPEDITION_DEPTHS.length}</span> <strong>{room.title}</strong></p>
       </div>
       <section className={styles.stage} aria-label="Current expedition room">
@@ -187,12 +229,12 @@ export default function Expedition({ initialSeed, initialTarget, weekOf, dayOf }
             <h2 tabIndex={-1} ref={heading}>{status === "dark" ? "The cave went dark" : status === "escaped" ? "You escaped the Vault" : "You took the lift out"}</h2>
             <p className={styles.finishScore}>{status === "dark" ? 0 : total}<small> pts brought home</small></p>
             <p className="muted">{status === "dark" ? `${total} points left behind at ${room.title}.` : status === "cashed-out" ? "You kept your haul. Next time, see what’s beyond camp." : `Six rooms cleared${run.torch === 1 ? " with one torch left" : ""}.`}</p>
-            {target && <p className={styles.target}>{status !== "dark" && total >= target ? total === target ? "Challenge tied" : "Challenge beaten" : "Challenge target"} · {target} pts</p>}
-            {activeWeek && weeklyBest.haul !== null && (
-              <p className={styles.hint}>{weeklyBest.improved ? "New best on this map" : "Your best on this map"} · <strong>{weeklyBest.haul} pts</strong></p>
+            {target !== undefined && <p className={styles.target}>{status !== "dark" && total >= target ? total === target ? "Challenge tied" : "Challenge beaten" : "Challenge target"} · {target} pts</p>}
+            {mapBestKey && mapBest.haul !== null && (
+              <p className={styles.hint}>{mapBest.improved ? "New best on this map" : "Your best on this map"} · <strong>{mapBest.haul} pts</strong></p>
             )}
-            {!activeWeek && best > 0 && <p className={styles.hint}>{newBest ? "New expedition best" : `Best haul · ${best} pts`}</p>}
-            {alternatePassage && <p className="muted">Replay this map to try {EXPEDITION_ROOMS[alternatePassage].title}. {EXPEDITION_ROOMS[alternatePassage].rule}</p>}
+            {!mapBestKey && best > 0 && <p className={styles.hint}>{newBest ? "New expedition best" : `Best haul · ${best} pts`}</p>}
+            {commendations.length > 0 && <ul className={styles.commendations} aria-label="Expedition achievements">{commendations.map((label) => <li key={label}>{label}</li>)}</ul>}
             <div className="game-actions">
               <button className={`primary ${styles.primary}`} onClick={() => restart(run.seed)}>Replay this map</button>
               <button className="secondary" onClick={() => restart(crypto.randomUUID().replaceAll("-", "").slice(0, 14))}>Explore a new cave</button>
@@ -219,7 +261,7 @@ export default function Expedition({ initialSeed, initialTarget, weekOf, dayOf }
                     <ExpeditionScene className={styles.routeArt} room={id} torch={run.torch} />
                     <span className={styles.routeText}>
                       <strong>{option.title} <span aria-hidden="true">↘</span></strong>
-                      <small>{deck[id].category}</small>
+                      <small>{deck[id].category}{contract.includes(id) ? " · Contract room" : ""}</small>
                       <span>{option.rule}</span>
                       <span className={styles.routeStats}>
                         <b>Pack up to {maxPacked} pts</b>
@@ -301,6 +343,7 @@ export default function Expedition({ initialSeed, initialTarget, weekOf, dayOf }
           <p>Wrong answers and passes burn torches. Pack a correct answer to keep its value, or try one rarer answer for more loot. Escape after the Vault to keep your haul. If every torch goes out, you leave all your loot behind.</p>
         </details>
       )}
+      {status && <CaveSurvey key={run.seed} deck={deck} run={run} />}
       <div className={styles.more}><Link href="/">Deep Pick home</Link><Link href="/rarity/hunt">Relic Hunt</Link></div>
     </div>
   );

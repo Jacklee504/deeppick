@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import { TIER_POINTS, type Tier } from "@/domain/scoring";
 import { addDays } from "@/domain/clock";
 import {
-  beginExpedition, buildExpedition, dailyExpeditionDate, dailyExpeditionSeed, expeditionHaul, expeditionValue, EXPEDITION_MAX_SCORE, FULL_TORCH,
-  playExpedition, readWeeklyExpeditionBests, recordWeeklyExpeditionBest, RISK_BONUS,
+  beginExpedition, buildExpedition, completedExpeditionContract, dailyExpeditionDate, dailyExpeditionSeed, expeditionContract,
+  expeditionHaul, expeditionValue, EXPEDITION_MAX_SCORE, FULL_TORCH,
+  playExpedition, readExpeditionBests, readWeeklyExpeditionBests, recordExpeditionBest, recordWeeklyExpeditionBest, RISK_BONUS,
   weeklyExpeditionDate, weeklyExpeditionSeed, type ExpeditionRun,
 } from "@/lib/expedition";
 import { EXPEDITION_CONTENT_PACKS } from "@/lib/expedition-packs";
@@ -66,6 +67,27 @@ describe("Expedition", () => {
       week120261207: 4.1, week120261214: 0, "not-weekly": 400,
     }))).toEqual({ week120261214: 0 });
     expect(readWeeklyExpeditionBests("broken")).toEqual({});
+  });
+
+  it("keeps an independent personal best on each daily map", () => {
+    const first = "day120261122";
+    const second = "day120261123";
+    const scores = readExpeditionBests(JSON.stringify({ [first]: 360, [second]: 0, week120261116: 110 }), dailyExpeditionDate);
+    expect(recordExpeditionBest(scores, first, 130)).toEqual({ [first]: 360, [second]: 0 });
+    expect(recordExpeditionBest(scores, second, 410)).toEqual({ [first]: 360, [second]: 410 });
+  });
+
+  it("requires the two chosen finds and a Vault escape to complete a survey contract", () => {
+    const contract = expeditionContract(seed);
+    expect(expeditionContract(seed)).toEqual(contract);
+    const fork = advance(beginExpedition(seed));
+    const upper = playExpedition(fork, deck, { type: "enter", room: contract[0] });
+    const campFork = advance(advance(upper));
+    expect(completedExpeditionContract(playExpedition(campFork, deck, { type: "extract" }), contract)).toBe(false);
+    const lower = playExpedition(campFork, deck, { type: "enter", room: contract[1] });
+    const escaped = advance(advance(advance(lower)));
+    expect(completedExpeditionContract(escaped, contract)).toBe(true);
+    expect(completedExpeditionContract({ ...escaped, trail: escaped.trail.filter(({ room }) => room !== contract[0]) }, contract)).toBe(false);
   });
   it("uses one distinct prompt at each stop and replays the same map from a shared seed", () => {
     expect(buildExpedition(seed)).toEqual(deck);

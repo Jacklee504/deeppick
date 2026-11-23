@@ -22,7 +22,7 @@ const palettes: Record<RoomId, Palette> = {
 const ceiling = [42, 32, 25, 27, 18, 13, 14, 10, 5, 8, 7, 12, 8, 16, 22, 25, 36, 48];
 const ground = [72, 80, 91, 94, 89, 91, 91, 95, 93, 96, 93, 85, 87, 89, 84, 82, 75, 68];
 
-function paintScene(ctx: CanvasRenderingContext2D, room: RoomId, torch: number, hero: boolean) {
+function paintScene(ctx: CanvasRenderingContext2D, room: RoomId, torch: number, hero: boolean, frame = 0) {
   const [sky, back, rock, rim, light] = palettes[room];
   const ink = "#0a0e1b";
   const rect = (color: string, x: number, y: number, width: number, height: number) => {
@@ -94,7 +94,7 @@ function paintScene(ctx: CanvasRenderingContext2D, room: RoomId, torch: number, 
   if (watery || room === "bridge") {
     rect(watery ? "#163c53" : "#651f33", 37, 86, 214, 20);
     for (let wave = 0; wave < 19; wave++) {
-      const x = 38 + wave * 47 % 199;
+      const x = 38 + (wave * 47 + (wave % 3 + 1) * frame) % 199;
       const y = 86 + wave * 73 % 19;
       rect(watery ? (wave % 4 === 0 ? light : rim) : (wave % 4 === 0 ? "#ffb45d" : "#b94b41"), x, y, 7 + wave % 6, 1);
     }
@@ -103,6 +103,10 @@ function paintScene(ctx: CanvasRenderingContext2D, room: RoomId, torch: number, 
   if (room === "grotto" || room === "fault") {
     const stems = room === "fault" ? [[48, 91, 21], [68, 91, 27], [80, 91, 14], [211, 91, 35], [227, 91, 26]] : [[61, 91, 13], [75, 92, 8], [227, 89, 14]];
     stems.forEach(([x, y, height]) => crystal(x!, y!, height!));
+    const x = room === "fault" ? 216 : 65;
+    const y = (room === "fault" ? 53 : 73) - Math.floor(frame / 3) % 3;
+    rect(light, x - 2, y, 5, 1);
+    rect("#f2daff", x, y - 2, 1, 5);
   }
 
   if (room === "camp") {
@@ -113,6 +117,10 @@ function paintScene(ctx: CanvasRenderingContext2D, room: RoomId, torch: number, 
     rect(rim, 212, 38, 4, 54);
     rect(rock, 229, 38, 4, 54);
     for (let rung = 0; rung < 6; rung++) rect(light, 214, 43 + 8 * rung, 17, 2);
+    rect("#743f3b", 154, 88, 16, 4);
+    rect("#ca6540", 158, 79, 8, 9);
+    rect("#ffc272", 160, 75 + frame % 3, 4, 11 - frame % 3);
+    for (let ember = 0; ember < 4; ember++) rect(light, 155 + (ember * 7 + frame) % 16, 76 - (ember * 8 + frame * 2) % 26, 1, 1);
   }
 
   if (room === "bridge") {
@@ -169,13 +177,19 @@ function paintScene(ctx: CanvasRenderingContext2D, room: RoomId, torch: number, 
     rect("#aa784a", 220, 61, 20, 6);
     rect("#e4ae66", 220, 61, 20, 2);
     rect("#8b6450", 228, 71, 3, 14);
+    rect("#26313b", 79, 82, 27, 9);
+    rect("#69797d", 76, 80, 33, 3);
+    rect("#435963", 81, 83, 23, 5);
+    rect("#be9166", 87, 84, 11, 1);
+    rect(ink, 81, 91, 5, 4);
+    rect(ink, 99, 91, 5, 4);
   }
 
   // A small lamplit explorer anchors the scene. A low torch changes the view.
   const explorer = hero ? 196 : room === "camp" || room === "vault" || room === "ruins" ? 112 : 136;
   const feet = room === "bridge" ? 78 : watery ? 85 : 93;
-  ctx.globalAlpha = 0.13 + torch * 0.035;
-  disk("#e9a85d", explorer + 15, feet - 15, 11 + torch * 2);
+  ctx.globalAlpha = torch ? 0.13 + torch * 0.035 : 0;
+  disk("#e9a85d", explorer + 15, feet - 15, 11 + torch * 2 + [0, 1, 0, -1][frame % 4]!);
   ctx.globalAlpha = 1;
   rect(ink, explorer - 4, feet - 15, 11, 13);
   rect("#e7a84c", explorer - 3, feet - 17, 8, 4);
@@ -188,7 +202,7 @@ function paintScene(ctx: CanvasRenderingContext2D, room: RoomId, torch: number, 
   rect("#b58a67", explorer + 3, feet - 8, 7, 2);
   rect("#d3a068", explorer + 10, feet - 15, 2, 9);
   rect(torch ? "#ffb663" : "#5f5260", explorer + 9, feet - 18, 4, 5);
-  if (torch) rect("#ffeab2", explorer + 10, feet - 20, 2, 4);
+  if (torch) rect("#ffeab2", explorer + 10, feet - 20 - frame % 2, 2, 4 + frame % 2);
   if (torch < 3) {
     ctx.globalAlpha = torch ? (3 - torch) * 0.115 : 0.54;
     rect(ink, 0, 0, WIDTH, HEIGHT);
@@ -196,11 +210,44 @@ function paintScene(ctx: CanvasRenderingContext2D, room: RoomId, torch: number, 
   }
 }
 
-export default function ExpeditionScene({ room, torch = 5, hero = false, className }: { room: RoomId; torch?: number; hero?: boolean; className?: string }) {
+export default function ExpeditionScene({ room, torch = 5, hero = false, animated = false, className }: {
+  room: RoomId; torch?: number; hero?: boolean; animated?: boolean; className?: string;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const context = canvas.current?.getContext("2d");
-    if (context) paintScene(context, room, torch, hero);
-  }, [room, torch, hero]);
+    const element = canvas.current;
+    const context = element?.getContext("2d");
+    if (!element || !context) return;
+    paintScene(context, room, torch, hero);
+    if (!animated || !torch || typeof IntersectionObserver === "undefined") return;
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = false;
+    let frame = 0;
+    let timer: number | undefined;
+    function sync() {
+      window.clearInterval(timer);
+      if (reduced.matches) paintScene(context!, room, torch, hero);
+      if (visible && !document.hidden && !reduced.matches) {
+        timer = window.setInterval(() => paintScene(context!, room, torch, hero, ++frame), 140);
+      }
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = Boolean(entry?.isIntersecting);
+      sync();
+    });
+    observer.observe(element);
+    const supportsEvents = typeof reduced.addEventListener === "function";
+    if (supportsEvents) reduced.addEventListener("change", sync);
+    else reduced.addListener(sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      window.clearInterval(timer);
+      observer.disconnect();
+      if (supportsEvents) reduced.removeEventListener("change", sync);
+      else reduced.removeListener(sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [room, torch, hero, animated]);
   return <canvas className={className} width={WIDTH} height={HEIGHT} ref={canvas} aria-hidden="true" />;
 }

@@ -303,3 +303,33 @@
 @media (prefers-reduced-motion: reduce) {
   .reward[data-outcome="deeper"] .scoreGain strong { animation: none; }
 }
+.contract, .survey {
+  margin-block: 12px;
+  padding: 0 12px;
+  border: 1px solid #504763;
+  border-radius: 8px;
+  background: #211c2a;
+}
+
+.contract summary, .survey summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: list-item;
+  padding-block: 10px;
+  color: #f6d799;
+  font-weight: 750;
+}
+
+.contract p, .survey p { font-size: .9rem; color: #d1c7d9; margin: 0 0 8px; }
+.contract ul, .survey :is(ol, ul), .commendations { list-style: none; padding: 0; margin: 0 0 12px; }
+.contract ul { display: flex; flex-wrap: wrap; gap: 7px; }
+.contract li, .commendations li { border: 1px solid #756048; background: #322530; padding: 6px 9px; font-size: .85rem; }
+.contract li span { margin-left: 8px; color: #f2ce91; }
+.commendations { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; color: #f6d799; }
+.survey > ol > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 9px; padding-top: 7px; }
+.surveyDepth { color: #c0aabc; font: 700 .79rem/1.4 ui-monospace, monospace; padding-top: 6px; }
+.survey ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 7px; margin: 0; }
+.survey ul li { display: grid; gap: 2px; padding: 6px 8px; border: 1px dashed #766982; background: #171421; }
+.survey ul li[data-visited="true"] { border-style: solid; border-color: #62506e; background: #2d2337; }
+.survey ul strong { color: var(--passage-light); }
+.survey ul :is(span, small) { color: #d1c7d9; font-size: .82rem; }

@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { addDays } from "@/domain/clock";
 import { validate, assertEnvironmentAllowed } from "../scripts/import";
 import type { ContentFile } from "../scripts/import";
 
@@ -13,6 +14,20 @@ const demoLive = JSON.parse(
 const demoArchive = JSON.parse(
   readFileSync(resolve(__dirname, "../content/rarity/demo-archive.json"), "utf8"),
 ) as ContentFile;
+
+it("validates the 14-day Daily Dig launch schedule", () => {
+  const drafts = JSON.parse(
+    readFileSync(resolve(__dirname, "../content/rarity/batch1-drafts.json"), "utf8"),
+  ) as ContentFile;
+  expect(() => validate(drafts)).not.toThrow();
+  const dates = drafts.puzzles.map(({ utcDate }) => utcDate).sort();
+  expect(dates).toEqual(Array.from({ length: 14 }, (_, index) => addDays("2026-11-22", index)));
+  for (const puzzle of drafts.puzzles) {
+    for (const prompt of puzzle.prompts) {
+      expect(prompt.answers.length, prompt.promptKey).toBeGreaterThanOrEqual(5);
+    }
+  }
+});
 
 describe("demo content file (answers-doc commitment 2)", () => {
   it("passes validation for local play", () => {

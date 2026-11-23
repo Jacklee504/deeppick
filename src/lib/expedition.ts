@@ -2,18 +2,16 @@ import { TIER_POINTS } from "@/domain/scoring";
 import { addDays, utcDate } from "@/domain/clock";
 import { normalize } from "@/domain/text";
 import { DUEL_CONTENT_PACKS_V1, EXPEDITION_CONTENT_PACKS_V1, EXTRA_PRACTICE_PACKS_V1, FIRST_DIG_V1 } from "@/lib/dig-content-v1";
-import { EXPEDITION_CONTENT_PACKS } from "@/lib/expedition-packs";
-import { DUEL_CONTENT_PACKS } from "@/lib/practice-packs";
-import { PRACTICE_SETS } from "@/lib/practice-sets";
 import { matchDigAnswer, type DigFind, type DigPrompt } from "@/lib/relic-hunt";
 
 export const FULL_TORCH = 5;
 export const EXPEDITION_BEST_KEY = "dk:expedition-best:v1";
 export const WEEKLY_EXPEDITION_BESTS_KEY = "dk:expedition-weekly-bests:v1";
+export const DAILY_EXPEDITION_BESTS_KEY = "dk:expedition-daily-bests:v1";
 export const RISK_BONUS = 30;
 export const WEEKLY_EXPEDITION_TARGET = 450;
 export const DAILY_EXPEDITION_TARGET = 350;
-const KEPT_WEEKLY_BESTS = 26;
+const KEPT_MAP_BESTS = 26;
 
 export function dailyExpeditionSeed(now: Date): string {
   return `day1${utcDate(now).replaceAll("-", "")}`;
@@ -50,27 +48,32 @@ export const EXPEDITION_DEPTHS = [
 
 export const EXPEDITION_MAX_SCORE = (EXPEDITION_DEPTHS.length + 1) * (TIER_POINTS.top_find + RISK_BONUS) + 80;
 
-type WeeklyExpeditionBests = Record<string, number>;
+type ExpeditionBests = Record<string, number>;
 
-export function readWeeklyExpeditionBests(raw: string | null): WeeklyExpeditionBests {
+export function readExpeditionBests(raw: string | null, dateForSeed: (seed: string) => string | undefined): ExpeditionBests {
   try {
     const saved: unknown = raw ? JSON.parse(raw) : null;
     if (!saved || typeof saved !== "object" || Array.isArray(saved)) return {};
     const valid = Object.entries(saved).filter(([seed, score]) =>
-      weeklyExpeditionDate(seed) && typeof score === "number" && Number.isInteger(score) && score >= 0 && score <= EXPEDITION_MAX_SCORE,
+      dateForSeed(seed) && typeof score === "number" && Number.isInteger(score) && score >= 0 && score <= EXPEDITION_MAX_SCORE,
     );
-    return Object.fromEntries(valid.slice(-KEPT_WEEKLY_BESTS));
+    return Object.fromEntries(valid.slice(-KEPT_MAP_BESTS));
   } catch {
     return {};
   }
 }
 
-export function recordWeeklyExpeditionBest(bests: WeeklyExpeditionBests, seed: string, haul: number): WeeklyExpeditionBests {
+export function readWeeklyExpeditionBests(raw: string | null): ExpeditionBests {
+  return readExpeditionBests(raw, weeklyExpeditionDate);
+}
+
+export function recordExpeditionBest(bests: ExpeditionBests, seed: string, haul: number): ExpeditionBests {
   const scores = new Map(Object.entries(bests));
   scores.delete(seed);
   scores.set(seed, Math.max(haul, bests[seed] ?? 0));
-  return Object.fromEntries([...scores].slice(-KEPT_WEEKLY_BESTS));
+  return Object.fromEntries([...scores].slice(-KEPT_MAP_BESTS));
 }
+export const recordWeeklyExpeditionBest = recordExpeditionBest;
 
 export type RoomId = typeof EXPEDITION_DEPTHS[number][number];
 
@@ -118,11 +121,10 @@ export type ExpeditionAction =
   | { type: "pack" | "risk" | "back" | "pass" | "continue" | "extract" }
   | { type: "enter"; room: RoomId };
 
-const allPrompts = [...PRACTICE_SETS, ...DUEL_CONTENT_PACKS, ...EXPEDITION_CONTENT_PACKS].flatMap(({ prompts }) => prompts);
-const entryPrompts = PRACTICE_SETS[0]!.prompts;
-const weeklyPromptsV1 = [FIRST_DIG_V1, ...EXTRA_PRACTICE_PACKS_V1, ...DUEL_CONTENT_PACKS_V1, ...EXPEDITION_CONTENT_PACKS_V1]
+// Every existing seed uses this pack order. Keep this bank separate from editable practice packs.
+const mapPromptsV1 = [FIRST_DIG_V1, ...EXTRA_PRACTICE_PACKS_V1, ...DUEL_CONTENT_PACKS_V1, ...EXPEDITION_CONTENT_PACKS_V1]
   .flatMap(({ prompts }) => prompts);
-const weeklyRoomsV1 = ["grotto", "fault", "camp", "bridge", "stair", "ruins", "vault"] as const satisfies readonly RoomId[];
+const mapRoomsV1 = ["grotto", "fault", "camp", "bridge", "stair", "ruins", "vault"] as const satisfies readonly RoomId[];
 
 // Keep the shuffle and assignment stable for seeds that have already been shared.
 export function seededRandom(seed: string): () => number {
@@ -138,18 +140,17 @@ export function seededRandom(seed: string): () => number {
 
 /** A shared seed locks the prompts at every possible stop, regardless of route. */
 export function buildExpedition(seed: string): ExpeditionDeck {
-  const dated = weeklyExpeditionDate(seed) !== undefined || dailyExpeditionDate(seed) !== undefined;
   const random = seededRandom(seed);
-  const entries = dated ? FIRST_DIG_V1.prompts : entryPrompts;
+  const entries = FIRST_DIG_V1.prompts;
   const entry = entries[Math.floor(random() * entries.length)]!;
-  const pool = (dated ? weeklyPromptsV1 : allPrompts).filter(({ question }) => question !== entry.question);
+  const pool = mapPromptsV1.filter(({ question }) => question !== entry.question);
   for (let index = pool.length - 1; index > 0; index--) {
     const swap = Math.floor(random() * (index + 1));
     [pool[index], pool[swap]] = [pool[swap]!, pool[index]!];
   }
   const categories = new Set([entry.category]);
   const assignments: [RoomId, DigPrompt][] = [["mouth", entry]];
-  for (const room of dated ? weeklyRoomsV1 : EXPEDITION_DEPTHS.slice(1).flat()) {
+  for (const room of mapRoomsV1) {
     const unseen = pool.findIndex(({ category }) => !categories.has(category));
     const [prompt] = pool.splice(Math.max(0, unseen), 1);
     categories.add(prompt!.category);
@@ -160,6 +161,18 @@ export function buildExpedition(seed: string): ExpeditionDeck {
 
 export function beginExpedition(seed: string): ExpeditionRun {
   return { seed, torch: FULL_TORCH, room: "mouth", trail: [], rejected: [], phase: { kind: "answer" } };
+}
+
+/** An optional route objective. It never alters the shared map or its score. */
+export function expeditionContract(seed: string): readonly [RoomId, RoomId] {
+  const draw = seededRandom(`survey/${seed}`);
+  return [EXPEDITION_DEPTHS[1][draw() < 0.5 ? 0 : 1], EXPEDITION_DEPTHS[3][draw() < 0.5 ? 0 : 1]];
+}
+
+export function completedExpeditionContract(run: ExpeditionRun, stops: readonly RoomId[]): boolean {
+  return run.phase.kind === "finish" && run.phase.end === "escaped" && stops.every((room) =>
+    run.trail.some((step) => step.room === room && step.points > 0),
+  );
 }
 
 export function expeditionDepth(room: RoomId): number {

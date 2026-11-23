@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { EXPEDITION_BEST_KEY, WEEKLY_EXPEDITION_BESTS_KEY } from "@/lib/expedition";
+import { DAILY_EXPEDITION_BESTS_KEY, EXPEDITION_BEST_KEY, WEEKLY_EXPEDITION_BESTS_KEY } from "@/lib/expedition";
 import { HUNT_JOURNAL_PREFIX } from "@/lib/relic-hunt";
 
 /** Guest-initiated data reset (QUESTIONS.md E.33, provisional). */
@@ -19,6 +19,7 @@ export default function DeleteDataButton() {
         try {
           window.localStorage.removeItem(EXPEDITION_BEST_KEY);
           window.localStorage.removeItem(WEEKLY_EXPEDITION_BESTS_KEY);
+          window.localStorage.removeItem(DAILY_EXPEDITION_BESTS_KEY);
           for (const key of Object.keys(window.localStorage)) {
             if (key.startsWith("dk_draft:") || key.startsWith("dk:practice-best:") || key.startsWith(HUNT_JOURNAL_PREFIX)) {
               window.localStorage.removeItem(key);

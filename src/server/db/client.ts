@@ -13,10 +13,14 @@ let poolPromise: Promise<Pool> | null = null;
 let embeddedHandle: { stop: () => Promise<void> } | null = null;
 
 /** Per-connection safety: never let an aborted request's transaction block others forever. */
-const SAFETY_OPTIONS = "-c idle_in_transaction_session_timeout=20000";
+const TRANSACTION_TIMEOUT_MS = 20_000;
+const SAFETY_OPTIONS = `-c idle_in_transaction_session_timeout=${TRANSACTION_TIMEOUT_MS}`;
 
 export function withSafetyOptions(url: string): string {
   const parsed = new URL(url);
+  // Neon's transaction pooler rejects this startup parameter. The app sets
+  // it inside each transaction instead when going through the pooler.
+  if (/^[^.]+-pooler\./.test(parsed.hostname) && parsed.hostname.endsWith(".neon.tech")) return url;
   const existing = parsed.searchParams.get("options");
   parsed.searchParams.set("options", existing ? `${existing} ${SAFETY_OPTIONS}` : SAFETY_OPTIONS);
   return parsed.toString();
@@ -83,9 +87,18 @@ async function startEmbedded(): Promise<Pool> {
 }
 
 export async function getPool(): Promise<Pool> {
+  if (!config.db.url && (
+    process.env.VERCEL === "1" || process.env.NETLIFY === "true" || process.env.DK_DEPLOYMENT === "production"
+  )) {
+    throw new Error("Database not configured: set DATABASE_URL to the hosted PostgreSQL connection string.");
+  }
   if (!poolPromise) {
     poolPromise = (async () => {
-      if (config.db.url) return new Pool({ connectionString: withSafetyOptions(config.db.url) });
+      if (config.db.url) return new Pool({
+        connectionString: withSafetyOptions(config.db.url),
+        max: 5,
+        connectionTimeoutMillis: 10_000,
+      });
       // No DATABASE_URL: prefer an already-running local embedded instance.
       const hostUrl = `postgres://deeppick:deeppick@127.0.0.1:${config.db.port}/postgres`;
       const live = await tryConnect(hostUrl);
@@ -136,6 +149,7 @@ export async function tx<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
   return withClient(async (c) => {
     await c.query("BEGIN");
     try {
+      await c.query(`SET LOCAL idle_in_transaction_session_timeout = ${TRANSACTION_TIMEOUT_MS}`);
       const result = await fn(c);
       await c.query("COMMIT");
       return result;
