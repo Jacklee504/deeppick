@@ -3,36 +3,83 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { guestIdFromCookie } from "@/server/services/guests-server";
 import { hasPlus } from "@/server/services/entitlements";
-import { statsSummary } from "@/server/services/stats";
+import { statsSummary, weeklyDigJournal } from "@/server/services/stats";
 import { TIER_LABELS, type Tier } from "@/domain/scoring";
 import { PixelSprite } from "@/components/PixelArt";
 import { SPRITES } from "@/lib/pixel-sprites";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Your stats — Deep Pick+" };
+export const metadata: Metadata = { title: "Dig journal · Deep Pick" };
+
+function WeeklyJournal({ entries }: { entries: Awaited<ReturnType<typeof weeklyDigJournal>> }) {
+  return (
+    <section className="card" aria-labelledby="journal-title">
+      <h2 id="journal-title" style={{ marginTop: 0 }}>Weekly dig journal</h2>
+      <p className="muted small">
+        Completed ranked Daily Digs from the last seven UTC days, with each day&rsquo;s deepest find.
+      </p>
+      {entries.length > 0 ? (
+        <table className="journal-table">
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Deepest find</th>
+              <th scope="col">Score</th>
+            </tr>
+          </thead>
+          <tbody>
+            {entries.map((entry) => (
+              <tr key={entry.date}>
+                <th scope="row">{entry.date}</th>
+                <td className="journal-find">
+                  <span className="muted">Dig #{entry.displayNumber ?? "—"}</span>
+                  {entry.rarest ? (
+                    <>
+                      {" · "}
+                      <strong>{entry.rarest.canonical}</strong>{" "}
+                      <span className="muted">({entry.rarest.tierLabel})</span>
+                    </>
+                  ) : (
+                    <> {" · "}<span className="muted">No find</span></>
+                  )}
+                </td>
+                <td className="journal-score">{entry.score} <span>pts</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : <p>Finish a <Link href="/rarity">Daily Dig</Link> to add a journal entry.</p>}
+    </section>
+  );
+}
 
 export default async function StatsPage() {
   const jar = await cookies();
   const gid = await guestIdFromCookie(jar);
   const plus = gid ? await hasPlus(gid) : false;
+  const journal = gid ? await weeklyDigJournal(gid, "rarity") : [];
   if (!plus) {
     return (
-      <div className="card" role="status" style={{ textAlign: "center" }}>
-        <div className="mascot-row" aria-hidden="true">
-          <PixelSprite sprite={SPRITES.chest} size={40} className="mascot" />
-        </div>
-        <h1>Stats are a Deep Pick+ feature</h1>
-        <p className="muted">
-          Track your streaks, best days and tier balance over every ranked daily you&rsquo;ve played.
-        </p>
-        <p style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
-          <Link className="btn primary" href="/plus" style={{ textDecoration: "none" }}>
-            About Deep Pick+
-          </Link>
-          <Link className="btn" href="/rarity" style={{ textDecoration: "none" }}>
-            Play today&rsquo;s Rarity
-          </Link>
-        </p>
+      <div>
+        <h1>Your dig journal</h1>
+        <WeeklyJournal entries={journal} />
+        <section className="card" style={{ textAlign: "center" }}>
+          <div className="mascot-row" aria-hidden="true">
+            <PixelSprite sprite={SPRITES.chest} size={40} className="mascot" />
+          </div>
+          <h2>All-time stats with Deep Pick+</h2>
+          <p className="muted">
+            Track your streaks, best days and tier balance over every ranked daily you&rsquo;ve played.
+          </p>
+          <p style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
+            <Link className="btn primary" href="/plus" style={{ textDecoration: "none" }}>
+              About Deep Pick+
+            </Link>
+            <Link className="btn" href="/rarity" style={{ textDecoration: "none" }}>
+              Play today&rsquo;s Rarity
+            </Link>
+          </p>
+        </section>
       </div>
     );
   }
@@ -106,9 +153,10 @@ export default async function StatsPage() {
         </div>
       </section>
 
+      <WeeklyJournal entries={journal} />
       {s.recent.length > 0 && (
         <section className="card">
-          <h2 style={{ marginTop: 0 }}>Recent days</h2>
+          <h2 style={{ marginTop: 0 }}>Recent scores</h2>
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <tbody>
               {s.recent.map((r) => (

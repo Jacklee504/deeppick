@@ -54,7 +54,7 @@ export default function Privacy() {
           <li>Answers you lock in and your share-result tokens — deleted earlier by you via “Delete my data” (below), or with your account records.</li>
           <li>Unsubmitted answer drafts, practice and Expedition bests, and your Relic Hunt journal stay in this browser. “Delete my data” clears them along with your saved games. Your Expedition sound preference stays on this device.</li>
           <li>An Expedition challenge link contains the cave seed and your score target. Anyone with the link can play the same cave.</li>
-          <li>Content reports you submit (proposed answer, reason, optional URL) — visible only to editorial operators; report free text is never copied into analytics. Retained 12 months after a report is closed.</li>
+          <li>Content reports you submit include the prompt revision, issue type, term, reason, and any matched answer or supporting link you supply. Only editorial operators can see them. Analytics records the report event without the text. Reports are retained for 12 months after closure.</li>
           <li>Aggregate, anonymous event counts (starts, resolves, completions, shares, rejected attempts) — no guest identifiers. Granular events 90 days; anonymous daily rollups 12 months.</li>
           <li>Operator logs — server error logs only; player submissions are not logged.</li>
         </ul>

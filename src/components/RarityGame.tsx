@@ -2,8 +2,10 @@
 
 import ExpeditionScene from "@/components/ExpeditionScene";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import type { ReportKind } from "@/server/services/reports";
 import { categoryHue, dayTitle, tierInfo } from "@/lib/theme";
+import { EXPEDITION_ROOMS } from "@/lib/expedition";
 import Countdown from "@/components/Countdown";
 import {
   DepthGauge,
@@ -19,6 +21,8 @@ import {
   RevealFx,
   revealTiming,
 } from "@/components/PixelArt";
+
+const DAILY_LAYERS = ["mouth", "grotto", "fault", "bridge", "vault"] as const;
 
 /* Minimal typed mirror of the server DTOs (public fields only). */
 type Armed = {
@@ -39,8 +43,8 @@ type Reveal = {
   outcome: "correct" | "pass" | "timeout" | "unrecognised";
   points: number;
   acceptedAnswer?: { canonical: string; tierLabel: string; explanation?: string };
-  exampleOnMiss?: string;
   unrecognizedMessage?: string;
+  otherFinds?: number;
 };
 type RecapRound = {
   ordinal: number;
@@ -58,6 +62,7 @@ type RecapRound = {
   aggregate?: {
     denominator: number;
     thresholdMet: boolean;
+    playerAnswerCount?: number;
     playerAnswerPercent?: number;
     mostPicked?: { canonical: string; percent: number };
   };
@@ -253,6 +258,7 @@ export default function RarityGame({
   const [noticeGood, setNoticeGood] = useState(false);
   const [pending, setPending] = useState(false);
   const [input, setInput] = useState("");
+  const [rejectedTerms, setRejectedTerms] = useState<{ attemptId: string; terms: Record<number, string> }>();
   const [msLeft, setMsLeft] = useState(0);
   /* The reveal resolved live in this session plays the dig; a reveal
    * restored by a reload just shows its find. */
@@ -434,6 +440,15 @@ export default function RarityGame({
     async (action: "submit" | "pass" | "confirm", value?: string, candidateToken?: string) => {
       const data = await sendResolve(action, value, candidateToken);
       if (!data) return;
+      const rejectedTerm = action === "submit" ? value?.trim() : undefined;
+      if (rejectedTerm && state?.phase === "armed" &&
+          (data.code === "unrecognised" || data.state?.reveal?.outcome === "unrecognised")) {
+        const { attemptId, ordinal } = state;
+        setRejectedTerms((previous) => ({
+          attemptId,
+          terms: { ...(previous?.attemptId === attemptId ? previous.terms : {}), [ordinal]: rejectedTerm },
+        }));
+      }
       if (data.ok) {
         if (data.state?.phase === "resolved") setLiveOrdinal(data.state.ordinal);
         applyState(data.state, true);
@@ -760,6 +775,7 @@ export default function RarityGame({
       : 0;
     const tab = armed ? undefined : -1; // hidden dock controls leave the tab order
     const triesUsed = armed ? 3 - state.unrecognizedRemaining : 0;
+    const layer = DAILY_LAYERS[state.ordinal - 1] ?? DAILY_LAYERS[0];
     return (
       <div
         className={`card${shake ? ` ${shake}` : ""}`}
@@ -786,6 +802,12 @@ export default function RarityGame({
           </div>
         </div>
         <Dots ordinal={state.ordinal} roundsDone={doneOutcomes.current} />
+        {state.mode === "daily" && (
+          <div className="daily-layer">
+            <ExpeditionScene room={layer} className="daily-layer-art" />
+            <span>Cave layer {state.ordinal} of 5 · {EXPEDITION_ROOMS[layer].title}</span>
+          </div>
+        )}
         {/* Chase meter: progress toward the 500-point day (decorative). */}
         <div className="score-meter" aria-hidden="true">
           <span style={{ transform: `scaleX(${Math.min(1, scoreShown / 500)})` }} />
@@ -845,16 +867,19 @@ export default function RarityGame({
                   {r!.acceptedAnswer.explanation && (
                     <p className="muted small reveal-fact">{r!.acceptedAnswer.explanation}</p>
                   )}
+                  {r!.otherFinds !== undefined && (
+                    <p className="small">
+                      {r!.otherFinds === 0
+                        ? "No other completed dig has found this yet."
+                        : `${r!.otherFinds} other completed ${r!.otherFinds === 1 ? "dig has" : "digs have"} found this so far.`}
+                    </p>
+                  )}
                 </div>
               ) : (
                 <div className="reveal-text">
                   <h1 className="reveal-name" tabIndex={-1} ref={revealHeadingRef}>{MISS_TITLE[r!.outcome] ?? "No find"}</h1>
                   <p className="muted small">No accepted answer locked.</p>
-                  {r!.exampleOnMiss && (
-                    <p>
-                      You could have dug up <strong>{r!.exampleOnMiss}</strong>.
-                    </p>
-                  )}
+                  <p className="muted small">Common answers unlock in your end-of-dig review.</p>
                   {r!.unrecognizedMessage && <p className="muted small">{r!.unrecognizedMessage}</p>}
                 </div>
               )}
@@ -959,6 +984,7 @@ export default function RarityGame({
     <Recap
       recap={state.recap}
       attemptId={state.attemptId}
+      rejectedTerms={rejectedTerms?.attemptId === state.attemptId ? rejectedTerms.terms : undefined}
       nextArchiveDate={status?.archive.find((entry) => entry.utcDate !== state.recap.date && ["none", "expired"].includes(entry.guestState))?.utcDate}
       plus={status?.plus === true}
       practiceAgain={archiveMode && status?.plus === true}
@@ -971,6 +997,7 @@ export default function RarityGame({
 function Recap({
   recap,
   attemptId,
+  rejectedTerms,
   nextArchiveDate,
   plus,
   practiceAgain,
@@ -979,6 +1006,7 @@ function Recap({
 }: {
   recap: Recap;
   attemptId: string;
+  rejectedTerms?: Record<number, string>;
   nextArchiveDate?: string;
   plus: boolean;
   practiceAgain?: boolean;
@@ -1113,6 +1141,7 @@ function Recap({
                 <span className="cb-label">{chest === 1 ? "find" : "finds"} in your chest</span>
               </a>
             </div>
+            <p className="small"><a href="/rarity/stats">Open your weekly dig journal</a></p>
           </>
         ) : (
           <p className="muted small" style={{ marginTop: 14 }}>
@@ -1198,25 +1227,37 @@ function Recap({
               <p className="small">
                 {r.outcome === "correct"
                   ? <>You: <strong>{r.acceptedCanonical}</strong> · {r.tierLabel}{r.explanation ? <>. {r.explanation}</> : null}</>
-                  : <>{OUTCOME_BADGE[r.outcome]?.text ?? r.outcome}. A common answer: <strong>{r.commonExample}</strong></>}
+                  : (
+                    <>
+                      {OUTCOME_BADGE[r.outcome]?.text ?? r.outcome}.
+                      {r.commonExample ? <> An editorial example: <strong>{r.commonExample}</strong>.</> : null}
+                    </>
+                  )}
               </p>
-              {r.aggregate?.playerAnswerPercent !== undefined && (
+              {r.aggregate?.playerAnswerCount !== undefined && (
                 <p className="small" style={{ margin: "4px 0 0" }}>
-                  {r.aggregate.playerAnswerPercent}% of correct responses picked this.
+                  Your answer: {r.aggregate.playerAnswerCount} completed ranked Daily Dig{" "}
+                  {r.aggregate.playerAnswerCount === 1 ? "find" : "finds"} on this puzzle round so far
+                  {" "}(including yours).
+                </p>
+              )}
+              {r.aggregate?.playerAnswerPercent !== undefined && (
+                <p className="small muted" style={{ margin: "4px 0 0" }}>
+                  {r.aggregate.playerAnswerPercent}% of correct responses on this round picked it.
                 </p>
               )}
               {r.aggregate?.mostPicked && r.aggregate.mostPicked.canonical !== r.acceptedCanonical && (
                 <p className="small muted" style={{ margin: "4px 0 0" }}>
-                  Most picked: {r.aggregate.mostPicked.canonical} ({r.aggregate.mostPicked.percent}%)
+                  Most picked by players: {r.aggregate.mostPicked.canonical} ({r.aggregate.mostPicked.percent}%)
                 </p>
               )}
               {r.deepCutExample && r.outcome !== "correct" && (
-                <p className="small muted">A deep cut: {r.deepCutExample}</p>
+                <p className="small muted">A deeper cut: {r.deepCutExample}</p>
               )}
               <button className="linky" onClick={() => setReportFor(reportFor === r.ordinal ? null : r.ordinal)}>
                 Suggest a missing answer or correction
               </button>
-              {reportFor === r.ordinal && <ReportForm revisionId={r.revisionId} />}
+              {reportFor === r.ordinal && <ReportForm round={r} rejectedTerm={rejectedTerms?.[r.ordinal]} />}
             </div>
           ))}
           <details>
@@ -1252,32 +1293,53 @@ function Recap({
   );
 }
 
-function ReportForm({ revisionId }: { revisionId: string }) {
-  const [answer, setAnswer] = useState("");
+function ReportForm({ round, rejectedTerm }: { round: RecapRound; rejectedTerm?: string }) {
+  const id = useId();
+  const [kind, setKind] = useState<ReportKind>(
+    round.acceptedCanonical ? "wrong_match" : rejectedTerm || round.outcome === "unrecognised" ? "missing_answer" : "other",
+  );
+  const [answer, setAnswer] = useState(round.acceptedCanonical ? "" : rejectedTerm ?? round.playerAnswer ?? "");
+  const [matchedAnswer, setMatchedAnswer] = useState(round.acceptedCanonical ?? "");
   const [reason, setReason] = useState("");
   const [url, setUrl] = useState("");
   const [msg, setMsg] = useState("");
+  const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   return (
     <form
-      className="card plain"
-      style={{ margin: "10px 0 0" }}
+      className="card plain answer-report"
       onSubmit={async (e) => {
         e.preventDefault();
+        if (sending || sent) return;
+        setSending(true);
         const data = await postJson("/api/report", {
-          revisionId, proposedAnswer: answer, reason, supportingUrl: url || undefined, gameSlug: "rarity",
+          revisionId: round.revisionId, kind, proposedAnswer: answer, reason, supportingUrl: url || undefined,
+          matchedAnswer: kind === "wrong_match" ? matchedAnswer : undefined,
         });
+        setSending(false);
         if (data?.ok) setSent(true);
         setMsg(data?.ok ? "Thanks, sent for editorial review." : (data?.message ?? "Couldn't send. Try again."));
       }}
     >
-      <label className="small muted" htmlFor={`rep-a-${revisionId}`}>Proposed answer</label>
-      <input id={`rep-a-${revisionId}`} type="text" value={answer} onChange={(e) => setAnswer(e.target.value)} required maxLength={120} />
-      <label className="small muted" htmlFor={`rep-r-${revisionId}`}>Why it should count (or what to correct)</label>
-      <input id={`rep-r-${revisionId}`} type="text" value={reason} onChange={(e) => setReason(e.target.value)} required maxLength={500} />
-      <label className="small muted" htmlFor={`rep-u-${revisionId}`}>Supporting link (optional)</label>
-      <input id={`rep-u-${revisionId}`} type="text" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} maxLength={500} />
-      <button className="primary" type="submit" style={{ marginTop: 10 }} disabled={sent}>{sent ? "Sent" : "Send report"}</button>
+      <label className="small muted" htmlFor={`${id}-kind`}>What went wrong?</label>
+      <select id={`${id}-kind`} value={kind} onChange={(e) => setKind(e.target.value as ReportKind)}>
+        <option value="missing_answer">A valid answer was rejected</option>
+        <option value="wrong_match">My answer matched the wrong thing</option>
+        <option value="other">Another correction</option>
+      </select>
+      <label className="small muted" htmlFor={`${id}-answer`}>{kind === "other" ? "Answer or term" : "What you entered"}</label>
+      <input id={`${id}-answer`} type="text" value={answer} onChange={(e) => setAnswer(e.target.value)} required maxLength={120} />
+      {kind === "wrong_match" && (
+        <>
+          <label className="small muted" htmlFor={`${id}-matched`}>Answer Deep Pick showed</label>
+          <input id={`${id}-matched`} type="text" value={matchedAnswer} onChange={(e) => setMatchedAnswer(e.target.value)} required maxLength={120} />
+        </>
+      )}
+      <label className="small muted" htmlFor={`${id}-reason`}>{kind === "wrong_match" ? "What you meant" : "Why it should count or what to correct"}</label>
+      <input id={`${id}-reason`} type="text" value={reason} onChange={(e) => setReason(e.target.value)} required maxLength={500} />
+      <label className="small muted" htmlFor={`${id}-url`}>Supporting link (optional)</label>
+      <input id={`${id}-url`} type="url" value={url} onChange={(e) => setUrl(e.target.value)} maxLength={500} />
+      <button className="primary" type="submit" disabled={sending || sent}>{sent ? "Sent" : sending ? "Sending…" : "Send report"}</button>
       <p className="announce" aria-live="polite">{msg}</p>
     </form>
   );

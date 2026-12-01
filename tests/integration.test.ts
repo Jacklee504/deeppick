@@ -4,7 +4,7 @@
  * advancing twice, wrong guest, answer-key exposure, stale revisions,
  * UTC rollover, same-date replay, archive, sharing and the collection.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -24,6 +24,9 @@ import { ensureGuest } from "@/server/services/guests";import {
 import { getShare, createShare, revokeShare } from "@/server/services/share";
 import { listCollection } from "@/server/services/collection";
 import { getPublishedPuzzle, listArchiveIndex } from "@/server/services/puzzles";
+import { weeklyDigJournal } from "@/server/services/stats";
+import * as audience from "@/server/services/aggregate";
+import { createReport, listReports, reportQuality, setReportStatus } from "@/server/services/reports";
 import { withClient } from "@/server/db/client";
 import { signPayload } from "@/server/crypto";
 import type { AttemptStateDTO } from "@/server/services/attempts";
@@ -115,6 +118,12 @@ describe("daily guest loop and scoring fixtures", () => {
     expect(state.phase).toBe("completed");
     if (state.phase !== "completed") return;
     expect(state.recap.total).toBe(500);
+    for (const round of state.recap.rounds) {
+      expect(round.aggregate?.playerAnswerCount).toBeGreaterThanOrEqual(1);
+      // Counts are useful from the first player; percentages stay hidden
+      // until the public population threshold is reached.
+      expect(round.aggregate?.playerAnswerPercent).toBeUndefined();
+    }
 
     // Exact retry returns the original outcome without changing the score.
     const again = await resolveRound({
@@ -162,6 +171,188 @@ describe("daily guest loop and scoring fixtures", () => {
     const b = await startOrResume(gid, "rarity", { mode: "daily" });
     expect(b.ok).toBe(true);
     if (b.ok) expect(b.state.phase).toBe("completed");
+  });
+
+  it("builds a weekly journal from immutable ranked scores and each day’s deepest find", async () => {
+    const gid = await guest();
+    const started = await startOrResume(gid, "rarity", { mode: "daily" });
+    if (!started.ok || started.state.phase !== "armed") throw new Error("start failed");
+    await playRounds(started.state.attemptId, gid, ["Omega", "Gamma", "Omegal", "Popokotea", "Juliett"], 1);
+
+    const journal = await weeklyDigJournal(gid, "rarity");
+    expect(journal).toHaveLength(1);
+    expect(journal[0]).toMatchObject({ date: D1, score: 500 });
+    expect(journal[0]?.rarest?.tierLabel).toBe("Top find");
+  });
+
+  it("saves the answer and opens the recap when audience SQL fails", async () => {
+    const gid = await guest();
+    const started = await startOrResume(gid, "rarity", { mode: "daily" });
+    if (!started.ok || started.state.phase !== "armed") throw new Error("start failed");
+    const attemptId = started.state.attemptId;
+
+    const count = vi.spyOn(audience, "countOtherFindsForRound").mockImplementationOnce(async (client) => {
+      await client.query("SELECT 1 / 0");
+      throw new Error("Expected PostgreSQL to reject the query");
+    });
+    const aggregates = vi.spyOn(audience, "computeRoundAggregates").mockImplementationOnce(async (client) => {
+      await client.query("SELECT 1 / 0");
+      throw new Error("Expected PostgreSQL to reject the query");
+    });
+    try {
+      const result = await resolveRound({
+        attemptId, guestId: gid, ordinal: 1, action: "submit", value: "Omega", requestId: "save-without-count",
+      });
+      expect(result).toMatchObject({
+        ok: true, state: { phase: "resolved", score: 100, reveal: { outcome: "correct" } },
+      });
+      expect(await getAttemptState(gid, attemptId)).toMatchObject({
+        phase: "resolved", score: 100, reveal: { acceptedAnswer: { canonical: "Omega" } },
+      });
+      expect(await advance(gid, attemptId, 1, "advance-without-count")).toMatchObject({ ok: true });
+      const done = await playRounds(attemptId, gid, [null, null, null, null, null], 2);
+      expect(done).toMatchObject({ phase: "completed", recap: { total: 100 } });
+      if (done.phase !== "completed") throw new Error("recap did not open");
+      expect(done.recap.rounds[0]?.aggregate).toBeUndefined();
+      expect(aggregates).toHaveBeenCalledOnce();
+    } finally {
+      count.mockRestore();
+      aggregates.mockRestore();
+    }
+  });
+
+  it("keeps confirmed rejections and wrong matches separate in editorial review", async () => {
+    const gid = await guest();
+    const started = await startOrResume(gid, "rarity", { mode: "daily" });
+    if (!started.ok || started.state.phase !== "armed") throw new Error("start failed");
+    const round = (await revisionChoices(started.state.attemptId))[0]!;
+    const common = { revisionId: round.revision_id, reason: "Check the intended entity against the scope." };
+    expect(await createReport({ ...common, kind: "missing_answer", proposedAnswer: "Regional name",
+      supportingUrl: "https://example.org/catalogue" })).toEqual({ ok: true });
+    expect(await createReport({ ...common, kind: "wrong_match", proposedAnswer: "Shared name",
+      matchedAnswer: "Reported entity" })).toEqual({ ok: true });
+    const reports = await listReports();
+    const rejection = reports.find((report) => report.proposedAnswer === "Regional name")!;
+    const match = reports.find((report) => report.proposedAnswer === "Shared name")!;
+    expect(rejection).toMatchObject({
+      revisionId: round.revision_id, prompt: started.state.prompt.text, scope: started.state.prompt.scope,
+      supportingUrl: "https://example.org/catalogue",
+    });
+    expect(match.matchedAnswer).toBe("Reported entity");
+    expect(await setReportStatus(rejection.id, "accepted")).toBe(true);
+    expect(await setReportStatus(match.id, "rejected")).toBe(true);
+    expect(await reportQuality()).toEqual([
+      { kind: "missing_answer", reviewed: 1, confirmed: 1 },
+      { kind: "wrong_match", reviewed: 1, confirmed: 0 },
+    ]);
+  });
+
+  it("counts other completed digs that found the same answer in the round reveal", async () => {
+    const other = await guest();
+    const earlier = await startOrResume(other, "rarity", { mode: "daily" });
+    if (!earlier.ok || earlier.state.phase !== "armed") throw new Error("start failed");
+    await playRounds(earlier.state.attemptId, other, ["Omega", null, null, null, null], 1);
+    const gid = await guest();
+    const started = await startOrResume(gid, "rarity", { mode: "daily" });
+    if (!started.ok || started.state.phase !== "armed") throw new Error("start failed");
+    const result = await resolveRound({
+      guestId: gid, attemptId: started.state.attemptId, ordinal: 1,
+      action: "submit", value: "Omega", requestId: "audience-count",
+    });
+    expect(result.ok && result.state).toMatchObject({
+      phase: "resolved", reveal: { outcome: "correct", otherFinds: expect.any(Number) },
+    });
+    if (result.ok && result.state.phase === "resolved") {
+      expect(result.state.reveal.otherFinds).toBeGreaterThan(0);
+    }
+  });
+
+  it("scopes audience counts to today’s puzzle round even when a revision is reused on another date", async () => {
+    // The fixtures deliberately reuse prompt revisions on D0 and D1. A
+    // revision-only population would count yesterday's Alga find in today's
+    // round reveal and recap.
+    const yesterdayGuest = await guest();
+    setClock(() => new Date(`${D0}T12:00:00.000Z`));
+    const yesterday = await startOrResume(yesterdayGuest, "rarity", { mode: "daily" });
+    if (!yesterday.ok || yesterday.state.phase !== "armed") throw new Error("start failed");
+    const yesterdayDone = await playRounds(yesterday.state.attemptId, yesterdayGuest, ["Alga", null, null, null, null], 1);
+    expect(yesterdayDone.phase).toBe("completed");
+
+    const todayGuest = await guest();
+    setClock(() => new Date(`${D1}T12:00:00.000Z`));
+    const today = await startOrResume(todayGuest, "rarity", { mode: "daily" });
+    if (!today.ok || today.state.phase !== "armed") throw new Error("start failed");
+    const id = today.state.attemptId;
+    const reveal = await resolveRound({
+      attemptId: id, guestId: todayGuest, ordinal: 1,
+      action: "submit", value: "Alga", requestId: "scope-reveal",
+    });
+    expect(reveal.ok).toBe(true);
+    if (reveal.ok && reveal.state.phase === "resolved") {
+      expect(reveal.state.reveal.otherFinds).toBe(0);
+    }
+    const adv = await advance(todayGuest, id, 1, "scope-adv");
+    expect(adv.ok).toBe(true);
+    const done = await playRounds(id, todayGuest, [null, null, null, null, null], 2);
+    expect(done.phase).toBe("completed");
+    if (done.phase === "completed") {
+      expect(done.recap.rounds[0]?.aggregate?.playerAnswerCount).toBe(1);
+    }
+  });
+
+  it("counts aliases under their accepted canonical answer", async () => {
+    const gid = await guest();
+    const started = await startOrResume(gid, "rarity", { mode: "daily" });
+    if (!started.ok || started.state.phase !== "armed") throw new Error("start failed");
+    const id = started.state.attemptId;
+    // "omeega" is a fixture alias for the accepted canonical answer Omega.
+    const alias = await resolveRound({
+      attemptId: id, guestId: gid, ordinal: 1,
+      action: "submit", value: "omeega", requestId: "alias-count",
+    });
+    expect(alias.ok).toBe(true);
+    if (alias.ok && alias.state.phase === "resolved") {
+      expect(alias.state.reveal.acceptedAnswer?.canonical).toBe("Omega");
+    }
+    const adv = await advance(gid, id, 1, "alias-adv");
+    expect(adv.ok).toBe(true);
+    const done = await playRounds(id, gid, [null, null, null, null, null], 2);
+    expect(done.phase).toBe("completed");
+    if (done.phase === "completed") {
+      const round = done.recap.rounds[0]!;
+      expect(round.acceptedCanonical).toBe("Omega");
+      expect(round.aggregate?.playerAnswerCount).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it("journals only this guest’s completed ranked digs in the last seven UTC dates", async () => {
+    const gid = await guest();
+    setClock(() => new Date(`${D0}T12:00:00.000Z`));
+    const daily = await startOrResume(gid, "rarity", { mode: "daily" });
+    if (!daily.ok || daily.state.phase !== "armed") throw new Error("start failed");
+    await playRounds(daily.state.attemptId, gid, [null, null, null, null, null], 1);
+    // Today is included, even with an all-pass run (no deepest find).
+    const todayJournal = await weeklyDigJournal(gid, "rarity");
+    expect(todayJournal).toHaveLength(1);
+    expect(todayJournal[0]).toMatchObject({ date: D0, score: 0, rarest: undefined });
+
+    setClock(() => new Date(`${D1}T12:00:00.000Z`));
+    // A completed archive run on the same date stays out of the journal.
+    const archiveGuest = await guest();
+    const archive = await startOrResume(archiveGuest, "rarity", { date: D0, mode: "archive" });
+    if (!archive.ok || archive.state.phase !== "armed") throw new Error("archive start failed");
+    await playRounds(archive.state.attemptId, archiveGuest, ["Alfa", "Bravo", "Gammal", "Kākāpō", "Echo"], 1);
+    expect(await weeklyDigJournal(archiveGuest, "rarity")).toHaveLength(0);
+
+    // A second guest never sees the first guest's journal.
+    const other = await guest();
+    expect(await weeklyDigJournal(other, "rarity")).toHaveLength(0);
+
+    // D0 + 6 is still inside the seven-day window; D0 + 7 is the cutoff.
+    setClock(() => new Date(`${addDays(D0, 6)}T12:00:00.000Z`));
+    expect(await weeklyDigJournal(gid, "rarity")).toHaveLength(1);
+    setClock(() => new Date(`${addDays(D0, 7)}T12:00:00.000Z`));
+    expect(await weeklyDigJournal(gid, "rarity")).toHaveLength(0);
   });
 
   it("rejects wrong-guest mutations and blank input without finishing a round", async () => {
@@ -225,7 +416,7 @@ describe("daily guest loop and scoring fixtures", () => {
     void ok;
   });
 
-  it("unrecognised entries: three inline rejections, then the next nonempty entry is final", async () => {
+  it("unrecognised entries: three inline rejections, then the next nonempty entry is final without an early answer spoiler", async () => {
     const gid = await guest();
     const a = await startOrResume(gid, "rarity", { mode: "daily" });
     if (!a.ok || a.state.phase !== "armed") throw new Error("start failed");
@@ -241,7 +432,42 @@ describe("daily guest loop and scoring fixtures", () => {
     if (final.ok && final.state.phase === "resolved") {
       expect(final.state.reveal.outcome).toBe("unrecognised");
       expect(final.state.reveal.points).toBe(0);
-      expect(final.state.reveal.exampleOnMiss).toBeDefined(); // one editor-selected example
+      expect(final.state.reveal).not.toHaveProperty("exampleOnMiss");
+    }
+  });
+
+  it("strips a legacy stored miss example on resume and duplicate retry", async () => {
+    const gid = await guest();
+    const a = await startOrResume(gid, "rarity", { mode: "daily" });
+    if (!a.ok || a.state.phase !== "armed") throw new Error("start failed");
+    const id = a.state.attemptId;
+    const passed = await resolveRound({
+      attemptId: id, guestId: gid, ordinal: 1, action: "pass", requestId: "legacy-pass",
+    });
+    expect(passed.ok).toBe(true);
+    // Older payloads stored the editor's example on the round reveal. Simulate
+    // one so the resume and retry paths are exercised against real stored JSON.
+    await pool.query(
+      `UPDATE attempt_rounds
+       SET outcome_payload = outcome_payload || '{"exampleOnMiss":"Alfa"}'::jsonb
+       WHERE attempt_id = $1 AND ordinal = 1`,
+      [id],
+    );
+
+    const resumed = await getAttemptState(gid, id);
+    expect(resumed?.phase).toBe("resolved");
+    if (resumed?.phase === "resolved") {
+      expect(resumed.reveal).not.toHaveProperty("exampleOnMiss");
+      expect(JSON.stringify(resumed.reveal)).not.toContain("Alfa");
+    }
+
+    const retry = await resolveRound({
+      attemptId: id, guestId: gid, ordinal: 1, action: "submit", value: "Alfa", requestId: "legacy-retry",
+    });
+    expect(retry.ok).toBe(true);
+    if (retry.ok && retry.state.phase === "resolved") {
+      expect(retry.state.reveal).not.toHaveProperty("exampleOnMiss");
+      expect(JSON.stringify(retry.state.reveal)).not.toContain("Alfa");
     }
   });
 

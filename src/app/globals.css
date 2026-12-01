@@ -322,6 +322,70 @@ input[type="checkbox"]:checked::after { color: #0b1120; }
   background: var(--surface-2);
 }
 .practice-intro > .cave-masthead-art, .hunt-intro > .cave-masthead-art { margin-bottom: 0; }
+.daily-layer {
+  position: relative;
+  margin: 8px 0;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.daily-layer-art {
+  display: block;
+  width: 100%;
+  height: clamp(48px, 15vw, 72px);
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+.daily-layer span {
+  position: absolute;
+  bottom: 5px;
+  left: 6px;
+  max-width: calc(100% - 12px);
+  padding: 2px 6px;
+  overflow: hidden;
+  color: #fff;
+  background: #171512;
+  font-size: .75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Free weekly journal: the date, deepest find and score scan as three columns
+ * on desktop and stack cleanly on narrow phones. */
+.journal-table { width: 100%; border-collapse: collapse; }
+.journal-table th, .journal-table td { padding: 8px 4px; text-align: left; vertical-align: top; }
+.journal-table thead th {
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.journal-table tbody tr + tr { border-top: 1px solid var(--line); }
+.journal-table tbody th { white-space: nowrap; font-size: .82rem; font-weight: 600; }
+.journal-find { overflow-wrap: anywhere; }
+.journal-score { text-align: right !important; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
+.journal-score span { color: var(--muted); font-size: .78rem; font-weight: 600; }
+.answer-report {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+}
+.answer-report select, .answer-report input[type="url"] {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-solid);
+  color: var(--text);
+  font: inherit;
+}
+.answer-report button { margin-top: 4px; }
+@media (max-width: 370px) {
+  .journal-table th, .journal-table td { padding: 7px 2px; }
+  .journal-table tbody th { white-space: normal; }
+}
 .collection-hero .collection-icon { float: right; margin: 0 0 8px 12px; }
 .collection-hero p:last-child { margin-bottom: 0; }
 .collection-empty { text-align: center; }

@@ -19,6 +19,12 @@ import { utcDate } from "../src/domain/clock";
 import type { Pool, PoolClient } from "pg";
 
 type Source = { title: string; publisher: string; url: string };
+const REVIEW_CONCERNS = ["ambiguous", "regional_familiarity", "weak_evidence"] as const;
+type AnswerReview = {
+  rarityReason: string;
+  concerns: (typeof REVIEW_CONCERNS)[number][];
+  resolution?: string;
+};
 export type AnswerDef = {
   entityKey: string;
   canonical: string;
@@ -26,6 +32,7 @@ export type AnswerDef = {
   explanation?: string;
   aliases?: string[];
   sources?: Source[];
+  review?: AnswerReview;
 };
 export type PromptDef = {
   promptKey: string;
@@ -52,6 +59,7 @@ export type ContentFile = {
     /** Release command (E38): publish requires recorded approval. */
     approvedBy?: string;
     approvedAt?: string;
+    answerReviewVersion?: 1;
   };
   sharedPrompts?: PromptDef[]; // reusable prompt definitions
   puzzles: (PuzzleDef & { promptKeys?: string[] })[];
@@ -63,9 +71,35 @@ function fail(msg: string): never {
   throw new Error(`VALIDATION ERROR: ${msg}`);
 }
 
+function hasText(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function validateAnswerReview(promptKey: string, answer: AnswerDef, required: boolean): void {
+  if (!required && answer.review === undefined) return;
+  const label = `Prompt ${promptKey}, answer "${answer.canonical}"`;
+  if (!Array.isArray(answer.sources) || !answer.sources.length || !answer.sources.every((source) =>
+    source && hasText(source.title) && hasText(source.publisher) && hasText(source.url) &&
+    ["https:", "http:"].includes(URL.parse(source.url)?.protocol ?? ""),
+  )) {
+    fail(`${label}: supply an eligibility source with title, publisher and an HTTP(S) URL.`);
+  }
+  const review = answer.review;
+  if (!review || !hasText(review.rarityReason) || !Array.isArray(review.concerns) ||
+      !review.concerns.every((concern) => REVIEW_CONCERNS.includes(concern))) {
+    fail(`${label}: record a rarity rationale and a review concerns list.`);
+  }
+  if (review.concerns.length && !hasText(review.resolution)) {
+    fail(`${label}: resolve flagged editorial concerns before importing.`);
+  }
+}
+
 export function validate(file: ContentFile): { isLive: boolean; isApproved: boolean } {
   const isLive = Boolean(file._meta.live);
   const isApproved = Boolean(file._meta.approvedBy);
+  if (file._meta.answerReviewVersion !== undefined && file._meta.answerReviewVersion !== 1) {
+    fail("Unsupported answerReviewVersion.");
+  }
   if (file._meta.live && !isApproved && !/demo|fixture|test/i.test(file._meta.name)) {
     fail(
       `File "${file._meta.name}" is marked live but records no approval. Demo files must be named demo/fixture/test; ` +
@@ -93,7 +127,16 @@ export function validate(file: ContentFile): { isLive: boolean; isApproved: bool
       for (const a of pr.answers) if (!TIERS.includes(a.tier)) fail(`Prompt ${pr.promptKey}: unknown tier ${a.tier}.`);
       // Unique normalised keys within the revision (canonical + aliases).
       const keys = new Map<string, string>();
+      const entities = new Set<string>();
       for (const a of pr.answers) {
+        if (!hasText(a.entityKey) || !hasText(a.canonical) || !normalize(a.canonical)) {
+          fail(`Prompt ${pr.promptKey}: every answer needs an entity key and a canonical label.`);
+        }
+        if (entities.has(a.entityKey)) {
+          fail(`Prompt ${pr.promptKey}: entity "${a.entityKey}" is listed twice; put alternate names in aliases.`);
+        }
+        entities.add(a.entityKey);
+        validateAnswerReview(pr.promptKey, a, file._meta.answerReviewVersion === 1);
         const check = (label: string) => {
           const key = normalize(label);
           if (!key) return;
@@ -157,7 +200,12 @@ export function resolvePromptReferences(file: ContentFile): ContentFile {
 export function promptRevisionId(prompt: PromptDef): string {
   const promptId = stableId("prompt", prompt.promptKey);
   const contentHash = stableId("content", prompt.promptKey, prompt.category, prompt.prompt, prompt.scope, JSON.stringify(
-    prompt.answers.map((a) => [a.entityKey, a.canonical, a.tier, a.explanation ?? "", a.aliases ?? [], a.sources ?? []]),
+    prompt.answers.map((a) => {
+      const fields = [a.entityKey, a.canonical, a.tier, a.explanation ?? "", a.aliases ?? [], a.sources ?? []];
+      return a.review
+        ? [...fields, [a.review.rarityReason, a.review.concerns, a.review.resolution ?? ""]]
+        : fields;
+    }),
   ));
   return stableId("revision", promptId, contentHash);
 }
@@ -204,9 +252,10 @@ export async function storePuzzles(
           const entityId = stableId("entity", "rarity", a.entityKey);
           const answerId = stableId("answer", revisionId, a.entityKey);
           await pool.query(
-            `INSERT INTO prompt_answers (id, revision_id, entity_id, canonical_name, tier, explanation, sources)
-             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-            [answerId, revisionId, entityId, a.canonical, a.tier, a.explanation ?? null, JSON.stringify(a.sources ?? [])],
+            `INSERT INTO prompt_answers (id, revision_id, entity_id, canonical_name, tier, explanation, sources, editorial_review)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+            [answerId, revisionId, entityId, a.canonical, a.tier, a.explanation ?? null,
+              JSON.stringify(a.sources ?? []), a.review ? JSON.stringify(a.review) : null],
           );
           for (const alias of a.aliases ?? []) {
             await pool.query(

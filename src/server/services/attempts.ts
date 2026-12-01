@@ -17,7 +17,7 @@ import {
 import { normalize, isWellFormed, exceedsCap } from "@/domain/text";
 import { config } from "../env";
 import { signPayload, verifyPayload } from "../crypto";
-import { withClient, tx } from "../db/client";
+import { optionalQuery, withClient, tx } from "../db/client";
 import { hasPlusTx } from "./entitlements";
 import { recordEvent } from "./analytics";
 import { unlockOnCompletion } from "./collection";
@@ -29,7 +29,7 @@ import {
   type PuzzleRow,
 } from "./puzzles";
 import { currentDateStreak, bestDateStreak } from "@/domain/streaks";
-import { computeRoundAggregates, type RoundAggregateDTO } from "./aggregate";
+import { computeRoundAggregates, countOtherFindsForRound, type RoundAggregateDTO } from "./aggregate";
 import type { PoolClient } from "pg";
 
 export type Mode = "daily" | "archive";
@@ -43,9 +43,9 @@ export type RevealDTO = {
     tierLabel: string;
     explanation?: string;
   };
-  exampleOnMiss?: string;
   unrecognizedMessage?: string;
   unknownEntry?: string;
+  otherFinds?: number;
 };
 
 export type RecapRoundDTO = {
@@ -435,7 +435,6 @@ export async function resolveRound(req: ResolveRequest): Promise<ResolveResult> 
       const state = await commitOutcome(c, attempt, round, {
         outcome: "pass",
         points: 0,
-        exampleOnMiss: pickCommonExample(rev.answers) ?? undefined,
       });
       return { ok: true as const, state };
     }
@@ -528,7 +527,6 @@ export async function resolveRound(req: ResolveRequest): Promise<ResolveResult> 
       outcome: "unrecognised",
       points: 0,
       unrecognizedMessage: UNRECOGNISED_MESSAGE,
-      exampleOnMiss: pickCommonExample(rev.answers) ?? undefined,
     });
     return { ok: true as const, state };
   });
@@ -631,6 +629,7 @@ async function commitOutcome(
   round.outcome = reveal.outcome;
   round.points = reveal.points;
   round.outcome_payload = reveal;
+  round.answer_id = extra?.answerId ?? null;
   // E2: completion persists immediately on the final resolve — refreshing after
   // round five opens the saved results. The client still shows an explicit
   // "View results" step before the recap.
@@ -653,11 +652,9 @@ async function resolveTimeoutRow(
   round: RoundRow,
   now: Date,
 ): Promise<AttemptStateDTO> {
-  const rev = await loadRevision(round.revision_id);
   const reveal: RevealDTO = {
     outcome: "timeout",
     points: 0,
-    exampleOnMiss: rev ? (pickCommonExample(rev.answers) ?? undefined) : undefined,
   };
   return commitOutcome(c, attempt, round, reveal, undefined, now);
 }
@@ -668,8 +665,23 @@ async function resolvedState(
   round: RoundRow,
   revealOverride?: RevealDTO,
 ): Promise<AttemptStateDTO> {
-  const reveal = revealOverride ?? round.outcome_payload ?? undefined;
-  if (!reveal) throw new Error("Resolved round has no stored outcome");
+  // Earlier payloads included a miss example. Keep those historical outcomes
+  // intact, but never send that spoiler before the end-of-dig recap.
+  const saved = (revealOverride ?? round.outcome_payload ?? undefined) as (RevealDTO & { exampleOnMiss?: string }) | undefined;
+  if (!saved) throw new Error("Resolved round has no stored outcome");
+  const { exampleOnMiss: _legacyExample, ...reveal } = saved;
+  void _legacyExample;
+  if (attempt.mode === "daily" && round.answer_id && reveal.outcome === "correct") {
+    const answerId = round.answer_id;
+    reveal.otherFinds = await optionalQuery(c, "Round audience count unavailable", () =>
+      countOtherFindsForRound(c, {
+        puzzleId: attempt.puzzle_id,
+        attemptId: attempt.id,
+        ordinal: round.ordinal,
+        answerId,
+      }),
+    );
+  }
   const isLast = attempt.current_ordinal >= 5;
   return {
     phase: "resolved",
@@ -884,13 +896,22 @@ export async function buildRecap(
   let rarest: { canonical: string; tierLabel: string; strength: number } | undefined;
   // Ranked-daily population aggregates are shown only on daily recaps —
   // archive recaps keep their own population out of the ranked statistics.
+  // Scope is the same puzzle + round as the round reveal, so a reused prompt
+  // revision on another date cannot leak into "today's dig". Aggregates are
+  // optional: a failed lookup must never block the recap or the final advance.
   const aggregates = attempt.mode === "daily"
-    ? await computeRoundAggregates(
-        c,
-        rounds.rows.map((r) => r.revision_id),
-        new Map(rounds.rows.filter((r) => r.answer_id).map((r) => [r.revision_id, r.answer_id as string])),
+    ? await optionalQuery(c, "Recap audience aggregates unavailable", () =>
+        computeRoundAggregates(
+          c,
+          attempt.puzzle_id,
+          rounds.rows.map((r) => ({
+            ordinal: r.ordinal,
+            revisionId: r.revision_id,
+            answerId: r.answer_id ?? undefined,
+          })),
+        ),
       )
-    : new Map<string, RoundAggregateDTO>();
+    : undefined;
   for (const r of rounds.rows) {
     const rev = await loadRevision(r.revision_id);
     if (!rev) throw new Error("Revision missing");
@@ -921,7 +942,7 @@ export async function buildRecap(
       explanation: payload?.acceptedAnswer?.explanation,
       commonExample: outcome === "correct" ? undefined : (pickCommonExample(rev.answers) ?? undefined),
       deepCutExample: pickDeepCutExample(rev.answers, payload?.acceptedAnswer ? rev.answers.find((a) => a.canonicalName === payload.acceptedAnswer!.canonical)?.entityId : undefined) ?? undefined,
-      aggregate: aggregates.get(r.revision_id)?.thresholdMet ? aggregates.get(r.revision_id) : undefined,
+      aggregate: aggregates?.get(r.ordinal),
     });
   }
   const streaks = await computeStreaks(guestId, gameSlug, c);

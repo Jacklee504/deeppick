@@ -11,6 +11,7 @@ import { config } from "../env";
 
 let poolPromise: Promise<Pool> | null = null;
 let embeddedHandle: { stop: () => Promise<void> } | null = null;
+const activeTransactions = new WeakSet<PoolClient>();
 
 /** Per-connection safety: never let an aborted request's transaction block others forever. */
 const TRANSACTION_TIMEOUT_MS = 20_000;
@@ -150,12 +151,34 @@ export async function tx<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
     await c.query("BEGIN");
     try {
       await c.query(`SET LOCAL idle_in_transaction_session_timeout = ${TRANSACTION_TIMEOUT_MS}`);
+      activeTransactions.add(c);
       const result = await fn(c);
       await c.query("COMMIT");
       return result;
     } catch (e) {
       await c.query("ROLLBACK").catch(() => {});
       throw e;
+    } finally {
+      activeTransactions.delete(c);
     }
   });
+}
+
+/** Let an optional lookup fail without aborting the caller's transaction. */
+export async function optionalQuery<T>(
+  c: PoolClient,
+  warning: string,
+  query: () => Promise<T>,
+): Promise<T | undefined> {
+  const inTransaction = activeTransactions.has(c);
+  if (inTransaction) await c.query("SAVEPOINT optional_lookup");
+  let result: T | undefined;
+  try {
+    result = await query();
+  } catch (error) {
+    if (inTransaction) await c.query("ROLLBACK TO SAVEPOINT optional_lookup");
+    console.warn(warning, error);
+  }
+  if (inTransaction) await c.query("RELEASE SAVEPOINT optional_lookup");
+  return result;
 }

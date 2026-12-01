@@ -11,28 +11,15 @@ export async function POST(req: NextRequest) {
   if (blocked) {
     return NextResponse.json({ ok: false, code: "rate-limited", message: blocked.message }, { status: blocked.status });
   }
-  const body = (await req.json().catch(() => ({}))) as {
-    revisionId?: string;
-    proposedAnswer?: string;
-    reason?: string;
-    supportingUrl?: string;
-    gameSlug?: string;
-    date?: string;
-  };
-  if (!body.revisionId) {
-    return NextResponse.json({ ok: false, code: "bad-request", message: "revisionId is required." }, { status: 400 });
-  }
-  const result = await createReport({
-    revisionId: body.revisionId,
-    proposedAnswer: body.proposedAnswer ?? "",
-    reason: body.reason ?? "",
-    supportingUrl: body.supportingUrl,
-  });
+  const body: unknown = await req.json().catch(() => null);
+  const result = await createReport(body);
   if (!result.ok) {
     return NextResponse.json({ ok: false, code: "invalid", message: result.message }, { status: 400 });
   }
   await withClient(async (c) => {
-    await recordEvent(c, body.gameSlug ?? "rarity", body.date ?? new Date().toISOString().slice(0, 10), "report", {});
+    await recordEvent(c, "rarity", new Date().toISOString().slice(0, 10), "report", {});
+  }).catch((error: unknown) => {
+    console.warn("Could not record report analytics", error);
   });
   return NextResponse.json({ ok: true });
 }

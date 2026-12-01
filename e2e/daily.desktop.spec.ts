@@ -1,9 +1,10 @@
 import { test, expect } from "@playwright/test";
-import { playRound, startDaily, DESKTOP, MOBILE } from "./helpers";
+import { playRound, startDaily, BASE, DESKTOP } from "./helpers";
 
 test.use(DESKTOP);
 
 const COMMON = ["Emu", "Groundhog Day", "Brazil", "Californium", "Hummus"];
+const LAYERS = ["Cave Mouth", "Moss Grotto", "Crystal Fault", "Ember Bridge", "The Vault"];
 
 test("desktop happy path: play, recap, collection, share", async ({ page }) => {
   await startDaily(page);
@@ -17,6 +18,10 @@ test("desktop happy path: play, recap, collection, share", async ({ page }) => {
   await page.getByText("Review answers").click();
   // All five rounds correct → review shows "You: <answer>" rows.
   await expect(page.getByText(/You:/).first()).toContainText("Weka");
+
+  await page.getByRole("link", { name: "Open your weekly dig journal" }).click();
+  await expect(page.getByRole("heading", { name: "Weekly dig journal" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /Weka/ })).toBeVisible();
 
   // Collection card for the deep cut
   await page.goto("/rarity/collection");
