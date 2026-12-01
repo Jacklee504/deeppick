@@ -2,13 +2,13 @@
   "_meta": {
     "name": "Rarity batch 1 — editorial drafts (NOT approved)",
     "live": false,
-    "notes": "Fourteen draft Daily Digs from 2026-11-22 through 2026-12-05 UTC. The five unused pre-launch drafts were moved to the end of the window. Editorial approval is pending. Publish an approved batch ahead of time with the release command's --renew option.",
+    "notes": "Fourteen draft Daily Digs from 2026-12-08 through 2026-12-21 UTC. The five unused pre-launch drafts were moved to the end of the window. Editorial approval is pending. Publish an approved batch ahead of time with the release command's --renew option.",
     "draftedBy": "GLM",
     "draftedAt": "2026-11-16"
   },
   "puzzles": [
     {
-      "utcDate": "2026-12-01",
+      "utcDate": "2026-12-17",
       "prompts": [
         {
           "promptKey": "b1-landlocked-europe",
@@ -743,7 +743,7 @@
       ]
     },
     {
-      "utcDate": "2026-12-02",
+      "utcDate": "2026-12-18",
       "prompts": [
         {
           "promptKey": "b1-assassinated-emperors",
@@ -1311,7 +1311,7 @@
       ]
     },
     {
-      "utcDate": "2026-12-03",
+      "utcDate": "2026-12-19",
       "themeTag": "Night sky",
       "themeSubtitle": "Everything above your head",
       "prompts": [
@@ -1845,7 +1845,7 @@
       ]
     },
     {
-      "utcDate": "2026-12-04",
+      "utcDate": "2026-12-20",
       "prompts": [
         {
           "promptKey": "b1-animals-on-flags",
@@ -2346,7 +2346,7 @@
       ]
     },
     {
-      "utcDate": "2026-12-05",
+      "utcDate": "2026-12-21",
       "prompts": [
         {
           "promptKey": "b1-f1-champion-teams",
@@ -2978,7 +2978,7 @@
       ]
     },
     {
-      "utcDate": "2026-11-22",
+      "utcDate": "2026-12-08",
       "prompts": [
         {
           "promptKey": "b1-italian-cheeses",
@@ -3745,7 +3745,7 @@
       ]
     },
     {
-      "utcDate": "2026-11-23",
+      "utcDate": "2026-12-09",
       "prompts": [
         {
           "promptKey": "b1-equator-africa",
@@ -4358,7 +4358,7 @@
       ]
     },
     {
-      "utcDate": "2026-11-24",
+      "utcDate": "2026-12-10",
       "prompts": [
         {
           "promptKey": "b1-henry-viii-wives",
@@ -4828,7 +4828,7 @@
       ]
     },
     {
-      "utcDate": "2026-11-25",
+      "utcDate": "2026-12-11",
       "prompts": [
         {
           "promptKey": "b1-20th-century-elements",
@@ -5344,7 +5344,7 @@
       ]
     },
     {
-      "utcDate": "2026-11-26",
+      "utcDate": "2026-12-12",
       "themeTag": "Under the sea",
       "themeSubtitle": "Five rounds from the deep",
       "prompts": [
@@ -5792,7 +5792,7 @@
       ]
     },
     {
-      "utcDate": "2026-11-27",
+      "utcDate": "2026-12-13",
       "prompts": [
         {
           "promptKey": "b1-broadway-1950s",
@@ -6286,7 +6286,7 @@
       ]
     },
     {
-      "utcDate": "2026-11-28",
+      "utcDate": "2026-12-14",
       "prompts": [
         {
           "promptKey": "b1-wwc-finalists",
@@ -6928,7 +6928,7 @@
       ]
     },
     {
-      "utcDate": "2026-11-29",
+      "utcDate": "2026-12-15",
       "prompts": [
         {
           "promptKey": "b1-love-films",
@@ -7374,7 +7374,7 @@
       ]
     },
     {
-      "utcDate": "2026-11-30",
+      "utcDate": "2026-12-16",
       "prompts": [
         {
           "promptKey": "b1-female-science-laureates",

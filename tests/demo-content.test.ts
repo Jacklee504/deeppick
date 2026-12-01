@@ -21,7 +21,7 @@ it("validates the 14-day Daily Dig launch schedule", () => {
   ) as ContentFile;
   expect(() => validate(drafts)).not.toThrow();
   const dates = drafts.puzzles.map(({ utcDate }) => utcDate).sort();
-  expect(dates).toEqual(Array.from({ length: 14 }, (_, index) => addDays("2026-11-22", index)));
+  expect(dates).toEqual(Array.from({ length: 14 }, (_, index) => addDays("2026-12-08", index)));
   for (const puzzle of drafts.puzzles) {
     for (const prompt of puzzle.prompts) {
       expect(prompt.answers.length, prompt.promptKey).toBeGreaterThanOrEqual(5);
