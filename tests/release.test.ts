@@ -3,10 +3,11 @@
  * (A12). The release gates are pure functions; the DB limiter runs against
  * the integration database.
  */
-import { describe, expect, it, afterEach, beforeAll } from "vitest";
+import { describe, expect, it, afterAll, afterEach, beforeAll } from "vitest";
 import { checkRelease, verifyReleaseStatus } from "../scripts/release";
 import type { ContentFile } from "../scripts/release";
 import { runMigrations } from "../src/server/db/migrate";
+import { stopDb } from "../src/server/db/client";
 
 function file(overrides: Partial<ContentFile> = {}): ContentFile {
   return {
@@ -91,6 +92,9 @@ describe("shared PostgreSQL rate limiter (A12, DK_LIMITER=db)", () => {
   beforeAll(async () => {
     // The rate_limit_counters table ships with migration 0003.
     await runMigrations();
+  });
+  afterAll(async () => {
+    await stopDb();
   });
   afterEach(() => {
     if (prev === undefined) delete process.env.DK_LIMITER;
