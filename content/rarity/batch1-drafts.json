@@ -2991,7 +2991,8 @@
               "canonical": "Parmigiano-Reggiano",
               "tier": "common",
               "aliases": [
-                "parmesan"
+                "parmesan",
+                "parmigiano"
               ],
               "explanation": "The king of Italian cheeses.",
               "sources": [
@@ -3005,7 +3006,7 @@
             {
               "entityKey": "mozzarella",
               "canonical": "Mozzarella",
-              "tier": "uncommon",
+              "tier": "common",
               "explanation": "Originally buffalo milk from Campania.",
               "sources": [
                 {
@@ -3013,6 +3014,11 @@
                   "publisher": "Wikipedia",
                   "url": "https://en.wikipedia.org/wiki/Mozzarella"
                 }
+              ],
+              "aliases": [
+                "buffalo mozzarella",
+                "mozzarella di bufala",
+                "mozzarella di bufala campana"
               ]
             },
             {
@@ -3133,6 +3139,9 @@
                   "publisher": "European Commission",
                   "url": "https://ec.europa.eu/agriculture/eambrosia/geographical-indications-register/"
                 }
+              ],
+              "aliases": [
+                "grana"
               ]
             },
             {
@@ -3159,7 +3168,130 @@
                   "publisher": "European Commission",
                   "url": "https://ec.europa.eu/agriculture/eambrosia/geographical-indications-register/"
                 }
+              ],
+              "aliases": [
+                "fontina valdostana"
               ]
+            },
+            {
+              "entityKey": "scamorza",
+              "canonical": "Scamorza",
+              "tier": "rare",
+              "explanation": "A southern Italian stretched-curd cheese, often sold smoked.",
+              "aliases": [
+                "scamorza affumicata"
+              ],
+              "sources": [
+                {
+                  "title": "Scamorza",
+                  "publisher": "Wikipedia",
+                  "url": "https://en.wikipedia.org/wiki/Scamorza"
+                }
+              ],
+              "review": {
+                "rarityReason": "Familiar from deli counters and pizza menus, but rarely a first answer.",
+                "concerns": []
+              }
+            },
+            {
+              "entityKey": "caciocavallo",
+              "canonical": "Caciocavallo",
+              "tier": "deep_cut",
+              "explanation": "A gourd-shaped stretched-curd cheese made across southern Italy.",
+              "sources": [
+                {
+                  "title": "Caciocavallo",
+                  "publisher": "Wikipedia",
+                  "url": "https://en.wikipedia.org/wiki/Caciocavallo"
+                }
+              ],
+              "review": {
+                "rarityReason": "Well known in Italy but seldom seen outside specialist shops.",
+                "concerns": [
+                  "regional_familiarity"
+                ],
+                "resolution": "Kept at deep cut because familiarity is mainly Italian; revisit after the pilot."
+              }
+            },
+            {
+              "entityKey": "robiola",
+              "canonical": "Robiola",
+              "tier": "deep_cut",
+              "explanation": "A soft-ripened cheese from Piedmont and Lombardy.",
+              "sources": [
+                {
+                  "title": "Robiola",
+                  "publisher": "Wikipedia",
+                  "url": "https://en.wikipedia.org/wiki/Robiola"
+                }
+              ],
+              "review": {
+                "rarityReason": "A specialist cheese most players outside Italy will not name.",
+                "concerns": []
+              }
+            },
+            {
+              "entityKey": "stracchino",
+              "canonical": "Stracchino",
+              "tier": "deep_cut",
+              "explanation": "A soft, fresh cow's-milk cheese from northern Italy.",
+              "aliases": [
+                "crescenza"
+              ],
+              "sources": [
+                {
+                  "title": "Stracchino",
+                  "publisher": "Wikipedia",
+                  "url": "https://en.wikipedia.org/wiki/Stracchino"
+                }
+              ],
+              "review": {
+                "rarityReason": "Everyday in northern Italy but rarely sold under this name abroad.",
+                "concerns": [
+                  "regional_familiarity"
+                ],
+                "resolution": "Kept at deep cut because familiarity is mainly Italian; revisit after the pilot."
+              }
+            },
+            {
+              "entityKey": "stracciatella-cheese",
+              "canonical": "Stracciatella",
+              "tier": "deep_cut",
+              "explanation": "The creamy shredded curd from Apulia that fills burrata.",
+              "aliases": [
+                "stracciatella di bufala"
+              ],
+              "sources": [
+                {
+                  "title": "Stracciatella (cheese)",
+                  "publisher": "Wikipedia",
+                  "url": "https://en.wikipedia.org/wiki/Stracciatella_(cheese)"
+                }
+              ],
+              "review": {
+                "rarityReason": "Better known as a gelato flavour; the cheese is a specialist answer.",
+                "concerns": [
+                  "ambiguous"
+                ],
+                "resolution": "The scope asks for cheeses, so the gelato sense does not compete; accepted as the Apulian cheese."
+              }
+            },
+            {
+              "entityKey": "montasio",
+              "canonical": "Montasio",
+              "tier": "top_find",
+              "explanation": "A PDO cow's-milk cheese from Friuli-Venezia Giulia and Veneto.",
+              "sources": [
+                {
+                  "title": "Montasio",
+                  "publisher": "Wikipedia",
+                  "url": "https://en.wikipedia.org/wiki/Montasio"
+                }
+              ],
+              "review": {
+                "rarityReason": "A protected regional cheese almost no casual player will know.",
+                "concerns": []
+              }
             }
           ]
         },
@@ -3361,14 +3493,18 @@
           "promptKey": "b1-nintendo-consoles",
           "category": "Technology",
           "prompt": "Name a Nintendo console family launched from 1977 to 2017.",
-          "scope": "Home and handheld console families count. Model revisions within the same family score under the original family name.",
+          "scope": "Home and handheld console families count. A redesign of the same system, such as the Game Boy Pocket, DS Lite or Switch Lite, scores under its family. A successor sold under its own name, such as the Game Boy Color, counts separately.",
           "answers": [
             {
               "entityKey": "switch-console",
               "canonical": "Switch",
               "tier": "common",
               "aliases": [
-                "nintendo switch"
+                "nintendo switch",
+                "Switch Lite",
+                "Nintendo Switch Lite",
+                "Switch OLED",
+                "Nintendo Switch OLED"
               ],
               "explanation": "The hybrid that sold over 140 million.",
               "sources": [
@@ -3384,7 +3520,10 @@
               "canonical": "Game Boy",
               "tier": "uncommon",
               "aliases": [
-                "gameboy"
+                "gameboy",
+                "Nintendo Game Boy",
+                "Game Boy Pocket",
+                "Game Boy Light"
               ],
               "explanation": "1989's brick-green handheld.",
               "sources": [
@@ -3406,6 +3545,10 @@
                   "publisher": "Wikipedia",
                   "url": "https://en.wikipedia.org/wiki/Wii"
                 }
+              ],
+              "aliases": [
+                "Nintendo Wii",
+                "Wii Mini"
               ]
             },
             {
@@ -3435,6 +3578,9 @@
                   "publisher": "Wikipedia",
                   "url": "https://en.wikipedia.org/wiki/Virtual_Boy"
                 }
+              ],
+              "aliases": [
+                "Nintendo Virtual Boy"
               ]
             },
             {
@@ -3526,7 +3672,10 @@
               "canonical": "Game Boy Advance",
               "tier": "uncommon",
               "aliases": [
-                "GBA"
+                "GBA",
+                "Game Boy Advance SP",
+                "GBA SP",
+                "Game Boy Micro"
               ],
               "explanation": "The Game Boy Advance launched in 2001.",
               "sources": [
@@ -3542,7 +3691,12 @@
               "canonical": "Nintendo DS",
               "tier": "uncommon",
               "aliases": [
-                "DS"
+                "DS",
+                "Nintendo DS Lite",
+                "DS Lite",
+                "Nintendo DSi",
+                "DSi",
+                "DSi XL"
               ],
               "explanation": "The DS paired two screens, one of them touch-sensitive.",
               "sources": [
@@ -3558,7 +3712,15 @@
               "canonical": "Nintendo 3DS",
               "tier": "rare",
               "aliases": [
-                "3DS"
+                "3DS",
+                "Nintendo 3DS XL",
+                "3DS XL",
+                "New Nintendo 3DS",
+                "New 3DS",
+                "Nintendo 2DS",
+                "2DS",
+                "New Nintendo 2DS XL",
+                "New 2DS XL"
               ],
               "explanation": "The 3DS could show stereoscopic 3D without glasses.",
               "sources": [
@@ -3602,6 +3764,23 @@
                   "url": "https://press.nintendo.com/CompanyHistory"
                 }
               ]
+            },
+            {
+              "entityKey": "pokemon-mini",
+              "canonical": "Pokémon mini",
+              "tier": "top_find",
+              "explanation": "Nintendo's tiny cartridge handheld from 2001, made for Pokémon games.",
+              "sources": [
+                {
+                  "title": "Pokémon Mini",
+                  "publisher": "Wikipedia",
+                  "url": "https://en.wikipedia.org/wiki/Pok%C3%A9mon_Mini"
+                }
+              ],
+              "review": {
+                "rarityReason": "A short-lived novelty handheld that very few players remember.",
+                "concerns": []
+              }
             }
           ]
         },
